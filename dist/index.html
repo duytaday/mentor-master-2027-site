@@ -592,7 +592,7 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
   return Object.freeze({ newState, set, heads, read, conflicts, entities, merge, validate, makeId, limits: Object.freeze({ maxBytes: MAX_BYTES, maxOps: MAX_OPS }) });
 });
 </script>
-<script>/* MentorCloud: optional Supabase synchronization. No tokens are persisted. */
+<script>/* Supabase client. Only the session gateway may persist a refresh credential. */
 (function (root) {
   'use strict';
   const PROJECT = 'duy-master-mentor-2027', VERSION = '2026-12-07';
@@ -609,10 +609,14 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
     if (!(key.startsWith('sb_publishable_') && key.length > 20) && !(legacy && legacy.role === 'anon')) throw fail('Chỉ dùng publishable key hoặc legacy anon key. Không nhập secret/service_role key.', 'CONFIG');
     const fetcher = config.fetch || root.fetch.bind(root), now = config.now || Date.now;
     let session = null, refreshPromise = null, generation = 0;
+    let bridgeAvailable;
+    let cookieQueue = Promise.resolve();
+    const bridgePath = '/functions/v1/mentor-session';
+    const rememberDevice = config.rememberDevice === true;
     const safeSession = () => session ? { user: { id: session.user.id, email: session.user.email }, expiresAt: session.expiresAt } : null;
-    function keepSession(data) {
-      if (!data || typeof data.access_token !== 'string' || typeof data.refresh_token !== 'string' || !data.user || !UUID.test(data.user.id) || !Number.isFinite(data.expires_in) || data.expires_in <= 0) throw fail('Phản hồi đăng nhập không hợp lệ.', 'AUTH_RESPONSE');
-      session = { accessToken: data.access_token, refreshToken: data.refresh_token, expiresAt: now() + data.expires_in * 1000, user: { id: data.user.id, email: String(data.user.email || '') } };
+    function keepSession(data, cookie = false) {
+      if (!data || typeof data.access_token !== 'string' || !data.access_token || (!cookie && typeof data.refresh_token !== 'string') || !data.user || !UUID.test(data.user.id) || !Number.isFinite(data.expires_in) || data.expires_in <= 0) throw fail('Phản hồi đăng nhập không hợp lệ.', 'AUTH_RESPONSE');
+      session = { accessToken: data.access_token, refreshToken: cookie ? null : data.refresh_token, cookie, expiresAt: now() + data.expires_in * 1000, user: { id: data.user.id, email: String(data.user.email || '') } };
       return safeSession();
     }
     async function raw(path, body, token, method = 'POST') {
@@ -620,7 +624,8 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
       const requestGeneration = generation;
       let response, text;
       try {
-        response = await fetcher(url + path, { method, headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+        const gateway = path === bridgePath;
+        response = await fetcher(url + path, { method, headers: { apikey: key, 'Content-Type': 'application/json', ...(gateway ? { 'x-mentor-client': 'workspace' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal, credentials: gateway ? 'include' : 'omit', cache: 'no-store', redirect: 'error' });
         text = await response.text();
       }
       catch (_) { throw fail('Không xác nhận được kết quả từ máy chủ. Giữ dữ liệu tại máy và tải lại trạng thái trước khi thử đồng bộ.', 'NETWORK_UNCERTAIN'); }
@@ -640,13 +645,51 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
       }
       return data;
     }
+    function cookieRequest(body, token) {
+      const send = () => raw(bridgePath, body, token);
+      // Serialize rotation and revocation across tabs that share this project's cookie.
+      const locks = root.navigator?.locks;
+      if (locks) return locks.request('mentor-session:' + url, send);
+      const request = cookieQueue.then(send);
+      cookieQueue = request.catch(() => {});
+      return request;
+    }
+    async function supportsRemember() {
+      if (!rememberDevice) return false;
+      if (bridgeAvailable !== undefined) return bridgeAvailable;
+      try { bridgeAvailable = (await raw(bridgePath, {action: 'capabilities'}))?.available === true; }
+      catch { bridgeAvailable = false; }
+      return bridgeAvailable;
+    }
+    async function isRemembered() {
+      if (!session?.cookie) return false;
+      return (await raw(bridgePath, {action: 'probe'}))?.remembered === true;
+    }
+    async function restore() {
+      if (!rememberDevice) throw fail('Thiết bị này cần đăng nhập bằng email.', 'LOGIN_REQUIRED');
+      const expectedGeneration = ++generation;
+      session = null;
+      const data = await cookieRequest({action: 'restore'});
+      if (generation !== expectedGeneration) throw fail('Phiên đăng nhập đã thay đổi.', 'SESSION_CHANGED');
+      bridgeAvailable = true;
+      return keepSession(data, true);
+    }
     async function authenticated(path, body) {
       if (!session) throw fail('Cần đăng nhập bằng email đã được cấp quyền.', 'LOGIN_REQUIRED');
       const expectedGeneration = generation;
       if (session.expiresAt <= now() + 60000) {
         if (!refreshPromise) {
-          const refreshToken = session.refreshToken;
-          refreshPromise = raw('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken }).then(data => { if (generation !== expectedGeneration) throw fail('Phiên đã thay đổi.', 'SESSION_CHANGED'); return keepSession(data); }).catch(e => { if (generation === expectedGeneration) session = null; throw e; }).finally(() => { refreshPromise = null; });
+          const previous = session;
+          const renew = previous.cookie ? cookieRequest({action: 'restore'}) : raw('/auth/v1/token?grant_type=refresh_token', {refresh_token: previous.refreshToken});
+          const pending = renew.then(data => {
+            if (generation !== expectedGeneration) throw fail('Phiên đã thay đổi.', 'SESSION_CHANGED');
+            if (data?.user?.id !== previous.user.id) {
+              session = null;
+              throw fail('Tài khoản trên thiết bị đã thay đổi. Hãy mở lại workspace.', 'SESSION_CHANGED');
+            }
+            return keepSession(data, previous.cookie);
+          }).finally(() => { if (refreshPromise === pending) refreshPromise = null; });
+          refreshPromise = pending;
         }
         await refreshPromise;
       }
@@ -665,9 +708,12 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
     async function verifyOtp(email, token) {
       if (!/^\d{6,10}$/.test(String(token))) throw fail('Nhập mã OTP từ email.', 'OTP');
       session = null; const expectedGeneration = ++generation;
-      const data = await raw('/auth/v1/verify', { email: String(email).trim(), token: String(token), type: 'email' });
+      const cookie = await supportsRemember();
       if (generation !== expectedGeneration) throw fail('Phiên đăng nhập đã thay đổi.', 'SESSION_CHANGED');
-      return keepSession(data);
+      const address = String(email).trim(), code = String(token);
+      const data = cookie ? await cookieRequest({action: 'verify', email: address, code}) : await raw('/auth/v1/verify', {email: address, token: code, type: 'email'});
+      if (generation !== expectedGeneration) throw fail('Phiên đăng nhập đã thay đổi.', 'SESSION_CHANGED');
+      return keepSession(data, cookie);
     }
     async function load(id) {
       const result = await authenticated('/rest/v1/rpc/mentor_load_workspace', { p_workspace: workspace(id) });
@@ -723,11 +769,17 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
     }
     async function logout() {
       const old = session; session = null; generation++;
+      if (old?.cookie || (!old && rememberDevice && bridgeAvailable !== false)) {
+        try {
+          const result = await cookieRequest({action: 'logout'}, old?.accessToken);
+          return {localCleared: true, serverRevoked: result?.serverRevoked === true};
+        } catch { return {localCleared: true, serverRevoked: false}; }
+      }
       if (!old) return { localCleared: true, serverRevoked: false };
       try { await raw('/auth/v1/logout?scope=local', undefined, old.accessToken); return { localCleared: true, serverRevoked: true }; }
       catch (_) { return { localCleared: true, serverRevoked: false }; }
     }
-    return Object.freeze({ requestOtp, verifyOtp, getSession: safeSession, logout, load, push, seedDataset });
+    return Object.freeze({ requestOtp, verifyOtp, supportsRemember, isRemembered, restore, getSession: safeSession, logout, load, push, seedDataset });
   }
   const api = Object.freeze({ create });
   root.MentorCloud = api;
@@ -2176,6 +2228,9 @@ document.getElementById('seed-state').textContent=JSON.stringify(M.newState());
 const originalHTML='<!doctype html>\n'+document.documentElement.outerHTML;
 let actor='candidate', page='focus', cloud=null, cloudRole=null, cloudWorkspace='', cloudUserId='', syncing=false, poll=null, syncTimer=null, savedAt='', storageOK=true, formDirty=false;
 let cloudEpoch=0;
+const canRememberDevice = data === null && config.mode === 'cloud' && window.location?.protocol === 'https:';
+const rememberKey = 'mentor-cloud-remember-v1';
+let rememberConfig = null, activeIntent = null, restoreStatus = '', pendingCookieLogout = Promise.resolve();
 let acknowledged=new Set();let workspaceUI=null,productivity=null,comparison=null,planner=null;
 let schoolQuery='',schoolRegion='',schoolCategory='',schoolFav=false,taskQuery='',taskStatus='',taskOwner='',taskMode='list',noteQuery='',noteFilter='all',reportQuery='';
 const $=s=>document.querySelector(s), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2293,9 +2348,113 @@ function configForm() {
    c={url:saved.url,key:saved.key,workspace:saved.workspace};
    if (Object.hasOwn(saved,'email')) localStorage.setItem('mentor-cloud-config',JSON.stringify(c));
  } catch {}
- return `${field('Supabase Project URL','cloud-url',c.url||'','url')}${field('Publishable key / anon key công khai','cloud-key',c.key||'','text','Không nhập service_role hoặc secret key.')}${field('Workspace UUID','cloud-workspace',c.workspace||'')}${field('Email đã được cấp quyền','cloud-email','','email')}<button class="primary">Gửi mã đăng nhập</button>`
+ const device = canRememberDevice ? '<label><input type="checkbox" id="remember-device" name="remember-device" checked> Ghi nhớ đăng nhập trên máy cá nhân</label><small>Bỏ chọn trên máy dùng chung. Phiên ghi nhớ hết hạn sau tối đa 7 ngày không sử dụng.</small>' : '';
+ return `${field('Supabase Project URL','cloud-url',c.url||'','url')}${field('Publishable key / anon key công khai','cloud-key',c.key||'','text','Không nhập service_role hoặc secret key.')}${field('Workspace UUID','cloud-workspace',c.workspace||'')}${field('Email đã được cấp quyền','cloud-email','','email')}${device}<button class="primary">Gửi mã đăng nhập</button>`
 }
-function renderLogin(){ $('#app').innerHTML=`<main class="connect-box"><div class="eyebrow">MASTER MENTOR · PRIVATE WORKSPACE</div><h1>Hai người. Một kế hoạch chung.</h1><p class="muted">Giao diện này không chứa hồ sơ cá nhân. Đăng nhập workspace đã cấu hình hoặc mở bản sao lưu riêng.</p><form data-form="cloud-login">${configForm()}</form><div class="divider"></div><button data-action="import">Mở bản sao lưu JSON</button><p class="muted spacer">Chưa cấu hình Supabase? Dùng file HTML offline đầy đủ, hoặc làm theo hướng dẫn và prompt Codex trong gói mã nguồn.</p></main>`}
+function renderLogin() {
+ const app=$('#app');
+ if (restoreStatus) {
+   const retry=restoreStatus==='retry';
+   app.innerHTML=`<main class="connect-box"><h1>Phiên đăng nhập đã ghi nhớ</h1><p role="status">${retry?'Chưa kết nối được workspace. Kiểm tra mạng rồi thử lại.':'Đang mở workspace…'}</p>${retry?'<button class="primary" data-action="retry-session">Thử kết nối lại</button>':''}<button data-action="forget-session">Đổi tài khoản hoặc dùng máy chung</button></main>`;
+   return;
+ }
+ const login=cloudRole?'<p>Đã đăng nhập. Workspace đang chờ dữ liệu từ ứng viên.</p><button data-action="logout">Đăng xuất</button>':`<form data-form="cloud-login">${configForm()}</form>`;
+ app.innerHTML=`<main class="connect-box"><div class="eyebrow">MASTER MENTOR · PRIVATE WORKSPACE</div><h1>Hai người. Một kế hoạch chung.</h1><p class="muted">Giao diện này không chứa hồ sơ cá nhân. Đăng nhập workspace đã cấu hình hoặc mở bản sao lưu riêng.</p>${login}<div class="divider"></div><button data-action="import">Mở bản sao lưu JSON</button><p class="muted spacer">Chưa cấu hình Supabase? Dùng file HTML offline đầy đủ, hoặc làm theo hướng dẫn và prompt Codex trong gói mã nguồn.</p></main>`;
+}
+function rememberedSession() {
+  if (!canRememberDevice) return null;
+  try {
+    const saved=JSON.parse(localStorage.getItem(rememberKey));
+    if (saved && ['url','key','workspace','userId'].every(k=>typeof saved[k]==='string' && saved[k])) return saved;
+  } catch {}
+  return null;
+}
+function clearRememberedSession() {
+  try { localStorage.removeItem(rememberKey); return true; } catch { return false; }
+}
+function matchesRememberedSession(expected) {
+  const current=rememberedSession();
+  return current && ['url','key','workspace','userId'].every(k=>current[k]===expected[k]);
+}
+function dismissRestore() {
+  ++cloudEpoch;
+  cloud=null; cloudWorkspace=''; rememberConfig=null; restoreStatus='';
+  render();
+}
+window.addEventListener('storage',e=>{
+  if (e.key!==rememberKey && e.key!==null) return;
+  if (restoreStatus) dismissRestore();
+  else if (cloudRole && activeIntent && !matchesRememberedSession(activeIntent)) {
+    // Another tab removed or replaced this identity. Its new cookie belongs to that tab's account.
+    closeCloudLocally();
+    toast('Phiên ghi nhớ trên máy này đã thay đổi. Đăng nhập lại để mở hồ sơ.');
+  }
+});
+document.addEventListener('change',e=>{
+  if (cloudRole || restoreStatus) return;
+  const field=e.target;
+  const shared=field.id==='remember-device' && !field.checked;
+  if (!shared && !['cloud-email','cloud-url','cloud-key','cloud-workspace'].includes(field.id)) return;
+  const saved=rememberedSession();
+  if (saved) {
+    clearRememberedSession();
+    const oldClient=window.MentorCloud.create({...saved,rememberDevice:true});
+    void revokeCookie(oldClient);
+  }
+});
+function revokeCookie(client) {
+  // A previous logout response can expire cookies. Finish it before issuing a replacement.
+  const result=client.logout();
+  pendingCookieLogout=result.catch(()=>{});
+  return result;
+}
+async function switchAccount() {
+  const client=cloud, hadCookie=Boolean(rememberConfig);
+  const epoch=++cloudEpoch;
+  clearRememberedSession();
+  cloud=null; cloudWorkspace=''; rememberConfig=null; restoreStatus='';
+  render();
+  if (client && hadCookie) {
+    const result=await revokeCookie(client);
+    if (epoch===cloudEpoch && !result.serverRevoked) toast('Đã bỏ ghi nhớ trên máy này. Chưa xác nhận thu hồi cookie ở máy chủ.');
+  }
+}
+async function restoreRememberedSession() {
+  const saved=rememberedSession();
+  if (!saved) {
+    if (restoreStatus) dismissRestore();
+    return;
+  }
+  if (data || cloudRole || restoreStatus==='loading') return;
+  const epoch=++cloudEpoch;
+  restoreStatus='loading'; render();
+  try {
+    const publicConfig={url:saved.url,key:saved.key,workspace:saved.workspace};
+    const client=window.MentorCloud.create({...publicConfig,rememberDevice:true});
+    cloud=client; cloudWorkspace=saved.workspace; rememberConfig=publicConfig;
+    const session=await client.restore();
+    if (epoch!==cloudEpoch) return;
+    if (!matchesRememberedSession(saved)) { dismissRestore(); return; }
+    if (session.user.id!==saved.userId) {
+      await switchAccount();
+      if (!cloud) toast('Tài khoản trong cookie đã thay đổi. Đăng nhập lại để mở workspace.');
+      return;
+    }
+    const remote=await client.load(saved.workspace);
+    if (epoch!==cloudEpoch) return;
+    if (!matchesRememberedSession(saved)) { dismissRestore(); return; }
+    restoreStatus='';
+    openCloudWorkspace(remote,session.user.id);
+    activeIntent=saved;
+  } catch (err) {
+    if (epoch!==cloudEpoch) return;
+    if (!matchesRememberedSession(saved)) { dismissRestore(); return; }
+    if (['AUTH_EXPIRED','LOGIN_REQUIRED','FORBIDDEN','CONFIG','WORKSPACE_ID'].includes(err.code)) {
+      clearRememberedSession(); cloud=null; rememberConfig=null; restoreStatus='';
+      render(); toast('Phiên đã hết hạn hoặc tài khoản không còn quyền với workspace. Vui lòng đăng nhập lại.');
+    } else { restoreStatus='retry'; render(); }
+  }
+}
 async function syncCloud(manual) {
   if (!cloudRole || syncing) return;
   const client = cloud, workspace = cloudWorkspace, epoch = cloudEpoch;
@@ -2363,10 +2522,10 @@ function resetSessionView(clearRoute) {
   $('#import-file').value='';
   clearTimeout(toast.timer); $('#toast').textContent=''; $('#toast').style.display='none';
 }
-async function logoutCloud() {
-  if (!cloudRole || !confirm('Đăng xuất sẽ đóng dữ liệu online trong phiên. Xuất bản sao lưu trước nếu còn thay đổi chưa đồng bộ. Tiếp tục?')) return;
-  const client = cloud, key = storageKey();
-  const epoch = ++cloudEpoch;
+function closeCloudLocally() {
+  const key=storageKey();
+  ++cloudEpoch;
+  rememberConfig=null; activeIntent=null; restoreStatus='';
   clearInterval(poll); clearTimeout(syncTimer);
   cloud=null; cloudRole=null; cloudWorkspace=''; cloudUserId=''; syncing=false;
   acknowledged=new Set(); data=null; state=M.newState(); actor='candidate';
@@ -2374,19 +2533,83 @@ async function logoutCloud() {
   let cacheCleared=true;
   try { localStorage.removeItem(key); } catch { cacheCleared=false; }
   render();
-  if (!cacheCleared) toast('Đã đóng hồ sơ. Trình duyệt chưa xác nhận xóa bản lưu chờ trên máy này.');
-  const result = await client.logout();
-  if (epoch === cloudEpoch && cacheCleared && !result.serverRevoked) toast('Đã đóng phiên trên máy; chưa xác nhận thu hồi phiên ở máy chủ.');
+  return cacheCleared;
+}
+async function logoutCloud() {
+  if (!cloudRole || !confirm('Đăng xuất sẽ đóng dữ liệu online trong phiên. Xuất bản sao lưu trước nếu còn thay đổi chưa đồng bộ. Tiếp tục?')) return;
+  const client=cloud, hadCookie=Boolean(rememberConfig);
+  const intentCleared=clearRememberedSession();
+  const cacheCleared=closeCloudLocally();
+  const epoch=cloudEpoch;
+  if (!cacheCleared || !intentCleared) toast('Đã đóng hồ sơ. Trình duyệt chưa xác nhận xóa toàn bộ bản lưu trên máy này.');
+  const result = await (hadCookie?revokeCookie(client):client.logout());
+  if (epoch === cloudEpoch && cacheCleared && intentCleared && !result.serverRevoked) toast('Đã đóng phiên trên máy; chưa xác nhận thu hồi phiên ở máy chủ.');
+}
+async function beginCloudLogin(values) {
+  const email=values['cloud-email'].trim();
+  const settings={url:values['cloud-url'].trim(),key:values['cloud-key'].trim(),workspace:values['cloud-workspace'].trim()};
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(settings.workspace)) throw Error('Workspace cần UUID hợp lệ.');
+  const requested=canRememberDevice && values['remember-device']==='on';
+  const oldIntent=rememberedSession();
+  const client=window.MentorCloud.create({...settings,rememberDevice:requested});
+  const epoch=++cloudEpoch;
+  clearRememberedSession();
+  cloud=client; cloudWorkspace=settings.workspace; syncing=false; rememberConfig=null; restoreStatus='';
+  try {
+    if (oldIntent) {
+      const previous=window.MentorCloud.create({...oldIntent,rememberDevice:true});
+      await revokeCookie(previous);
+    }
+    await pendingCookieLogout;
+    if (epoch!==cloudEpoch) return;
+    const supported=requested && await client.supportsRemember().catch(()=>false);
+    if (epoch!==cloudEpoch) return;
+    rememberConfig=supported?settings:null;
+    await client.requestOtp(email);
+    if (epoch!==cloudEpoch) return;
+    try { localStorage.setItem('mentor-cloud-config',JSON.stringify(settings)); } catch {}
+    formDirty=false; $('#dialog').dataset.dirty='false';
+    const fallback=requested&&!supported?'<p role="status">Dịch vụ ghi nhớ chưa sẵn sàng. Mã này sẽ mở phiên trong tab hiện tại.</p>':'';
+    modal('Nhập mã đăng nhập',`<p>Mã được gửi tới ${E(email)}. Nếu không nhận được, kiểm tra SMTP và danh sách thành viên.</p>${fallback}<form data-form="cloud-verify"><input type="hidden" name="email" value="${E(email)}">${field('Mã OTP trong email','code','')}<button class="primary">Xác nhận đăng nhập</button></form>`);
+  } catch (err) { if (epoch===cloudEpoch) toast(err.message); }
 }
 async function completeLogin(code,email) {
   const client=cloud, workspace=cloudWorkspace, epoch=cloudEpoch;
   await client.verifyOtp(email,code);
   if (epoch!==cloudEpoch) return;
-  const remote=await client.load(workspace);
+  let remote;
+  try { remote=await client.load(workspace); }
+  catch (err) {
+    if (epoch!==cloudEpoch) return;
+    if (!rememberConfig || !['AUTH_EXPIRED','FORBIDDEN','LOGIN_REQUIRED'].includes(err.code)) throw err;
+    const mayRevoke=!rememberedSession();
+    ++cloudEpoch;
+    cloud=null; cloudWorkspace=''; rememberConfig=null; activeIntent=null;
+    const dialog=$('#dialog'); if (dialog.open) dialog.close();
+    dialog.innerHTML=''; dialog.dataset.dirty='false'; formDirty=false;
+    render(); toast('Tài khoản chưa mở được workspace. Kiểm tra quyền thành viên và đăng nhập lại.');
+    if (mayRevoke) await revokeCookie(client);
+    return;
+  }
   if (epoch!==cloudEpoch) return;
+  const settings=rememberConfig;
+  let usableCookie=false;
+  if (settings) usableCookie=await client.isRemembered().catch(()=>false);
+  if (epoch!==cloudEpoch) return;
+  const userId=client.getSession().user.id;
+  openCloudWorkspace(remote,userId);
+  if (settings) {
+    let remembered=false;
+    if (usableCookie) {
+      const intent={...settings,userId};
+      try { localStorage.setItem(rememberKey,JSON.stringify(intent)); activeIntent=intent; remembered=true; } catch {}
+    }
+    if (!remembered) toast('Đã đăng nhập. Trình duyệt chưa xác nhận ghi nhớ phiên trên thiết bị này. Khi mở lại, bạn cần đăng nhập.');
+  }
+}
+function openCloudWorkspace(remote,userId) {
   const nextData=remote.dataset==null?null:validateDataset(remote.dataset);
   const nextState=nextData?validateAppState(remote.state):M.newState();
-  const userId=client.getSession().user.id;
   // An initial deep link belongs to this login; a previous workspace's route does not.
   resetSessionView(Boolean(data || cloudRole));
   cloudRole=remote.role; actor=remote.role; cloudUserId=userId;
@@ -2404,10 +2627,10 @@ async function completeLogin(code,email) {
   updateSave('Đã kết nối và tải dữ liệu');
   clearInterval(poll); poll=setInterval(()=>syncCloud(false),15000);
 }
-document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':if(confirm('Ẩn ghi chú này? Lịch sử vẫn được giữ trong bản sao lưu.')){write(id,'deleted',true);render();if($('#dialog').open)$('#dialog').close()}break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{const h=M.heads(state,b.dataset.entity,b.dataset.field).find(o=>o.id===id);write(b.dataset.entity,b.dataset.field,h.value);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Kết nối workspace online',`<p class="notice info">Cần Supabase đã có schema, hai thành viên và email OTP hoạt động. Ghi chú offline không tự được đưa lên; hãy xuất bản sao lưu trước khi chuyển.</p><form data-form="cloud-login">${configForm()}</form>`);break;case 'sync':await syncCloud(true);break;case 'logout':await logoutCloud();break;}}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':if(confirm('Ẩn ghi chú này? Lịch sử vẫn được giữ trong bản sao lưu.')){write(id,'deleted',true);render();if($('#dialog').open)$('#dialog').close()}break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{const h=M.heads(state,b.dataset.entity,b.dataset.field).find(o=>o.id===id);write(b.dataset.entity,b.dataset.field,h.value);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Kết nối workspace online',`<p class="notice info">Cần Supabase đã có schema, hai thành viên và email OTP hoạt động. Ghi chú offline không tự được đưa lên; hãy xuất bản sao lưu trước khi chuyển.</p><form data-form="cloud-login">${configForm()}</form>`);break;case 'retry-session':await restoreRememberedSession();break;case 'forget-session':await switchAccount();break;case 'sync':await syncCloud(true);break;case 'logout':await logoutCloud();break;}}catch(err){toast(err.message)}});
 document.addEventListener('change',e=>{const x=e.target;try{if(productivity?.change(x)||comparison?.change(x)||planner?.change(x)||workspaceUI?.change(x.id,x.value))return;switch(x.id){case 'actor':if(formDirty&&!confirm('Form chưa lưu. Đổi người và bỏ phần chưa lưu?')){x.value=actor;return}formDirty=false;actor=x.value;try{localStorage.setItem('mentor-actor',actor)}catch{}render();break;case 'mobile-nav':if(workspaceUI){if(!workspaceUI.go(x.value))x.value=page;break}if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?')){x.value=page;return}formDirty=false;page=x.value;render();break;case 'school-region':schoolRegion=x.value;render();break;case 'school-category':schoolCategory=x.value;render();break;case 'school-fav':schoolFav=x.checked;render();break;case 'task-status':taskStatus=x.value;render();break;case 'task-owner':taskOwner=x.value;render();break;case 'note-filter':noteFilter=x.value;render();break;case 'import-file':importFile(x.files[0]).catch(er=>toast(er.message)).finally(()=>x.value='');break}}catch(err){toast(err.message);if(!formDirty&&!$('#dialog').open)render()}});
 let searchTimer;document.addEventListener('input',e=>{const id=e.target.id,val=e.target.value;if(!['school-search','task-search','note-search','report-search','guide-search','resource-search','global-search','p-task-search','cmp-search','plan-command-query'].includes(id))return;clearTimeout(searchTimer);if(formDirty){toast('Hãy lưu form trước khi thay bộ lọc tìm kiếm.');return}searchTimer=setTimeout(()=>{if(productivity?.input(id,val)||comparison?.input(id,val)||planner?.input(id,val)||workspaceUI?.input(id,val))return;if(id==='school-search')schoolQuery=val;if(id==='task-search')taskQuery=val;if(id==='note-search')noteQuery=val;if(id==='report-search')reportQuery=val;render();const x=$('#'+id);x.focus();x.setSelectionRange(val.length,val.length)},240)});
-document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const v=Object.fromEntries(new FormData(f));const type=f.dataset.form,id=f.dataset.id;const button=f.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;let epoch=cloudEpoch;try{switch(type){case 'resource':workspaceUI.submit(type,id,v);break;case 'profile':batch('profile:main',v);break;case 'team':if(!v.candidateName.trim()||!v.mentorName.trim())throw Error('Điền tên cho cả hai người.');batch('settings:team',v);break;case 'task':if(!v.title.trim())throw Error('Cần tên công việc.');if(v.review&&actor!=='mentor')throw Error('Chỉ mentor ghi đánh giá.');if(v.evidence&&!url(v.evidence))throw Error('Bằng chứng cần URL http/https.');batch('task:'+id,v);break;case 'note':{if(!v.title.trim()&&!v.body.trim())throw Error('Ghi tiêu đề hoặc nội dung.');const exists=read(id,'createdAt');if(exists&&read(id,'author')!==actor)throw Error('Chỉ tác giả sửa nội dung; dùng phản hồi để góp ý.');batch(id,{title:v.title.trim()||'Ghi chú',body:v.body,context:v.context,...(!exists?{author:actor,createdAt:now(),resolved:false}:{})});break}case 'comment':if(!v.reply.trim())throw Error('Phản hồi đang trống.');batch(M.makeId('comment:'),{parent:id,body:v.reply,author:actor,createdAt:now()});break;case 'meeting':if(!v.title.trim())throw Error('Cần tên buổi gặp.');batch(id,v);break;case 'decision':batch('decision:'+id,v);break;case 'budget':for(const [k,x]of Object.entries(v))if(!k.endsWith('Source')&&x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))throw Error('Ngân sách cần số không âm.');if(v.months!==''&&Number(v.months)<=0)throw Error('Số tháng phải lớn hơn 0.');batch('budget:main',v);break;case 'cloud-login':{const workspace=v['cloud-workspace'].trim();if(!/^[a-f0-9-]{36}$/i.test(workspace))throw Error('Workspace cần UUID hợp lệ.');const client=window.MentorCloud.create({url:v['cloud-url'].trim(),key:v['cloud-key'].trim()});epoch=++cloudEpoch;cloud=client;cloudWorkspace=workspace;syncing=false;await client.requestOtp(v['cloud-email'].trim());if(epoch!==cloudEpoch)return;try{localStorage.setItem('mentor-cloud-config',JSON.stringify({url:v['cloud-url'].trim(),key:v['cloud-key'].trim(),workspace:cloudWorkspace}))}catch{}formDirty=false;$('#dialog').dataset.dirty='false';modal('Nhập mã đăng nhập',`<p>Mã được gửi tới ${E(v['cloud-email'])}. Nếu không nhận được, kiểm tra SMTP và danh sách thành viên.</p><form data-form="cloud-verify"><input type="hidden" name="email" value="${E(v['cloud-email'])}">${field('Mã OTP trong email','code','')}<button class="primary">Xác nhận đăng nhập</button></form>`);return}case 'cloud-verify':await completeLogin(v.code,v.email);return;case 'seed':{const file=f.querySelector('input[type=file]').files[0];if(!file||file.size>3*1024*1024)throw Error('Chọn dataset JSON dưới 3 MB.');const client=cloud,workspace=cloudWorkspace;const text=await file.text();if(epoch!==cloudEpoch)return;const d=validateDataset(JSON.parse(text));await client.seedDataset(workspace,d);if(epoch!==cloudEpoch)return;const r=await client.load(workspace);if(epoch!==cloudEpoch)return;data=validateDataset(r.dataset);state=validateAppState(r.state);acknowledged=new Set(state.ops.map(o=>o.id));formDirty=false;$('#dialog').dataset.dirty='false';$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000);toast('Đã nạp dữ liệu riêng.');return}}formDirty=false;if($('#dialog').open){$('#dialog').dataset.dirty='false';$('#dialog').close()}render();toast(cloudRole?'Đã ghi trong phiên; đang đồng bộ.':storageOK?'Đã lưu trên trình duyệt.':'Đã ghi trong phiên; hãy xuất bản sao lưu ngay.');}catch(err){if(epoch===cloudEpoch)toast(err.message)}finally{if(button)button.disabled=false}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const v=Object.fromEntries(new FormData(f));const type=f.dataset.form,id=f.dataset.id;const button=f.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;let epoch=cloudEpoch;try{switch(type){case 'resource':workspaceUI.submit(type,id,v);break;case 'profile':batch('profile:main',v);break;case 'team':if(!v.candidateName.trim()||!v.mentorName.trim())throw Error('Điền tên cho cả hai người.');batch('settings:team',v);break;case 'task':if(!v.title.trim())throw Error('Cần tên công việc.');if(v.review&&actor!=='mentor')throw Error('Chỉ mentor ghi đánh giá.');if(v.evidence&&!url(v.evidence))throw Error('Bằng chứng cần URL http/https.');batch('task:'+id,v);break;case 'note':{if(!v.title.trim()&&!v.body.trim())throw Error('Ghi tiêu đề hoặc nội dung.');const exists=read(id,'createdAt');if(exists&&read(id,'author')!==actor)throw Error('Chỉ tác giả sửa nội dung; dùng phản hồi để góp ý.');batch(id,{title:v.title.trim()||'Ghi chú',body:v.body,context:v.context,...(!exists?{author:actor,createdAt:now(),resolved:false}:{})});break}case 'comment':if(!v.reply.trim())throw Error('Phản hồi đang trống.');batch(M.makeId('comment:'),{parent:id,body:v.reply,author:actor,createdAt:now()});break;case 'meeting':if(!v.title.trim())throw Error('Cần tên buổi gặp.');batch(id,v);break;case 'decision':batch('decision:'+id,v);break;case 'budget':for(const [k,x]of Object.entries(v))if(!k.endsWith('Source')&&x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))throw Error('Ngân sách cần số không âm.');if(v.months!==''&&Number(v.months)<=0)throw Error('Số tháng phải lớn hơn 0.');batch('budget:main',v);break;case 'cloud-login':await beginCloudLogin(v);return;case 'cloud-verify':await completeLogin(v.code,v.email);return;case 'seed':{const file=f.querySelector('input[type=file]').files[0];if(!file||file.size>3*1024*1024)throw Error('Chọn dataset JSON dưới 3 MB.');const client=cloud,workspace=cloudWorkspace;const text=await file.text();if(epoch!==cloudEpoch)return;const d=validateDataset(JSON.parse(text));await client.seedDataset(workspace,d);if(epoch!==cloudEpoch)return;const r=await client.load(workspace);if(epoch!==cloudEpoch)return;data=validateDataset(r.dataset);state=validateAppState(r.state);acknowledged=new Set(state.ops.map(o=>o.id));formDirty=false;$('#dialog').dataset.dirty='false';$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000);toast('Đã nạp dữ liệu riêng.');return}}formDirty=false;if($('#dialog').open){$('#dialog').dataset.dirty='false';$('#dialog').close()}render();toast(cloudRole?'Đã ghi trong phiên; đang đồng bộ.':storageOK?'Đã lưu trên trình duyệt.':'Đã ghi trong phiên; hãy xuất bản sao lưu ngay.');}catch(err){if(epoch===cloudEpoch)toast(err.message)}finally{if(button)button.disabled=false}});
 document.addEventListener('input',e=>{if(e.target.closest('form'))formDirty=true});
 document.addEventListener('change',e=>{if(e.target.closest('form')){formDirty=true;if($('#dialog').open)$('#dialog').dataset.dirty='true'}});
 window.addEventListener('beforeunload',e=>{if((!storageOK&&state.ops.length>0)||formDirty||$('#dialog').dataset.dirty==='true'&&$('#dialog').open||cloudRole&&(syncing||pendingCount()>0)){e.preventDefault();e.returnValue=''}});
@@ -2432,6 +2655,7 @@ const liveBridge={M,escape:E,read,state:()=>state,data:()=>data,tasks,actor:()=>
 productivity=window.MentorProductivity?.create(liveBridge);comparison=window.MentorComparison?.create(liveBridge);planner=window.MentorPlanner?.create(liveBridge);
 window.MentorApp={version:'1.2.0',counts:()=>data?.meta.counts||null,budgetCalc,validateDataset,validateAppState,getState:()=>M.validate(state),workspace:workspaceUI,productivity,comparison,planner};
 if(workspaceUI)workspaceUI.init();else render();
+if (canRememberDevice) void restoreRememberedSession();
 })();
 </script>
 </body></html>
