@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'dist');
+const names=fs.readdirSync(dir).sort();
+assert(names.includes('index.html'),'Missing public index');
+assert(names.every(n=>['index.html','.nojekyll'].includes(n)),'Unreviewed file in public dist');
+for(const n of names)assert(fs.lstatSync(path.join(dir,n)).isFile(),'Cannot publish directories or symlinks');
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+const seed=id=>{const found=html.match(new RegExp('<script[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)<\\/script>','i'));assert(found,'Missing seed boundary');return JSON.parse(found[1])};
+assert.equal(seed('seed-data'),null,'Private dataset in public artifact');
+assert.equal(seed('seed-state').ops.length,0,'Private edits in public artifact');
+assert.equal(seed('app-config').mode,'cloud');
+assert(!/sb_secret_[A-Za-z0-9_-]{24,}/.test(html),'Possible secret in artifact');
+assert(!/\/\*__[A-Z_]+__\*\//.test(html),'Unexpanded build placeholders');
+console.log('Public artifact: null dataset, empty edits, no private seed or extra files.');
