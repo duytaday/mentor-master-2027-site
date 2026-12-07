@@ -617,15 +617,22 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
     }
     async function raw(path, body, token, method = 'POST') {
       const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
-      let response;
-      try { response = await fetcher(url + path, { method, headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' }); }
+      const requestGeneration = generation;
+      let response, text;
+      try {
+        response = await fetcher(url + path, { method, headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+        text = await response.text();
+      }
       catch (_) { throw fail('Không xác nhận được kết quả từ máy chủ. Giữ dữ liệu tại máy và tải lại trạng thái trước khi thử đồng bộ.', 'NETWORK_UNCERTAIN'); }
       finally { clearTimeout(timer); }
       let data = null;
-      try { const text = await response.text(); data = text ? JSON.parse(text) : null; }
+      try { data = text ? JSON.parse(text) : null; }
       catch (_) { throw fail('Máy chủ trả dữ liệu không đọc được; chưa xác nhận lưu thành công.', 'BAD_RESPONSE'); }
       if (!response.ok) {
-        if (response.status === 401) { session = null; throw fail('Phiên đăng nhập đã hết hiệu lực. Đăng nhập lại; thay đổi tại máy vẫn được giữ.', 'AUTH_EXPIRED'); }
+        if (response.status === 401) {
+          if (generation === requestGeneration && (!token || token === session?.accessToken)) session = null;
+          throw fail('Phiên đăng nhập đã hết hiệu lực. Đăng nhập lại; thay đổi tại máy vẫn được giữ.', 'AUTH_EXPIRED');
+        }
         if (response.status === 403) throw fail('Tài khoản không có quyền thực hiện thao tác trong không gian này.', 'FORBIDDEN');
         if (response.status === 429) throw fail('Đã chạm giới hạn yêu cầu. Chờ trước khi thử lại.', 'RATE_LIMIT');
         const safe = String(data && (data.message || data.msg || data.error_description) || 'Yêu cầu bị từ chối.').slice(0, 300);
@@ -685,7 +692,7 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
       if (ordered.length !== ops.length) throw fail('Dữ liệu có vòng tham chiếu phiên bản.', 'OPS');
       return ordered;
     }
-    async function push(id, ops) {
+    async function push(id, ops, confirmedIds = new Set()) {
       workspace(id);
       if (!root.MentorState) throw fail('Thiếu bộ kiểm tra dữ liệu MentorState.', 'STATE_ENGINE');
       ops = root.MentorState.validate({ schema: 1, projectId: PROJECT, datasetVersion: VERSION, ops }).ops;
@@ -698,6 +705,7 @@ ul.cmp-sources li{margin:.35rem 0;overflow-wrap:anywhere}
         added += result.added; accepted += result.accepted; batch = []; bytes = 2;
       }
       for (const op of ordered) {
+        if (confirmedIds.has(op.id)) continue;
         const size = new TextEncoder().encode(JSON.stringify(op)).length;
         if (size > 200000) throw fail('Một thay đổi vượt giới hạn kích thước.', 'OPS_SIZE');
         if (batch.length >= 100 || bytes + size > 700000) await send();
@@ -1685,7 +1693,19 @@ root.MentorRoadmap=api;if(typeof module==='object'&&module.exports)module.export
 'use strict';
 function create(b){
  const R=root.MentorRoadmap,G=root.MentorGuides,E=b.escape,M=root.MentorState;
- let selected='goals',roadMode='chart',guideId='',guideRole='both',guideQuery='',query='',searchKind='all',resourceQuery='',resourceStatus='',lastRoute='';
+ let selected,roadMode,guideId,guideRole,guideQuery,query,searchKind,resourceQuery,resourceStatus,lastRoute;
+ let historyScope=M.makeId('view');
+ function resetSession(clearRoute=false) {
+   selected='goals'; roadMode='chart'; guideId=''; guideRole='both'; guideQuery='';
+   query=''; searchKind='all'; resourceQuery=''; resourceStatus=''; lastRoute='';
+   if (clearRoute) {
+     historyScope=M.makeId('view');
+     if (root.location?.hash && root.history?.replaceState) {
+       try { root.history.replaceState({mentorView:historyScope},'','#/focus'); } catch {}
+     }
+   }
+ }
+ resetSession();
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
  const esc=E,href=(route,label,cls='')=>`<a class="${cls}" href="#/${esc(route)}" data-route="${esc(route)}">${esc(label)}</a>`;
  const action=(a,label,attrs='')=>`<button data-action="${a}" ${attrs}>${esc(label)}</button>`;
@@ -1735,17 +1755,30 @@ function create(b){
  if(type==='report'&&id)b.scrollToId(id);
  if(type==='route'&&id)b.openRoute(id);
  const route='#/'+type+(id?'/'+encodeURIComponent(id):'');lastRoute=route;
- if(opts.history!==false&&root.history?.pushState)try{root.history.pushState(null,'',route)}catch{}
+ if (root.history) try {
+   if (opts.history!==false) root.history.pushState({mentorView:historyScope},'',route);
+   else if (root.location?.hash===route) root.history.replaceState({mentorView:historyScope},'',route);
+ } catch {}
  if(type==='roadmap'&&id)b.focusDetail();else if(!id)root.scrollTo?.(0,0);return true;
  }
- function syncLocation(){const h=root.location?.hash;if(h&&h!=='#main'&&h!==lastRoute){if(!go(h,{history:false})&&root.history?.replaceState)root.history.replaceState(null,'',lastRoute||'#/roadmap')}}
+ function syncLocation(){
+   const h=root.location?.hash,entry=root.history?.state?.mentorView;
+   if (entry && entry!==historyScope) {
+     if (b.data()) go('focus',{history:false});
+     root.history.replaceState({mentorView:historyScope},'',lastRoute||'#/focus');
+     return;
+   }
+   if (h&&h!=='#main'&&h!==lastRoute) {
+     if (!go(h,{history:false})&&root.history?.replaceState) root.history.replaceState({mentorView:historyScope},'',lastRoute||'#/roadmap');
+   }
+ }
  function actionHandler(a,el){const id=el.dataset.id;if(['road-mode','guide-read','resource-hide','resource-restore','search-example'].includes(a)){if(!b.canLeave())return true;b.closeForNavigation()}switch(a){case 'road-node':go('roadmap/'+id);return true;case 'road-mode':roadMode=el.dataset.mode==='list'?'list':'chart';b.render();return true;case 'guide-read':{const en='settings:guide:'+b.actor();b.write(en,id,b.read(en,id,'')==='read'?'':'read');b.render();return true}case 'resource-new':resourceModal('',el.dataset.related||'');return true;case 'resource-edit':resourceModal(id);return true;case 'resource-hide':if(root.confirm('Ẩn tài liệu này? Có thể khôi phục trong Kho tài liệu.')){b.write(id,'deleted',true);b.render()}return true;case 'resource-restore':b.write(id,'deleted',false);b.render();return true;case 'search-example':query=el.dataset.query;b.render();return true}return false}
  function submit(type,id,v){if(type!=='resource')return false;if(!v.title.trim())throw Error('Cần tên tài liệu.');if(v.url&&!b.safeURL(v.url))throw Error('Link phải bắt đầu bằng http hoặc https.');if(v.status==='Đã kiểm tra'&&(!v.checked||!v.notes.trim()))throw Error('Ghi ngày và cách/người kiểm tra để dùng trạng thái Đã kiểm tra.');b.batch(id,{...v,title:v.title.trim(),...(!b.read(id,'createdAt','')?{createdAt:new Date().toISOString(),author:b.actor()}:{})});return true}
  function change(id,value){if(!['guide-role','resource-status','search-kind'].includes(id))return false;if(!b.canLeave())return true;b.closeForNavigation();if(id==='guide-role')guideRole=value;else if(id==='resource-status')resourceStatus=value;else if(id==='search-kind')searchKind=value;else return false;b.render();return true}
  function input(id,value){if(id==='guide-search')guideQuery=value;else if(id==='resource-search')resourceQuery=value;else if(id==='global-search')query=value;else return false;b.render();b.refocus(id,value);return true}
  function render(page){return ({roadmap:roadmapPage,guides:guidePage,resources:resourcesPage,search:searchPage})[page]?.()}
  let initialized=false;function init(){if(!initialized){root.addEventListener?.('hashchange',syncLocation);root.addEventListener?.('popstate',syncLocation);initialized=true}if(b.data()&&root.location?.hash)go(root.location.hash,{history:false});else b.render()}
- return {render,contextHelp,go,init,action:actionHandler,submit,change,input,resources,searchResults,roadmapPage,guidePage,resourcesPage,searchPage,resourceModal,routeParts};
+ return {render,contextHelp,go,init,resetSession,action:actionHandler,submit,change,input,resources,searchResults,roadmapPage,guidePage,resourcesPage,searchPage,resourceModal,routeParts};
 }
 root.MentorWorkspaceUI={create};if(typeof module==='object'&&module.exports)module.exports={create};
 })(typeof window==='object'?window:globalThis);
@@ -1798,8 +1831,16 @@ root.MentorWorkspaceUI={create};if(typeof module==='object'&&module.exports)modu
   }
   function create(b) {
     const e = b.escape;
-    let filters = {query: '', quick: 'all', owner: '', status: '', priority: '', sort: 'due'};
-    let mode = 'table', selected = new Set(), bulk = {status: '', owner: '', due: '', clearDue: false}, undo = null, lastMessage = '';
+    let filters, mode, selected, bulk, undo, lastMessage;
+    function resetSession() {
+      filters = {query: '', quick: 'all', owner: '', status: '', priority: '', sort: 'due'};
+      mode = 'table';
+      selected = new Set();
+      bulk = {status: '', owner: '', due: '', clearDue: false};
+      undo = null;
+      lastMessage = '';
+    }
+    resetSession();
     const rows = () => filteredTasks(b.tasks(), filters, b.actor(), b.today());
     const taskById = id => b.tasks().find(t => t.id === id);
     const options = (items, selectedValue, empty) => b.opt(items, selectedValue, empty);
@@ -1993,7 +2034,7 @@ root.MentorWorkspaceUI={create};if(typeof module==='object'&&module.exports)modu
       filters.query = value; resetSelection(); b.render(); b.refocus(id, value); return true;
     }
     function render(page) { return page === 'tasks' ? tasksPage() : page === 'focus' ? focusPage() : undefined; }
-    return {render, action, change, input, resetSelection, canUndo, filtered: rows, pinnedIds, tasksPage, focusPage};
+    return {render, action, change, input, resetSession, resetSelection, canUndo, filtered: rows, pinnedIds, tasksPage, focusPage};
   }
   const api = {create, filteredTasks, validDate, dateOffset, overdue, dueSoon, needsReview, matchesQuick};
   root.MentorProductivity = api;
@@ -2047,7 +2088,11 @@ function sourcesFor(p,data){
 }
 function create(b){
  const E=b.escape;
- let query='',picker='',shortlistOnly=false,section='eligibility';
+ let query,picker,shortlistOnly,section;
+ function resetSession() {
+   query=''; picker=''; shortlistOnly=false; section='eligibility';
+ }
+ resetSession();
  const programs=()=>b.data()?.programmes||[];
  const entity=()=> 'settings:compare:'+b.actor();
  const selected=()=>programs().filter(p=>b.read(entity(),p.id,'')==='selected');
@@ -2065,7 +2110,7 @@ function create(b){
  function action(a,el){if(!['cmp-add','cmp-remove','cmp-clear','cmp-shortlist','cmp-section'].includes(a))return false;if(!safe())return true;const id=el.dataset.id;switch(a){case 'cmp-add':add(id||picker);break;case 'cmp-remove':if(programs().some(p=>p.id===id)){b.write(entity(),id,'');b.render()}break;case 'cmp-clear':{const changes=selected().map(p=>({entity:entity(),field:p.id,value:''}));if(changes.length)b.applyChanges(changes);picker='';b.render();break}case 'cmp-shortlist':if(programs().some(p=>p.id===id)){b.write('school:'+id,'shortlist',!b.read('school:'+id,'shortlist',false));b.render()}break;case 'cmp-section':if(SECTIONS.some(([key])=>key===id)){section=id;b.render()}break}return true}
  function change(el){if(!['cmp-picker','cmp-shortlist-only'].includes(el.id))return false;if(!safe()){if(el.id==='cmp-shortlist-only')el.checked=shortlistOnly;else el.value=picker;return true}if(el.id==='cmp-picker')picker=programs().some(p=>p.id===el.value)?el.value:'';else shortlistOnly=el.checked===true;b.render();return true}
  function input(id,value){if(id!=='cmp-search')return false;if(!safe())return true;query=String(value);picker='';b.render();b.refocus(id,query);return true}
- return {render,action,change,input,selected,filtered};
+ return {render,action,change,input,resetSession,selected,filtered};
 }
 root.MentorComparison={create,rowsFor,reviewFor,sourcesFor,normalize};
 if(typeof module==='object'&&module.exports)module.exports=root.MentorComparison;
@@ -2088,7 +2133,13 @@ function calendarICS(tasks,stamp=new Date().toISOString()){
  lines.push('END:VCALENDAR');return lines.map(foldLine).join('\r\n')+'\r\n';
 }
 function create(b){
- const E=b.escape,M=b.M;let month=b.today().slice(0,7),view='month',selectedDay='',activityActor='',activityKind='',commandQuery='';
+ const E=b.escape,M=b.M;
+ let month,view,selectedDay,activityActor,activityKind,commandQuery;
+ function resetSession() {
+   month=b.today().slice(0,7); view='month'; selectedDay='';
+   activityActor=''; activityKind=''; commandQuery='';
+ }
+ resetSession();
  const href=(route,label)=>`<a href="#/${E(route)}" data-route="${E(route)}">${E(label)}</a>`;
  const btn=(action,label,attrs='')=>`<button type="button" data-action="${action}" ${attrs}>${E(label)}</button>`;
  function guard(){if(!b.canLeave())return false;b.closeForNavigation();return true}
@@ -2109,17 +2160,22 @@ function create(b){
  function action(a,el){if(!a?.startsWith('plan-'))return false;if(a==='plan-commands'){openCommands();return true}if(a==='plan-command'){if(el.dataset.routeTarget)b.go(el.dataset.routeTarget);else {if(!guard())return true;b.openAction(el.dataset.command)}return true}if(a==='plan-meeting'){b.meetingModal(el.dataset.id);return true}if(a==='plan-copy-link'){const hash=root.location?.hash||'#/focus';const loc=root.location;const target=loc&&/^https?:$/.test(loc.protocol)?loc.origin+loc.pathname+hash:hash;b.copyText(target);return true}if(!guard())return true;switch(a){case 'plan-prev':case 'plan-next':{const d=new Date(month+'-15T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+(a==='plan-prev'?-1:1));month=d.toISOString().slice(0,7);selectedDay='';break}case 'plan-today':month=b.today().slice(0,7);selectedDay='';break;case 'plan-view':view=el.dataset.mode==='agenda'?'agenda':'month';break;case 'plan-day':if(validDate(el.dataset.day)){selectedDay=el.dataset.day;month=selectedDay.slice(0,7)}break;case 'plan-clear-day':selectedDay='';break;case 'plan-export':{const ts=b.tasks().filter(t=>t.due.startsWith(month)&&validDate(t.due)&&t.status!=='Không áp dụng');if(!ts.length){b.toast('Tháng này chưa có hạn việc để xuất.');return true}b.download('Mentor_Han_viec_'+month+'.ics',calendarICS(ts),'text/calendar;charset=utf-8');b.toast('Đã tạo file lịch '+ts.length+' hạn việc cả ngày. Tự nhập vào ứng dụng lịch nếu muốn.');return true}default:return false}b.render();if(a==='plan-day')b.scrollToId?.('calendar-agenda');return true}
  function change(el){if(!['plan-month','plan-activity-actor','plan-activity-kind'].includes(el.id))return false;if(!guard())return true;if(el.id==='plan-month'){if(!/^\d{4}-\d{2}$/.test(el.value)||!validDate(el.value+'-01'))throw Error('Chọn tháng hợp lệ.');month=el.value;selectedDay=''}else if(el.id==='plan-activity-actor')activityActor=el.value;else activityKind=el.value;b.render();return true}
  function input(id,value){if(id!=='plan-command-query')return false;commandQuery=value;b.updateCommands(commandResults());return true}
- return {render:page=>page==='calendar'?calendarPage():page==='activity'?activityPage():undefined,action,change,input,events,commands,openCommands};
+ return {render:page=>page==='calendar'?calendarPage():page==='activity'?activityPage():undefined,action,change,input,resetSession,events,commands,openCommands};
 }
 root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};if(typeof module==='object'&&module.exports)module.exports=root.MentorPlanner;
 })(typeof window==='object'?window:globalThis);
 </script>
 <script>(function(){
 'use strict';
-const M=window.MentorState, originalHTML='<!doctype html>\n'+document.documentElement.outerHTML;
+const M=window.MentorState;
 const parseSeed=id=>JSON.parse(document.getElementById(id).textContent);
 let data=parseSeed('seed-data'), state=validateAppState(parseSeed('seed-state')), config=parseSeed('app-config');
+document.getElementById('seed-data').textContent='null';
+document.getElementById('seed-state').textContent=JSON.stringify(M.newState());
+// Portable exports reuse the document shell and insert only the current workspace.
+const originalHTML='<!doctype html>\n'+document.documentElement.outerHTML;
 let actor='candidate', page='focus', cloud=null, cloudRole=null, cloudWorkspace='', cloudUserId='', syncing=false, poll=null, syncTimer=null, savedAt='', storageOK=true, formDirty=false;
+let cloudEpoch=0;
 let acknowledged=new Set();let workspaceUI=null,productivity=null,comparison=null,planner=null;
 let schoolQuery='',schoolRegion='',schoolCategory='',schoolFav=false,taskQuery='',taskStatus='',taskOwner='',taskMode='list',noteQuery='',noteFilter='all',reportQuery='';
 const $=s=>document.querySelector(s), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2147,7 +2203,7 @@ function write(en,f,v){M.set(state,en,f,v,actor);saveLocal()}
 function batch(en,values){const copy=M.validate(state);for(const [f,v]of Object.entries(values))M.set(copy,en,f,v,actor);state=copy;saveLocal()}
 function readLocal(){try{const raw=localStorage.getItem(storageKey());if(raw)state=M.merge(state,validateAppState(raw)).state;actor=localStorage.getItem('mentor-actor')==='mentor'?'mentor':'candidate'}catch(e){storageOK=false;setTimeout(()=>toast('Bản lưu trình duyệt không đọc được; giữ nguyên bản trong file. '+e.message),100)}}
 if(data){data=validateDataset(data);readLocal()}
-window.addEventListener('storage',e=>{if(!cloudRole&&e.key===storageKey()&&e.newValue){try{state=M.merge(state,validateAppState(e.newValue)).state;if(!$('#dialog').open&&!formDirty)render();toast('Đã nhận thay đổi từ tab khác.')}catch(err){toast(err.message)}}});
+window.addEventListener('storage',e=>{if(data&&!cloudRole&&e.key===storageKey()&&e.newValue){try{state=M.merge(state,validateAppState(e.newValue)).state;if(!$('#dialog').open&&!formDirty)render();toast('Đã nhận thay đổi từ tab khác.')}catch(err){toast(err.message)}}});
 function pill(s){const cls=/Hoàn thành|approved|agreed|Đã chốt/.test(s)?'good':/Chờ|pending|Cần|proposed/.test(s)?'warn':/changes|Thiếu/.test(s)?'bad':'';return `<span class="pill ${cls}">${E(s)}</span>`}
 function head(title,desc,buttons=''){return `<div class="page-head"><div><div class="eyebrow">MASTER · CAREER · GERMANY</div><h1>${E(title)}</h1><p>${E(desc)}</p></div><div class="actions">${buttons}</div></div>`}
 function noteButton(context,label='Ghi chú'){return `<button data-action="new-note" data-context="${E(context)}">${E(label)}${noteCount(context)?' · '+noteCount(context):''}</button>`}
@@ -2229,28 +2285,129 @@ function validateDataset(d){
  records(d.report,'report');for(const b of d.report){if(!['heading','paragraph','list','table'].includes(b.type))fail('report.type');if(b.type==='table'){matrix(b.rows,'table.rows');if(!b.rows.length)fail('table.rows')}else{str(b.text,'block.text');if(b.runs){records(b.runs,'runs');b.runs.forEach(r=>{str(r.text,'run.text');if(r.href!==undefined)str(r.href,'run.href')})}if(b.level!==undefined&&(!Number.isInteger(b.level)||b.level<1||b.level>6))fail('heading.level')}}
  sources(d.sources,'sources');return d;
 }
-async function importFile(file){if(!file)return;if(file.size>10*1024*1024)throw Error('File quá lớn; tối đa 10 MB.');const raw=JSON.parse(await file.text());if(raw.format!=='mentor-workspace-bundle'||raw.version!==1)throw Error('Không đúng bản sao lưu Master Mentor v1.');const next=validateAppState(raw.state);if(cloudRole&&next.ops.some(o=>o.actor!==cloudRole&&!acknowledged.has(o.id)))throw Error('Bản sao lưu có thay đổi của người còn lại chưa được máy chủ xác nhận. Người đó cần đồng bộ bằng tài khoản của mình; sau đó đồng bộ lại trước khi nhập.');if(!data){data=validateDataset(raw.dataset);state=next;config.mode='offline';readLocal();saveLocal();if(workspaceUI)workspaceUI.init();else render();toast('Đã mở hồ sơ từ bản sao lưu.');return}const merged=M.merge(state,next);if(raw.dataset&&raw.dataset.meta?.datasetVersion!==data.meta.datasetVersion)throw Error('Khác phiên bản dữ liệu nghiên cứu; cần migration trước khi nhập.');if(!confirm(`Hợp nhất ${merged.added} thay đổi mới, giữ lịch sử hiện có. ${merged.conflicts.length} nội dung cần chốt. Tiếp tục?`))return;state=merged.state;saveLocal();render();toast('Đã hợp nhất. Dataset nghiên cứu gốc được giữ nguyên.');}
-function configForm(){let c={};try{c=JSON.parse(localStorage.getItem('mentor-cloud-config')||'{}')}catch{}return `${field('Supabase Project URL','cloud-url',c.url||'','url')}${field('Publishable key / anon key công khai','cloud-key',c.key||'','text','Không nhập service_role hoặc secret key.')}${field('Workspace UUID','cloud-workspace',c.workspace||'')}${field('Email đã được cấp quyền','cloud-email',c.email||'','email')}<button class="primary">Gửi mã đăng nhập</button>`}
-function renderLogin(){ $('#app').innerHTML=`<main class="connect-box"><div class="eyebrow">MASTER MENTOR · PRIVATE WORKSPACE</div><h1>Hai người. Một kế hoạch chung.</h1><p class="muted">Giao diện này không chứa hồ sơ cá nhân. Đăng nhập workspace đã cấu hình hoặc mở bản sao lưu riêng.</p><form data-form="cloud-login">${configForm()}</form><div class="divider"></div><button data-action="import">Mở bản sao lưu JSON</button><p class="muted spacer">Chưa cấu hình Supabase? Dùng file HTML offline đầy đủ, hoặc làm theo hướng dẫn và prompt Codex trong gói mã nguồn.</p></main>`}
-async function syncCloud(manual){
- if(!cloudRole||syncing)return;
- syncing=true;const client=cloud,workspace=cloudWorkspace;let successful=false;updateSave('Đang đồng bộ…');
- try{
-  if(pendingCount())await client.push(workspace,[...state.ops]);
-  const remote=await client.load(workspace);if(client!==cloud||workspace!==cloudWorkspace)return;
-  const incoming=validateAppState(remote.state);state=M.merge(state,incoming).state;acknowledged=new Set(incoming.ops.map(o=>o.id));
-  try{localStorage.setItem(storageKey(),JSON.stringify(state));storageOK=true}catch{storageOK=false}
-  successful=true;const remaining=pendingCount(),msg=remaining?'Còn '+remaining+' thay đổi chờ đồng bộ':'Đã lưu chung · '+new Date().toLocaleTimeString('vi-VN');
-  if(!$('#dialog').open&&!formDirty){const focus=document.activeElement;if(manual||!focus||!['INPUT','TEXTAREA','SELECT'].includes(focus.tagName))render()}
-  updateSave(msg);if(manual)toast(remaining?'Đã nhận dữ liệu; đang gửi các thay đổi còn lại.':'Đã đồng bộ workspace.');
- }catch(e){updateSave(storageOK?'Chưa đồng bộ — bản chờ đã lưu trên máy':'Chưa đồng bộ — hãy xuất bản sao lưu');if(manual)toast(e.message);else console.warn('Cloud sync failed; local edits retained.')}
- finally{syncing=false;if(successful&&cloud===client&&pendingCount()){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncCloud(false),1300)}}
+async function importFile(file){if(!file)return;if(file.size>10*1024*1024)throw Error('File quá lớn; tối đa 10 MB.');const epoch=cloudEpoch;const fileText=await file.text();if(epoch!==cloudEpoch)return;const raw=JSON.parse(fileText);if(raw.format!=='mentor-workspace-bundle'||raw.version!==1)throw Error('Không đúng bản sao lưu Master Mentor v1.');const next=validateAppState(raw.state);if(cloudRole&&next.ops.some(o=>o.actor!==cloudRole&&!acknowledged.has(o.id)))throw Error('Bản sao lưu có thay đổi của người còn lại chưa được máy chủ xác nhận. Người đó cần đồng bộ bằng tài khoản của mình; sau đó đồng bộ lại trước khi nhập.');if(!data){data=validateDataset(raw.dataset);state=next;config.mode='offline';readLocal();saveLocal();if(workspaceUI)workspaceUI.init();else render();toast('Đã mở hồ sơ từ bản sao lưu.');return}const merged=M.merge(state,next);if(raw.dataset&&raw.dataset.meta?.datasetVersion!==data.meta.datasetVersion)throw Error('Khác phiên bản dữ liệu nghiên cứu; cần migration trước khi nhập.');if(!confirm(`Hợp nhất ${merged.added} thay đổi mới, giữ lịch sử hiện có. ${merged.conflicts.length} nội dung cần chốt. Tiếp tục?`))return;state=merged.state;saveLocal();render();toast('Đã hợp nhất. Dataset nghiên cứu gốc được giữ nguyên.');}
+function configForm() {
+ let c={};
+ try {
+   const saved=JSON.parse(localStorage.getItem('mentor-cloud-config')||'{}');
+   c={url:saved.url,key:saved.key,workspace:saved.workspace};
+   if (Object.hasOwn(saved,'email')) localStorage.setItem('mentor-cloud-config',JSON.stringify(c));
+ } catch {}
+ return `${field('Supabase Project URL','cloud-url',c.url||'','url')}${field('Publishable key / anon key công khai','cloud-key',c.key||'','text','Không nhập service_role hoặc secret key.')}${field('Workspace UUID','cloud-workspace',c.workspace||'')}${field('Email đã được cấp quyền','cloud-email','','email')}<button class="primary">Gửi mã đăng nhập</button>`
 }
-async function completeLogin(code,email){await cloud.verifyOtp(email,code);const r=await cloud.load(cloudWorkspace);cloudRole=r.role;actor=r.role;cloudUserId=cloud.getSession().user.id;formDirty=false;$('#dialog').dataset.dirty='false';if(!r.dataset){data=null;state=M.newState();acknowledged=new Set();render();modal('Workspace chưa có dữ liệu',`<p>Thành viên ứng viên cần nạp dataset riêng một lần. File này có trong gói dữ liệu riêng, không nằm trong repo public.</p><form data-form="seed"><label for="seed-file">Chọn data.private.json</label><input id="seed-file" name="seed-file" type="file" accept=".json" required><button class="primary spacer">Nạp dữ liệu riêng</button></form>`);return}data=validateDataset(r.dataset);state=validateAppState(r.state);acknowledged=new Set(state.ops.map(o=>o.id));try{const pending=localStorage.getItem(storageKey());if(pending)state=M.merge(state,validateAppState(pending)).state}catch(e){toast('Bản chờ đồng bộ cần kiểm tra: '+e.message)}formDirty=false;$('#dialog').dataset.dirty='false';$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();updateSave('Đã kết nối và tải dữ liệu');clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000)}
-document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':if(confirm('Ẩn ghi chú này? Lịch sử vẫn được giữ trong bản sao lưu.')){write(id,'deleted',true);render();if($('#dialog').open)$('#dialog').close()}break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{const h=M.heads(state,b.dataset.entity,b.dataset.field).find(o=>o.id===id);write(b.dataset.entity,b.dataset.field,h.value);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Kết nối workspace online',`<p class="notice info">Cần Supabase đã có schema, hai thành viên và email OTP hoạt động. Ghi chú offline không tự được đưa lên; hãy xuất bản sao lưu trước khi chuyển.</p><form data-form="cloud-login">${configForm()}</form>`);break;case 'sync':await syncCloud(true);break;case 'logout':if(!confirm('Đăng xuất sẽ đóng dữ liệu online trong phiên. Xuất bản sao lưu trước nếu còn thay đổi chưa đồng bộ. Tiếp tục?'))return;clearInterval(poll);clearTimeout(syncTimer);const oldKey=storageKey();const logoutResult=await cloud.logout();try{localStorage.removeItem(oldKey)}catch{}cloud=null;cloudRole=null;cloudUserId='';acknowledged=new Set();data=null;state=M.newState();actor='candidate';render();if(!logoutResult.serverRevoked)toast('Đã đóng phiên trên máy; chưa xác nhận thu hồi phiên ở máy chủ.');break;}}catch(err){toast(err.message)}});
+function renderLogin(){ $('#app').innerHTML=`<main class="connect-box"><div class="eyebrow">MASTER MENTOR · PRIVATE WORKSPACE</div><h1>Hai người. Một kế hoạch chung.</h1><p class="muted">Giao diện này không chứa hồ sơ cá nhân. Đăng nhập workspace đã cấu hình hoặc mở bản sao lưu riêng.</p><form data-form="cloud-login">${configForm()}</form><div class="divider"></div><button data-action="import">Mở bản sao lưu JSON</button><p class="muted spacer">Chưa cấu hình Supabase? Dùng file HTML offline đầy đủ, hoặc làm theo hướng dẫn và prompt Codex trong gói mã nguồn.</p></main>`}
+async function syncCloud(manual) {
+  if (!cloudRole || syncing) return;
+  const client = cloud, workspace = cloudWorkspace, epoch = cloudEpoch;
+  const isCurrent = () => client === cloud && workspace === cloudWorkspace && epoch === cloudEpoch;
+  const snapshot = state.ops.slice();
+  let successful = false;
+  syncing = true;
+  updateSave('Đang đồng bộ…');
+
+  async function readServer() {
+    const remote = await client.load(workspace);
+    if (!isCurrent()) return;
+    const incoming = validateAppState(remote.state);
+    state = M.merge(state, incoming).state;
+    acknowledged = new Set(incoming.ops.map(op => op.id));
+    try { localStorage.setItem(storageKey(), JSON.stringify(state)); storageOK = true; }
+    catch { storageOK = false; }
+  }
+
+  try {
+    // A previous append may already have committed even when its receipt was lost.
+    await readServer();
+    if (!isCurrent()) return;
+    if (snapshot.some(op => !acknowledged.has(op.id))) {
+      await client.push(workspace, snapshot, acknowledged);
+      if (!isCurrent()) return;
+      await readServer();
+      if (!isCurrent()) return;
+    }
+    successful = true;
+    const remaining = pendingCount();
+    const msg = remaining ? 'Còn ' + remaining + ' thay đổi chờ đồng bộ' : 'Đã lưu chung · ' + new Date().toLocaleTimeString('vi-VN');
+    if (!$('#dialog').open && !formDirty) {
+      const focus = document.activeElement;
+      if (manual || !focus || !['INPUT', 'TEXTAREA', 'SELECT'].includes(focus.tagName)) render();
+    }
+    updateSave(msg);
+    if (manual) toast(remaining ? 'Đã nhận dữ liệu; đang gửi các thay đổi còn lại.' : 'Đã đồng bộ workspace.');
+  } catch (error) {
+    if (!isCurrent()) return;
+    updateSave(storageOK ? 'Chưa đồng bộ — bản chờ đã lưu trên máy' : 'Chưa đồng bộ — hãy xuất bản sao lưu');
+    if (manual) toast(error.message);
+    else console.warn('Cloud sync failed; local edits retained.');
+  } finally {
+    if (isCurrent()) {
+      syncing = false;
+      if (successful && pendingCount()) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => syncCloud(false), 1300);
+      }
+    }
+  }
+}
+function resetSessionView(clearRoute) {
+  clearTimeout(searchTimer);
+  page='focus'; formDirty=false; savedAt=''; storageOK=true;
+  schoolQuery=''; schoolRegion=''; schoolCategory=''; schoolFav=false;
+  taskQuery=''; taskStatus=''; taskOwner=''; taskMode='list';
+  noteQuery=''; noteFilter='all'; reportQuery='';
+  workspaceUI?.resetSession(clearRoute); productivity?.resetSession();
+  comparison?.resetSession(); planner?.resetSession();
+  const dialog=$('#dialog');
+  if (dialog.open) dialog.close();
+  dialog.innerHTML=''; dialog.dataset.dirty='false';
+  $('#import-file').value='';
+  clearTimeout(toast.timer); $('#toast').textContent=''; $('#toast').style.display='none';
+}
+async function logoutCloud() {
+  if (!cloudRole || !confirm('Đăng xuất sẽ đóng dữ liệu online trong phiên. Xuất bản sao lưu trước nếu còn thay đổi chưa đồng bộ. Tiếp tục?')) return;
+  const client = cloud, key = storageKey();
+  const epoch = ++cloudEpoch;
+  clearInterval(poll); clearTimeout(syncTimer);
+  cloud=null; cloudRole=null; cloudWorkspace=''; cloudUserId=''; syncing=false;
+  acknowledged=new Set(); data=null; state=M.newState(); actor='candidate';
+  resetSessionView(true);
+  let cacheCleared=true;
+  try { localStorage.removeItem(key); } catch { cacheCleared=false; }
+  render();
+  if (!cacheCleared) toast('Đã đóng hồ sơ. Trình duyệt chưa xác nhận xóa bản lưu chờ trên máy này.');
+  const result = await client.logout();
+  if (epoch === cloudEpoch && cacheCleared && !result.serverRevoked) toast('Đã đóng phiên trên máy; chưa xác nhận thu hồi phiên ở máy chủ.');
+}
+async function completeLogin(code,email) {
+  const client=cloud, workspace=cloudWorkspace, epoch=cloudEpoch;
+  await client.verifyOtp(email,code);
+  if (epoch!==cloudEpoch) return;
+  const remote=await client.load(workspace);
+  if (epoch!==cloudEpoch) return;
+  const nextData=remote.dataset==null?null:validateDataset(remote.dataset);
+  const nextState=nextData?validateAppState(remote.state):M.newState();
+  const userId=client.getSession().user.id;
+  // An initial deep link belongs to this login; a previous workspace's route does not.
+  resetSessionView(Boolean(data || cloudRole));
+  cloudRole=remote.role; actor=remote.role; cloudUserId=userId;
+  data=nextData; state=nextState; acknowledged=new Set(state.ops.map(o=>o.id));
+  if (!data) {
+    render();
+    modal('Workspace chưa có dữ liệu',`<p>Thành viên ứng viên cần nạp dataset riêng một lần. File này có trong gói dữ liệu riêng, không nằm trong repo public.</p><form data-form="seed"><label for="seed-file">Chọn data.private.json</label><input id="seed-file" name="seed-file" type="file" accept=".json" required><button class="primary spacer">Nạp dữ liệu riêng</button></form>`);
+    return;
+  }
+  try {
+    const pending=localStorage.getItem(storageKey());
+    if (pending) state=M.merge(state,validateAppState(pending)).state;
+  } catch(e) { toast('Bản chờ đồng bộ cần kiểm tra: '+e.message); }
+  if (workspaceUI) workspaceUI.init(); else render();
+  updateSave('Đã kết nối và tải dữ liệu');
+  clearInterval(poll); poll=setInterval(()=>syncCloud(false),15000);
+}
+document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':if(confirm('Ẩn ghi chú này? Lịch sử vẫn được giữ trong bản sao lưu.')){write(id,'deleted',true);render();if($('#dialog').open)$('#dialog').close()}break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{const h=M.heads(state,b.dataset.entity,b.dataset.field).find(o=>o.id===id);write(b.dataset.entity,b.dataset.field,h.value);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Kết nối workspace online',`<p class="notice info">Cần Supabase đã có schema, hai thành viên và email OTP hoạt động. Ghi chú offline không tự được đưa lên; hãy xuất bản sao lưu trước khi chuyển.</p><form data-form="cloud-login">${configForm()}</form>`);break;case 'sync':await syncCloud(true);break;case 'logout':await logoutCloud();break;}}catch(err){toast(err.message)}});
 document.addEventListener('change',e=>{const x=e.target;try{if(productivity?.change(x)||comparison?.change(x)||planner?.change(x)||workspaceUI?.change(x.id,x.value))return;switch(x.id){case 'actor':if(formDirty&&!confirm('Form chưa lưu. Đổi người và bỏ phần chưa lưu?')){x.value=actor;return}formDirty=false;actor=x.value;try{localStorage.setItem('mentor-actor',actor)}catch{}render();break;case 'mobile-nav':if(workspaceUI){if(!workspaceUI.go(x.value))x.value=page;break}if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?')){x.value=page;return}formDirty=false;page=x.value;render();break;case 'school-region':schoolRegion=x.value;render();break;case 'school-category':schoolCategory=x.value;render();break;case 'school-fav':schoolFav=x.checked;render();break;case 'task-status':taskStatus=x.value;render();break;case 'task-owner':taskOwner=x.value;render();break;case 'note-filter':noteFilter=x.value;render();break;case 'import-file':importFile(x.files[0]).catch(er=>toast(er.message)).finally(()=>x.value='');break}}catch(err){toast(err.message);if(!formDirty&&!$('#dialog').open)render()}});
 let searchTimer;document.addEventListener('input',e=>{const id=e.target.id,val=e.target.value;if(!['school-search','task-search','note-search','report-search','guide-search','resource-search','global-search','p-task-search','cmp-search','plan-command-query'].includes(id))return;clearTimeout(searchTimer);if(formDirty){toast('Hãy lưu form trước khi thay bộ lọc tìm kiếm.');return}searchTimer=setTimeout(()=>{if(productivity?.input(id,val)||comparison?.input(id,val)||planner?.input(id,val)||workspaceUI?.input(id,val))return;if(id==='school-search')schoolQuery=val;if(id==='task-search')taskQuery=val;if(id==='note-search')noteQuery=val;if(id==='report-search')reportQuery=val;render();const x=$('#'+id);x.focus();x.setSelectionRange(val.length,val.length)},240)});
-document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const v=Object.fromEntries(new FormData(f));const type=f.dataset.form,id=f.dataset.id;const button=f.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;try{switch(type){case 'resource':workspaceUI.submit(type,id,v);break;case 'profile':batch('profile:main',v);break;case 'team':if(!v.candidateName.trim()||!v.mentorName.trim())throw Error('Điền tên cho cả hai người.');batch('settings:team',v);break;case 'task':if(!v.title.trim())throw Error('Cần tên công việc.');if(v.review&&actor!=='mentor')throw Error('Chỉ mentor ghi đánh giá.');if(v.evidence&&!url(v.evidence))throw Error('Bằng chứng cần URL http/https.');batch('task:'+id,v);break;case 'note':{if(!v.title.trim()&&!v.body.trim())throw Error('Ghi tiêu đề hoặc nội dung.');const exists=read(id,'createdAt');if(exists&&read(id,'author')!==actor)throw Error('Chỉ tác giả sửa nội dung; dùng phản hồi để góp ý.');batch(id,{title:v.title.trim()||'Ghi chú',body:v.body,context:v.context,...(!exists?{author:actor,createdAt:now(),resolved:false}:{})});break}case 'comment':if(!v.reply.trim())throw Error('Phản hồi đang trống.');batch(M.makeId('comment:'),{parent:id,body:v.reply,author:actor,createdAt:now()});break;case 'meeting':if(!v.title.trim())throw Error('Cần tên buổi gặp.');batch(id,v);break;case 'decision':batch('decision:'+id,v);break;case 'budget':for(const [k,x]of Object.entries(v))if(!k.endsWith('Source')&&x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))throw Error('Ngân sách cần số không âm.');if(v.months!==''&&Number(v.months)<=0)throw Error('Số tháng phải lớn hơn 0.');batch('budget:main',v);break;case 'cloud-login':{cloudWorkspace=v['cloud-workspace'].trim();if(!/^[a-f0-9-]{36}$/i.test(cloudWorkspace))throw Error('Workspace cần UUID hợp lệ.');cloud=window.MentorCloud.create({url:v['cloud-url'].trim(),key:v['cloud-key'].trim()});await cloud.requestOtp(v['cloud-email'].trim());try{localStorage.setItem('mentor-cloud-config',JSON.stringify({url:v['cloud-url'].trim(),key:v['cloud-key'].trim(),workspace:cloudWorkspace,email:v['cloud-email'].trim()}))}catch{}formDirty=false;$('#dialog').dataset.dirty='false';modal('Nhập mã đăng nhập',`<p>Mã được gửi tới ${E(v['cloud-email'])}. Nếu không nhận được, kiểm tra SMTP và danh sách thành viên.</p><form data-form="cloud-verify"><input type="hidden" name="email" value="${E(v['cloud-email'])}">${field('Mã OTP trong email','code','')}<button class="primary">Xác nhận đăng nhập</button></form>`);return}case 'cloud-verify':await completeLogin(v.code,v.email);return;case 'seed':{const file=f.querySelector('input[type=file]').files[0];if(!file||file.size>3*1024*1024)throw Error('Chọn dataset JSON dưới 3 MB.');const d=validateDataset(JSON.parse(await file.text()));await cloud.seedDataset(cloudWorkspace,d);const r=await cloud.load(cloudWorkspace);data=validateDataset(r.dataset);state=validateAppState(r.state);acknowledged=new Set(state.ops.map(o=>o.id));formDirty=false;$('#dialog').dataset.dirty='false';$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000);toast('Đã nạp dữ liệu riêng.');return}}formDirty=false;if($('#dialog').open){$('#dialog').dataset.dirty='false';$('#dialog').close()}render();toast(cloudRole?'Đã ghi trong phiên; đang đồng bộ.':storageOK?'Đã lưu trên trình duyệt.':'Đã ghi trong phiên; hãy xuất bản sao lưu ngay.');}catch(err){toast(err.message)}finally{if(button)button.disabled=false}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const v=Object.fromEntries(new FormData(f));const type=f.dataset.form,id=f.dataset.id;const button=f.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;let epoch=cloudEpoch;try{switch(type){case 'resource':workspaceUI.submit(type,id,v);break;case 'profile':batch('profile:main',v);break;case 'team':if(!v.candidateName.trim()||!v.mentorName.trim())throw Error('Điền tên cho cả hai người.');batch('settings:team',v);break;case 'task':if(!v.title.trim())throw Error('Cần tên công việc.');if(v.review&&actor!=='mentor')throw Error('Chỉ mentor ghi đánh giá.');if(v.evidence&&!url(v.evidence))throw Error('Bằng chứng cần URL http/https.');batch('task:'+id,v);break;case 'note':{if(!v.title.trim()&&!v.body.trim())throw Error('Ghi tiêu đề hoặc nội dung.');const exists=read(id,'createdAt');if(exists&&read(id,'author')!==actor)throw Error('Chỉ tác giả sửa nội dung; dùng phản hồi để góp ý.');batch(id,{title:v.title.trim()||'Ghi chú',body:v.body,context:v.context,...(!exists?{author:actor,createdAt:now(),resolved:false}:{})});break}case 'comment':if(!v.reply.trim())throw Error('Phản hồi đang trống.');batch(M.makeId('comment:'),{parent:id,body:v.reply,author:actor,createdAt:now()});break;case 'meeting':if(!v.title.trim())throw Error('Cần tên buổi gặp.');batch(id,v);break;case 'decision':batch('decision:'+id,v);break;case 'budget':for(const [k,x]of Object.entries(v))if(!k.endsWith('Source')&&x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))throw Error('Ngân sách cần số không âm.');if(v.months!==''&&Number(v.months)<=0)throw Error('Số tháng phải lớn hơn 0.');batch('budget:main',v);break;case 'cloud-login':{const workspace=v['cloud-workspace'].trim();if(!/^[a-f0-9-]{36}$/i.test(workspace))throw Error('Workspace cần UUID hợp lệ.');const client=window.MentorCloud.create({url:v['cloud-url'].trim(),key:v['cloud-key'].trim()});epoch=++cloudEpoch;cloud=client;cloudWorkspace=workspace;syncing=false;await client.requestOtp(v['cloud-email'].trim());if(epoch!==cloudEpoch)return;try{localStorage.setItem('mentor-cloud-config',JSON.stringify({url:v['cloud-url'].trim(),key:v['cloud-key'].trim(),workspace:cloudWorkspace}))}catch{}formDirty=false;$('#dialog').dataset.dirty='false';modal('Nhập mã đăng nhập',`<p>Mã được gửi tới ${E(v['cloud-email'])}. Nếu không nhận được, kiểm tra SMTP và danh sách thành viên.</p><form data-form="cloud-verify"><input type="hidden" name="email" value="${E(v['cloud-email'])}">${field('Mã OTP trong email','code','')}<button class="primary">Xác nhận đăng nhập</button></form>`);return}case 'cloud-verify':await completeLogin(v.code,v.email);return;case 'seed':{const file=f.querySelector('input[type=file]').files[0];if(!file||file.size>3*1024*1024)throw Error('Chọn dataset JSON dưới 3 MB.');const client=cloud,workspace=cloudWorkspace;const text=await file.text();if(epoch!==cloudEpoch)return;const d=validateDataset(JSON.parse(text));await client.seedDataset(workspace,d);if(epoch!==cloudEpoch)return;const r=await client.load(workspace);if(epoch!==cloudEpoch)return;data=validateDataset(r.dataset);state=validateAppState(r.state);acknowledged=new Set(state.ops.map(o=>o.id));formDirty=false;$('#dialog').dataset.dirty='false';$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000);toast('Đã nạp dữ liệu riêng.');return}}formDirty=false;if($('#dialog').open){$('#dialog').dataset.dirty='false';$('#dialog').close()}render();toast(cloudRole?'Đã ghi trong phiên; đang đồng bộ.':storageOK?'Đã lưu trên trình duyệt.':'Đã ghi trong phiên; hãy xuất bản sao lưu ngay.');}catch(err){if(epoch===cloudEpoch)toast(err.message)}finally{if(button)button.disabled=false}});
 document.addEventListener('input',e=>{if(e.target.closest('form'))formDirty=true});
 document.addEventListener('change',e=>{if(e.target.closest('form')){formDirty=true;if($('#dialog').open)$('#dialog').dataset.dirty='true'}});
 window.addEventListener('beforeunload',e=>{if((!storageOK&&state.ops.length>0)||formDirty||$('#dialog').dataset.dirty==='true'&&$('#dialog').open||cloudRole&&(syncing||pendingCount()>0)){e.preventDefault();e.returnValue=''}});
