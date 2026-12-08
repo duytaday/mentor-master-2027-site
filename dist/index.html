@@ -7785,7 +7785,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
 </script>
 <script>(function(){
 'use strict';
-if (new URLSearchParams(location.search).get('mode') === 'guide') {
+if (window.location?.search && new URL(window.location.href).searchParams.get('mode') === 'guide') {
   document.title = 'Hướng dẫn sử dụng · Master Mentor';
   const app = document.getElementById('app');
   app.innerHTML = '<main class="guide-reader"><a href="?">← Trang chủ</a><h1>Hướng dẫn sử dụng</h1></main>';
