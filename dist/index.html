@@ -915,6 +915,20 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
   .studio-copy .actions,.studio-copy .actions button {width:100%}
 }
 @media print { .studio-header,.tutor-sync,.studio-return {display:none} }
+.notebook-dialog { width:min(640px,calc(100% - 24px)); max-height:88dvh; padding:clamp(16px,3vw,28px); border:1px solid #bccadc; border-radius:14px; background:#fff; color:#172d48; overflow:auto; overflow-wrap:anywhere; }
+.notebook-dialog::backdrop { background:rgb(22 39 63 / 48%); }
+.nb-header,.notebook-dialog nav { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.nb-header { justify-content:space-between; margin-bottom:12px; }
+.nb-header h2,.nb-list h3 { margin:0; }
+.notebook-dialog nav button[aria-pressed=true] { color:#fff; background:#264798; }
+.notebook-dialog :is(button,input) { min-height:44px; }
+.notebook-dialog form label { display:grid; gap:5px; margin:10px 0; font-weight:650; }
+.notebook-dialog :is(input,textarea) { min-width:0; width:100%; box-sizing:border-box; }
+.nb-list { list-style:none; margin:12px 0 0; padding:0; }
+.nb-list li { padding:16px 0; border-top:1px solid #c9d4df; }
+.nb-list small { display:block; color:#4d5d76; }
+.notebook-dialog [data-nb-preview] img { display:block; max-width:100%; max-height:64vh; object-fit:contain; }
+.notebook-dialog [data-nb-preview] pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 
 .sc-public { min-height:100vh; background:#f8f8f5; color:#162a43; padding:0 clamp(14px,4vw,64px) 48px; }
 .sc-public main,.sc-header { max-width:1180px; margin:auto; }
@@ -1440,8 +1454,62 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
       const data=await res.blob();if(at!==generation||!session)throw fail('Phiên đăng nhập đã đổi.','SESSION_CHANGED');
       return new Blob([data],{type:'application/octet-stream'});
     }
+    const notebook=(scope,id,action,params={})=>authenticated('/rest/v1/rpc/mentor_notebook',
+      {...params,p_scope:scope,p_workspace:workspace(id),p_action:action});
+    const vault='/storage/v1/object/', bucket='mentor-personal-files';
+    function fileLabel(key) {
+      const encoded=key.slice(37).replace(/-/g,'+').replace(/_/g,'/');
+      return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)));
+    }
+    const fileAccess=(scope,id,action,key='')=>authenticated('/rest/v1/rpc/mentor_file_access',
+      {p_scope:scope,p_workspace:workspace(id),p_action:action,p_key:key});
+    async function personalFiles(scope,id) {
+      const owner=(await freshSession()).user.id, files=[];
+      for(let offset=0;;offset+=100) {
+        const rows=await authenticated(vault+'list/'+bucket,{prefix:owner+'/',limit:100,offset,sortBy:{column:'name',order:'asc'}});
+        for(const r of rows) if(r.id && /^[a-f0-9-]{36}_[A-Za-z0-9_-]+$/.test(r.name)) {
+          try { files.push({key:r.name,title:fileLabel(r.name),size:Number(r.metadata?.size || 0),created:r.created_at}); } catch {}
+        }
+        if(rows.length<100)break;
+      }
+      const shares=await fileAccess(scope,id,'list');
+      for(const file of files) {
+        file.owner=owner;
+        file.granted=shares.some(s=>s.owner_id===owner&&s.object_key===file.key);
+      }
+      for(const s of shares.filter(s=>s.viewer_id===owner)){
+        files.push({key:s.object_key,title:fileLabel(s.object_key),owner:s.owner_id,received:true,created:s.created_at,size:Number(s.size||0)});
+      }
+      return files.sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+    }
+    function validFileSize(file) {
+      if(!file.size || file.size>26214400) {
+        throw fail('Chọn tệp từ 1 byte đến 25 MB.','FILE_SIZE');
+      }
+    }
+    function personalFileKey(file) {
+      const bytes=new TextEncoder().encode(file.name);
+      validFileSize(file);
+      if(bytes.length>300)throw fail('Tên tệp quá dài. Hãy rút ngắn tên rồi thử lại.','FILE_SIZE');
+      return crypto.randomUUID()+'_'+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    }
+    async function personalFile(action,object,file,sourceOwner) {
+      if(!/^[a-f0-9-]{36}_[A-Za-z0-9_-]{2,400}$/.test(object) || !['upload','read','delete'].includes(action))throw fail('Tên tệp chưa hợp lệ.','FILE_SCOPE');
+      const at=generation,current=await freshSession(), owner=sourceOwner || current.user.id;
+      if(!UUID.test(owner) || (action!=='read' && owner!==current.user.id))throw fail('Tệp thuộc tài khoản khác.','FILE_SCOPE');
+      const path=owner+'/'+object;
+      const uploading=action==='upload', removing=action==='delete';
+      const res=await fetcher(url+vault+(removing||uploading?'':'authenticated/')+bucket+'/'+path,{
+        method:uploading?'POST':removing?'DELETE':'GET',redirect:'error',credentials:'omit',cache:'no-store',
+        headers:{apikey:key,Authorization:'Bearer '+current.accessToken,...(uploading?{'Content-Type':'application/octet-stream','x-upsert':'false'}:{})},
+        ...(uploading?{body:file}:{})});
+      if(!res.ok)throw fail('Thao tác với tệp chưa được xác nhận. Mở lại danh sách để kiểm tra.','FILE_FAILED');
+      const blob=action==='read'?new Blob([await res.blob()],{type:'application/octet-stream'}):null;
+      if(at!==generation||current.user.id!==session?.user?.id)throw fail('Phiên đăng nhập đã đổi.','SESSION_CHANGED');
+      return blob;
+    }
     const tutoring = body => authenticated('/functions/v1/tutor-workspace', body);
-    return Object.freeze({ projectUrl:url, signInPassword, listWorkspaces, supportsRemember, isRemembered, restore, getSession: safeSession, logout, load, push, seedDataset, tutoring, watchClass, downloadClassFile });
+    return Object.freeze({ projectUrl:url, signInPassword, listWorkspaces, supportsRemember, isRemembered, restore, getSession: safeSession, logout, load, push, seedDataset, tutoring, watchClass, downloadClassFile, notebook, personalFiles, personalFileKey, personalFile, fileAccess });
   }
   const api = Object.freeze({ create, accountEmail, loginMessage });
   root.MentorCloud = api;
@@ -2442,7 +2510,7 @@ function create(b){
  return `${b.head('Hướng dẫn để hai người cùng dùng.','Chọn đúng tình huống, làm theo từng bước và mở thẳng mục cần thao tác. Không cần đọc hết trước khi bắt đầu.')}<div class="quick-start"><article class="card"><span class="eyebrow">LẦN ĐẦU MỞ FILE</span><h2>Thiết lập và lưu đúng</h2><p>Đặt tên, chọn người thao tác, thử ghi chú và tạo bản sao lưu.</p>${href('guides/'+G.articles[0].id,'Bắt đầu trong 10 phút →')}</article><article class="card"><span class="eyebrow">ỨNG VIÊN</span><h2>Biến kế hoạch thành đầu ra</h2><p>Cập nhật việc, gắn bằng chứng và ghi rõ vướng mắc.</p>${href('tasks','Mở công việc →')}</article><article class="card"><span class="eyebrow">MENTOR</span><h2>Review và chốt bước tiếp</h2><p>Kiểm chứng, phản hồi, duyệt và ghi quyết định có điều kiện.</p>${href('meetings','Mở agenda và quyết định →')}</article></div><div class="filters"><input id="guide-search" type="search" placeholder="Tìm cách lưu, prerequisite, mentor review…" aria-label="Tìm hướng dẫn" value="${esc(guideQuery)}"><select id="guide-role" aria-label="Lọc hướng dẫn theo người dùng">${b.opt([['both','Tất cả hướng dẫn'],['candidate','Cho ứng viên'],['mentor','Cho mentor']],guideRole)}</select></div><p class="muted">${list.length} hướng dẫn · ${seen}/${G.articles.length} đã được ${esc(b.name(b.actor()))} đánh dấu đọc</p><div class="guide-grid">${list.map(g=>`<article class="guide-card card"><div class="meta-line"><span class="pill">${esc(b.navLabel(g.section))}</span>${b.read('settings:guide:'+b.actor(),g.id,'')==='read'?'<span class="pill good">Đã đọc</span>':''}</div><h2>${href('guides/'+g.id,g.title)}</h2><p>${esc(g.summary)}</p><small>${g.steps.length} bước · ${g.role==='both'?'Cả hai':g.role==='mentor'?'Mentor':'Ứng viên'}</small></article>`).join('')}</div>${!list.length?'<div class="empty">Chưa có kết quả. Thử từ khóa ngắn hơn.</div>':''}<section class="card section"><h2>Thuật ngữ dùng trong hồ sơ</h2><dl class="details-grid">${G.glossary.map(x=>`<dt>${esc(x.term)}</dt><dd>${esc(x.definition)}</dd>`).join('')}</dl></section><details class="section"><summary>Cơ sở thiết kế hướng dẫn và điều hướng</summary><div><p>Hướng dẫn theo việc cần làm; có tìm kiếm, liên kết trực tiếp và lựa chọn sơ đồ/danh sách. Nguồn tham khảo thiết kế, không phải nguồn xác nhận admission.</p>${G.sources.map(s=>`<p>${b.link(s.url,s.title)}</p>`).join('')}</div></details>`}
  function relatedOptions(){return [['','Chưa gắn mục'],...R.nodes.map(n=>['roadmap/'+n.id,'Bước: '+n.title]),...ts().map(t=>['task/'+t.id,t.id+' · '+t.title]),...b.data().programmes.map(p=>['school/'+p.id,p.id+' · '+p.institution+' · '+p.program]),['profile','Hồ sơ chung'],['budget','Ngân sách'],['residence','Cư trú'],['portfolio','Portfolio']]}
  function resourceModal(id='',related=''){const r=resources(true).find(r=>r.id===id)||{id:'profile:resource:'+M.makeId('doc'),title:'',url:'',kind:'Tài liệu hồ sơ',status:'Đang chuẩn bị',related,checked:'',notes:''};b.modal(id?'Thông tin tài liệu':'Gắn tài liệu vào kế hoạch',`<p class="muted">Lưu link và mô tả để hai người tìm lại. File gốc ở dịch vụ của m; ứng dụng không tải lên hoặc cấp quyền xem file đó.</p><form data-form="resource" data-id="${esc(r.id)}">${b.field('Tên tài liệu','title',r.title)}${b.field('Link file / thư mục / nguồn chính thức','url',r.url,'url')}<div class="grid two">${b.select('Loại tài liệu','kind',['Tài liệu hồ sơ','Syllabus / mapping','Ngoại ngữ','Thông tin trường','Portfolio / demo','Tài chính','Cư trú','Biên bản / quyết định','Khác'],r.kind)}${b.select('Tình trạng','status',['Đang chuẩn bị','Có bản nháp','Đã kiểm tra','Cần cập nhật'],r.status)}</div>${b.select('Gắn với bước / việc / trường','related',relatedOptions(),r.related)}${b.field('Ngày kiểm tra gần nhất','checked',r.checked,'date')}${b.area('Nội dung cần chú ý / ai đã kiểm tra','notes',r.notes)}<button class="primary">Lưu tài liệu</button></form>${r.url?`<p class="spacer">${b.link(r.url,'Mở file / nguồn đã gắn')}</p>`:''}`)}
- function resourcesPage(){const list=resources().filter(r=>(!resourceStatus||r.status===resourceStatus)&&(!resourceQuery||norm(JSON.stringify(r)).includes(norm(resourceQuery))));return `${b.head('Kho tài liệu có liên kết.','Một chỗ tìm lại hồ sơ, syllabus, chứng chỉ, nguồn trường và bằng chứng công việc.',action('resource-new','Thêm tài liệu'))}<div class="notice info">Chỉ link và mô tả được lưu trong workspace. Hai người cần quyền truy cập file ở nơi chứa file gốc. “Đã kiểm tra” là ghi nhận của người dùng, không phải hệ thống tự xác minh.</div><div class="filters"><input id="resource-search" type="search" aria-label="Tìm tài liệu" placeholder="Tìm tên, loại, nội dung tài liệu…" value="${esc(resourceQuery)}"><select id="resource-status" aria-label="Lọc tình trạng tài liệu">${b.opt(['Đang chuẩn bị','Có bản nháp','Đã kiểm tra','Cần cập nhật'],resourceStatus,'Mọi tình trạng')}</select></div><p class="muted">${list.length} tài liệu đang hiển thị</p><div class="resource-grid">${list.map(r=>`<article class="resource-card card"><div class="meta-line"><span class="pill">${esc(r.kind)}</span>${b.pill(r.status)}</div><h2>${href('resources/'+encodeURIComponent(r.id),r.title)}</h2><p class="preline">${esc(r.notes||'Chưa có ghi chú')}</p>${r.related?`<p>${href(r.related,'↗ '+relatedLabel(r.related))}</p>`:''}<p class="muted">${r.checked?'Ngày kiểm tra: '+esc(r.checked):'Chưa ghi ngày kiểm tra'}</p><div class="actions">${r.url?b.link(r.url,'Mở tài liệu'):''}${action('resource-edit','Sửa',`data-id="${esc(r.id)}"`)}${action('resource-hide','Ẩn',`data-id="${esc(r.id)}"`)}</div></article>`).join('')}</div>${!list.length?`<div class="empty"><h2>Bắt đầu từ bằng chứng đang có</h2><p>Gắn link syllabus vào bước “Hồ sơ” hoặc “Prerequisite”; gắn link demo vào bước portfolio. Đây chỉ là hướng dẫn, chưa có tài liệu nào được giả lập là đã chuẩn bị.</p>${action('resource-new','Gắn tài liệu đầu tiên')}</div>`:''}<details class="section"><summary>Tài liệu đã ẩn</summary><div>${resources(true).filter(r=>b.read(r.id,'deleted',false)).map(r=>`<p>${esc(r.title)} ${action('resource-restore','Khôi phục',`data-id="${esc(r.id)}"`)}</p>`).join('')||'<p>Không có tài liệu đã ẩn.</p>'}</div></details>`}
+ function resourcesPage(){const list=resources().filter(r=>(!resourceStatus||r.status===resourceStatus)&&(!resourceQuery||norm(JSON.stringify(r)).includes(norm(resourceQuery))));return `${b.head('Kho tài liệu có liên kết.','Một chỗ tìm lại hồ sơ, syllabus, chứng chỉ, nguồn trường và bằng chứng công việc.',action('resource-new','Thêm liên kết')+(b.personalFileButton?.()||''))}<div class="notice info">Liên kết tại đây được chia sẻ với thành viên hồ sơ. Hai người cần quyền truy cập file ở nơi chứa file gốc. “Đã kiểm tra” là ghi nhận của người dùng, không phải hệ thống tự xác minh.</div><div class="filters"><input id="resource-search" type="search" aria-label="Tìm tài liệu" placeholder="Tìm tên, loại, nội dung tài liệu…" value="${esc(resourceQuery)}"><select id="resource-status" aria-label="Lọc tình trạng tài liệu">${b.opt(['Đang chuẩn bị','Có bản nháp','Đã kiểm tra','Cần cập nhật'],resourceStatus,'Mọi tình trạng')}</select></div><p class="muted">${list.length} tài liệu đang hiển thị</p><div class="resource-grid">${list.map(r=>`<article class="resource-card card"><div class="meta-line"><span class="pill">${esc(r.kind)}</span>${b.pill(r.status)}</div><h2>${href('resources/'+encodeURIComponent(r.id),r.title)}</h2><p class="preline">${esc(r.notes||'Chưa có ghi chú')}</p>${r.related?`<p>${href(r.related,'↗ '+relatedLabel(r.related))}</p>`:''}<p class="muted">${r.checked?'Ngày kiểm tra: '+esc(r.checked):'Chưa ghi ngày kiểm tra'}</p><div class="actions">${r.url?b.link(r.url,'Mở tài liệu'):''}${action('resource-edit','Sửa',`data-id="${esc(r.id)}"`)}${action('resource-hide','Ẩn',`data-id="${esc(r.id)}"`)}</div></article>`).join('')}</div>${!list.length?`<div class="empty"><h2>Bắt đầu từ bằng chứng đang có</h2><p>Gắn link syllabus vào bước “Hồ sơ” hoặc “Prerequisite”; gắn link demo vào bước portfolio. Đây chỉ là hướng dẫn, chưa có tài liệu nào được giả lập là đã chuẩn bị.</p>${action('resource-new','Gắn tài liệu đầu tiên')}</div>`:''}<details class="section"><summary>Tài liệu đã ẩn</summary><div>${resources(true).filter(r=>b.read(r.id,'deleted',false)).map(r=>`<p>${esc(r.title)} ${action('resource-restore','Khôi phục',`data-id="${esc(r.id)}"`)}</p>`).join('')||'<p>Không có tài liệu đã ẩn.</p>'}</div></details>`}
  function searchResults(q=query,kind=searchKind){const rows=[],push=(kind,title,body,route,url='')=>rows.push({kind,title:String(title||''),body:String(body||''),route,url});
  for(const n of R.nodes)push('roadmap',n.title,n.summary+' '+n.gate+' '+n.taskIds.join(' '),'roadmap/'+n.id);
  for(const g of G.articles)push('guide',g.title,g.summary+' '+g.steps.map(x=>x.title+' '+x.body).join(' '),'guides/'+g.id);
@@ -6122,7 +6190,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       ).join('');
       const chooser =
         '<div class="tu-mobile-menu"><label for="tu-section-select">Mục đang mở</label><select id="tu-section-select" data-tu-select>' +
-        options(Object.entries(views), view) +
+        options(Object.entries(views), view) + (bridge.openNotebook?'<option value="open-notes">Ghi chú riêng và chung</option><option value="open-files">Tài liệu cá nhân</option>':'') +
         '</select></div>';
       const body = editor
         ? '<section class="tu-editor">' +
@@ -6147,7 +6215,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           pages[view]();
       container.innerHTML =
         '<div class="tu-app"><a class="skip-link" href="#tu-main">Đến nội dung</a><aside class="tu-side"><div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></div><nav aria-label="Mục trong workspace">' +
-        btns +
+        btns + (bridge.openNotebook?'<div class="studio-navgroup"><p>Sổ tay</p>'+button('open-notes','Ghi chú riêng và chung')+button('open-files','Tài liệu cá nhân')+'</div>':'') +
         '</nav></aside><div class="tu-workspace"><header class="tu-bar"><div><strong>' +
         E(get('workspaceName') || 'Workspace học tập') +
         '</strong><small>' +
@@ -6506,6 +6574,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         root.print();
         return;
       }
+      if(a==='open-notes'||a==='open-files'){bridge.openNotebook?.(a==='open-files'?'files':'private');return;}
       const bridgeActions = {
         'change-workspace': 'changeWorkspace',
         logout: 'signOut',
@@ -6580,7 +6649,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     };
     const onChange = async (ev) => {
       try {
-        if (ev.target.hasAttribute('data-tu-select')) navigate(ev.target.value);
+        if (ev.target.hasAttribute('data-tu-select')) {
+          const dest=ev.target.value;
+          if(dest==='open-notes'||dest==='open-files'){ev.target.value=view;bridge.openNotebook?.(dest==='open-files'?'files':'private');}
+          else navigate(dest);
+        }
         else if (ev.target.hasAttribute('data-tu-check')) {
           const t = ev.target.dataset.tuCheck;
           const selected = Array.from(container.querySelectorAll('[data-tu-check]:checked'))
@@ -6666,7 +6739,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const originalDeepLink=location.hash.match(/^#\/tutor\/w\/([0-9a-f-]{36})$/i)?.[1];
     let deepLink=originalDeepLink;
     function label(message) {const el=document.getElementById('tutor-status');if(el) el.textContent=message;}
-    function resetUI() {stopLive?.();stopLive=null;ui?.destroy();ui=null;}
+    function resetUI() {root.MentorNotebook?.close();stopLive?.();stopLive=null;ui?.destroy();ui=null;}
     function entryHeader() {
       return '<header class="studio-header"><a class="brand" href="?mode=tutor#/tutor"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></a><a class="studio-crosslink" href="./">Hồ sơ Master <span aria-hidden="true">↗</span></a></header>';
     }
@@ -6811,7 +6884,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const opts={snapshot:()=>session.active()?.state,role:()=>session.active()?.role,userId:()=>demoRole?demoMembers[demoRole]:client.getSession()?.user.id,
         workspaceName:()=>activeTitle,draftStore:session.draftStore(),now:()=>new Date().toISOString(),status:()=>document.getElementById('tutor-status')?.textContent||'',
         command:async(type,payload)=>{try{return await session.command(type,payload);}catch(error){if(epoch===myEpoch)await handleAuth(error);throw error;}finally{if(epoch===myEpoch)updateStatus();}},
-        changeWorkspace:()=>demoRole?endDemo():directory(),signOut:()=>logout(),openMembers:()=>members(),downloadFile:downloadFile,exportBackup,importBackup};
+        changeWorkspace:()=>demoRole?endDemo():directory(),signOut:()=>logout(),openMembers:()=>members(),openNotebook:demoRole?null:mode=>root.MentorNotebook.open({client,workspace:active.workspaceId,scope:'tutor',mode,canGrant:active.role==='candidate',
+          current:()=>epoch===myEpoch && screen==='workspace' && session?.active()?.workspaceId===active.workspaceId}),downloadFile:downloadFile,exportBackup,importBackup};
       ui=root.MentorTutoringUI.create(opts);ui.mount(document.getElementById('tutor-shell'));updateStatus();
       if(demoRole)return;
       const room=session, id=active.workspaceId;
@@ -6839,7 +6913,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         finally{busy=false;if(again && current()){again=false;queueMicrotask(refresh);}}
       }
       const wake=()=>{nextRead=Date.now()+(connected?45000:3000);void refresh();};
-      const stopSocket=client.watchClass(id,wake,ready=>{connected=ready;nextRead=0;});
+      const stopSocket=client.watchClass(id,()=>{wake();root.MentorNotebook?.wake();},ready=>{connected=ready;nextRead=0;});
       const clock=setInterval(()=>{if(Date.now()>=nextRead||room.pending().length && !refused)wake();},3000);
       window.addEventListener('online',wake);window.addEventListener('focus',wake);document.addEventListener('visibilitychange',wake);
       stopLive=()=>{clearInterval(clock);stopSocket();window.removeEventListener('online',wake);window.removeEventListener('focus',wake);document.removeEventListener('visibilitychange',wake);};
@@ -7137,6 +7211,197 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   wire();
 })(window);
 </script>
+<script>(function(root) {
+  'use strict';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const labels={private:'Ghi chú riêng', shared:'Ghi chú chung',files:'Tài liệu cá nhân'};
+  const format=stamp=>new Date(stamp).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
+  let active=null;
+
+  function open({client,scope,workspace,current,mode='private',context='',shared=true,canGrant=false}) {
+    active?.close();
+    const me=client.getSession()?.user.id;
+    if(!me)return;
+    const dialog=document.createElement('dialog');
+    dialog.className='notebook-dialog';dialog.setAttribute('aria-labelledby','nb-title');
+    document.body.append(dialog);
+    let tab=mode,entries=[],editor=null,working=false,stamp=0,loading=0,signature='',timer;
+    let previewURL='',previewVersion=0;
+    const uploadKeys=new WeakMap();
+    const live=()=>dialog.isConnected && current() && client.getSession()?.user.id===me;
+    function resetPreview(){previewVersion++;if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';}
+    function close(){clearInterval(timer);stamp++;resetPreview();dialog.close();dialog.remove();if(active?.dialog===dialog)active=null;}
+    function status(text){const p=dialog.querySelector('[data-nb-status]');if(p)p.textContent=text;}
+    function header(){
+      resetPreview();
+      dialog.innerHTML='<header class="nb-header"><h2 id="nb-title">'+labels[tab]+'</h2><button data-nb="close">Đóng</button></header>'+
+        '<nav aria-label="Sổ tay">'+Object.keys(labels).filter(k=>shared||k!=='shared').map(k=>
+          '<button data-nb-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+labels[k]+'</button>').join('')+'</nav>'+
+        '<p role="status" aria-live="polite" data-nb-status></p><div data-nb-content></div>';
+    }
+    function fileRow(f) {
+      const attrs=' data-key="'+esc(f.key)+'" data-owner="'+esc(f.owner)+'"';
+      return '<li><strong>'+esc(f.title)+'</strong><small>'+esc(format(f.created))+' · '+Math.max(1,Math.ceil(f.size/1024))+' KB'+
+        (f.granted?' · Mentor được xem trong nhóm này':'')+'</small><div class="actions">'+
+        (/\.(pdf|png|jpe?g|txt)$/i.test(f.title)?'<button data-nb="preview"'+attrs+'>Xem</button>':'')+
+        '<button data-nb="download"'+attrs+'>Tải xuống</button>'+
+        (f.received?'':(canGrant?'<button data-nb="'+(f.granted?'revoke':'grant')+'"'+attrs+'>'+(f.granted?'Thu hồi quyền xem':'Cho mentor xem')+'</button>':'')+
+          '<button data-nb="remove-file"'+attrs+'>Xóa tệp</button>')+'</div></li>';
+    }
+    function draw() {
+      const pane=dialog.querySelector('[data-nb-content]');
+      resetPreview();
+      if(editor) {
+        pane.innerHTML='<form data-nb-form><label>Tiêu đề<input name="title" required maxlength="200"></label>'+
+          '<label>Nội dung<textarea name="body" rows="6" maxlength="20000"></textarea></label><div class="actions">'+
+          '<button class="primary" type="submit">Lưu ghi chú</button><button type="button" data-nb="cancel">Hủy</button></div></form>';
+        pane.querySelector('[name=title]').value=editor.title;
+        pane.querySelector('[name=body]').value=editor.body;
+        pane.querySelector('[name=title]').focus();return;
+      }
+      if(tab==='files') {
+        const uploadForm=pane.querySelector('[data-nb-upload]');
+        const own=entries.filter(f=>!f.received),received=entries.filter(f=>f.received);
+        pane.innerHTML='<p>Mỗi tệp tối đa 25 MB. '+(canGrant?'Bạn chọn từng tệp muốn cho mentor xem.':'Tệp bạn tải lên được lưu trong tài khoản của bạn.')+'</p>'+
+          '<form data-nb-upload><label>Chọn tài liệu<input type="file" name="document" required></label><button class="primary">Tải lên</button></form>'+
+          '<h3>Tệp của tôi</h3>'+(own.length?'<ul class="nb-list">'+own.map(fileRow).join('')+'</ul>':'<p>Bạn chưa tải tài liệu nào lên.</p>')+
+          (received.length?'<h3>Mentor được xem</h3><ul class="nb-list">'+received.map(fileRow).join('')+'</ul>':'')+
+          '<div data-nb-preview></div>';
+        if(uploadForm)pane.querySelector('[data-nb-upload]').replaceWith(uploadForm);
+        return;
+      }
+      const visible=entries.filter(n=>n.visibility===tab && (!context||n.context===context));
+      pane.innerHTML='<p>'+(tab==='private'?'Chỉ bạn đọc được những ghi chú này.':'Hai thành viên cùng đọc được các ghi chú này.')+
+        ' Tác giả có thể xóa trong 24 giờ đầu.</p><button class="primary" data-nb="new">Viết ghi chú</button>'+
+        (visible.length?'<ul class="nb-list">'+visible.map(n=>{
+          const mine=n.author_id===me;
+          const deletable=mine && n.can_delete;
+          return '<li><h3>'+esc(n.title)+'</h3><small>'+(mine?'Bạn':'Thành viên cùng lớp')+' · '+esc(format(n.created_at))+'</small>'+
+            '<p class="preline">'+esc(n.body)+'</p>'+(mine?'<div class="actions"><button data-nb="edit" data-key="'+n.id+'">Sửa</button>'+
+            (deletable?'<button data-nb="delete" data-key="'+n.id+'">Xóa</button>':'<small>Đã khóa xóa</small>')+'</div>':'')+'</li>';
+        }).join('')+'</ul>':'<p>Chưa có ghi chú trong mục này.</p>');
+    }
+    async function load(quiet=false) {
+      if(!live()){close();return;}
+      if(editor || working || (quiet && loading))return;
+      const request=++stamp;loading=request;
+      try {
+        const list=tab==='files'?await client.personalFiles(scope,workspace):await client.notebook(scope,workspace,'list');
+        if(!live()){close();return;}
+        if(stamp!==request||editor||working)return;
+        const next=JSON.stringify(list);
+        if(!quiet||signature!==next){entries=list;signature=next;draw();}
+        if(!quiet)status('');
+      }catch(error){
+        if(!live()){close();return;}
+        if(request!==stamp)return;
+        if(error.code==='FORBIDDEN'||error.code==='AUTH_EXPIRED'){entries=[];editor=null;dialog.querySelector('[data-nb-content]').replaceChildren();}
+        status('Chưa đọc được dữ liệu. Hãy mở lại mục này để thử lại.');
+      }finally{if(loading===request)loading=0;}
+    }
+    async function preview(f) {
+      resetPreview();
+      const version=previewVersion,box=dialog.querySelector('[data-nb-preview]');
+      box.replaceChildren();status('Đang mở tệp…');
+      try {
+        const blob=await client.personalFile('read',f.key,null,f.owner);
+        const bytes=new Uint8Array(await blob.slice(0,8).arrayBuffer());
+        if(!live()||version!==previewVersion)return;
+        const title=document.createElement('h3');title.textContent=f.title;box.append(title);
+        if(/\.txt$/i.test(f.title)) {
+          const text=await blob.slice(0,196608).text();if(!live()||version!==previewVersion)return;
+          const pre=document.createElement('pre');pre.textContent=text;box.append(pre);
+          if(blob.size>196608)box.append('Tải xuống để đọc phần còn lại.');
+        }else{
+          const pdf=/\.pdf$/i.test(f.title)&&String.fromCharCode(...bytes.slice(0,5))==='%PDF-';
+          const png=/\.png$/i.test(f.title)&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+          const jpeg=/\.jpe?g$/i.test(f.title)&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+          if(!pdf&&!png&&!jpeg){status('Chưa thể xem trước định dạng này. Bạn có thể tải tệp xuống.');return;}
+          previewURL=URL.createObjectURL(new Blob([blob],{type:pdf?'application/pdf':png?'image/png':'image/jpeg'}));
+          if(pdf){
+            const link=document.createElement('a');link.href=previewURL;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Mở PDF trong thẻ mới';box.append(link);
+          }else{
+            const image=document.createElement('img');image.src=previewURL;image.alt=f.title;box.append(image);
+          }
+        }
+        status('');box.scrollIntoView({block:'nearest'});
+      }catch{if(live()&&version===previewVersion)status('Tệp chưa mở được. Hãy kiểm tra lại quyền xem.');}
+    }
+    async function act(work,success) {
+      if(working || !live())return;
+      working=true;stamp++;
+      const controls=Array.from(dialog.querySelectorAll('button,input,textarea')).filter(c=>c.dataset.nb!=='close');
+      controls.forEach(c=>c.disabled=true);
+      try{
+        await work();
+        if(!live()){close();return;}
+        working=false;editor=null;await load();if(live())status(success);
+      }catch(error){
+        if(live())status(error.code==='FORBIDDEN'?'Thao tác bị từ chối. Ghi chú trên 24 giờ đã khóa xóa.':
+          error.code==='HTTP_409'?'Ghi chú đã thay đổi. Hãy sao chép phần đang viết rồi mở lại để đối chiếu.':
+          'Chưa xác nhận được thao tác. Kiểm tra lại kết nối và danh sách trước khi thử lại.');
+      }finally{working=false;controls.forEach(c=>c.disabled=false);}
+    }
+    function mayLeave(){return !editor||confirm('Bỏ phần chỉnh sửa chưa lưu?');}
+    dialog.addEventListener('cancel',e=>{if(!mayLeave())e.preventDefault();});
+    dialog.addEventListener('close',()=>{if(dialog.isConnected)close();});
+    dialog.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.nb==='close'){if(mayLeave())close();return;}
+      if(!live()){close();return;}
+      if(working)return;
+      if(b.dataset.nbTab && mayLeave()){
+        tab=b.dataset.nbTab;entries=[];editor=null;signature='';header();status('Đang mở…');void load();return;
+      }
+      const id=b.dataset.key, n=entries.find(x=>x.id===id);
+      switch(b.dataset.nb){
+        case 'new':editor={id:crypto.randomUUID(),title:'',body:'',revision:null};draw();break;
+        case 'edit':if(n?.author_id===me){editor={...n};draw();}break;
+        case 'cancel':editor=null;draw();void load();break;
+        case 'delete':if(n?.can_delete && confirm('Xóa ghi chú “'+n.title+'”?'))
+          void act(()=>client.notebook(scope,workspace,'delete',{p_id:id,p_version:n.revision}),'Đã xóa ghi chú.');break;
+        case 'remove-file':if(confirm('Xóa tệp này khỏi kho cá nhân?'))void act(()=>client.personalFile('delete',id),'Đã xóa tệp.');break;
+        case 'grant':case 'revoke':{
+          const grant=b.dataset.nb==='grant',f=entries.find(x=>x.key===id && x.owner===me);
+          if(!f||!canGrant)break;
+          if(!confirm(grant?'Cho mentor của nhóm này xem và tải “'+f.title+'”?':'Thu hồi quyền xem “'+f.title+'” trong nhóm này?'))break;
+          void act(()=>client.fileAccess(scope,workspace,grant?'grant':'revoke',id),grant?'Đã cấp quyền xem cho mentor.':'Đã thu hồi quyền xem.');break;
+        }
+        case 'preview':{
+          const f=entries.find(x=>x.key===id&&x.owner===b.dataset.owner);
+          if(f)void preview(f);break;
+        }
+        case 'download':{
+          const f=entries.find(x=>x.key===id && x.owner===b.dataset.owner);if(!f)break;
+          void act(async()=>{const blob=await client.personalFile('read',id,null,f.owner);if(!live())return;
+            const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.title;a.click();
+            setTimeout(()=>URL.revokeObjectURL(a.href),30000);},'Đã tải tệp.');break;
+        }
+      }
+    });
+    dialog.addEventListener('submit',e=>{
+      e.preventDefault();
+      const data=new FormData(e.target);
+      if(e.target.hasAttribute('data-nb-form') && editor){
+        const title=String(data.get('title')||'').trim(),body=String(data.get('body')||'');
+        if(!title){status('Hãy nhập tiêu đề.');return;}
+        const item=editor;
+        void act(()=>client.notebook(scope,workspace,item.revision?'update':'create',{p_id:item.id,p_visibility:tab,p_title:title,p_body:body,p_version:item.revision,p_context:context}),'Đã lưu ghi chú.');
+      }else if(e.target.hasAttribute('data-nb-upload')){
+        const file=data.get('document');if(!file?.size){status('Chọn tệp có nội dung.');return;}
+        let key=uploadKeys.get(file);
+        try{if(!key){key=client.personalFileKey(file);uploadKeys.set(file,key);}}catch(error){status(error.message);return;}
+        status('Đang tải tài liệu lên…');
+        void act(()=>client.personalFile('upload',key,file),'Đã tải tài liệu lên.');
+      }
+    });
+    active={dialog,close,wake:()=>void load(true)};
+    header();status('Đang mở…');dialog.showModal();void load();
+    timer=setInterval(()=>{if(!live())close();else if(!document.hidden && !editor && !working)void load(true);},5000);
+  }
+  root.MentorNotebook={open,close:()=>active?.close(),wake:()=>active?.wake()};
+})(window);
+</script>
 <script>(function(){
 'use strict';
 const atlas=window.MentorSchoolCatalog;
@@ -7297,7 +7562,7 @@ function profile(){return `${head('Hồ sơ và điều kiện đầu vào','Gi�
 function atlasTools(p) {
   const context='school:'+p.id;
   return '<section class="sc-notes"><h2>Ghi chú của hai người</h2><div class="actions">'+
-    noteButton(context,'Viết ghi chú')+'<button data-action="shortlist" data-id="'+E(p.id)+'" aria-pressed="'+
+    noteButton(context,'Viết ghi chú')+(cloudRole?'<button data-action="private-notes" data-context="'+E(context)+'">Ghi chú riêng</button>':'')+'<button data-action="shortlist" data-id="'+E(p.id)+'" aria-pressed="'+
     read(context,'shortlist',false)+'">'+(read(context,'shortlist',false)?'Đã lưu vào danh sách':'Lưu vào danh sách')+
     '</button>'+(noteCount(context)?'<button data-action="download-school-notes" data-id="'+E(p.id)+'">Tải tệp ghi chú</button>':'')+
     '</div>'+contextNotes(context)+'</section>';
@@ -7334,8 +7599,32 @@ function taskCard(t){return `<article class="task-card"><div class="task-top"><d
 function tasksPage(){let ts=tasks().filter(t=>(!taskQuery||N(JSON.stringify(t)).includes(N(taskQuery)))&&(!taskStatus||t.status===taskStatus)&&(!taskOwner||t.owner===taskOwner||t.owner==='both'));return `${head('Công việc có người phụ trách','Mỗi việc có đầu ra, điều kiện hoàn thành, hạn thực tế và bằng chứng. Mốc đề xuất không tự là hạn đã chốt.',`<button data-action="new-task" class="primary">Thêm việc</button><button data-action="export-csv">Xuất CSV</button>`)}<div class="filters"><input id="task-search" type="search" aria-label="Tìm công việc" placeholder="Tìm việc, ID, đầu ra…" value="${E(taskQuery)}"><select id="task-status" aria-label="Lọc trạng thái">${opt(statuses,taskStatus,'Mọi trạng thái')}</select><select id="task-owner" aria-label="Lọc người phụ trách">${opt([['candidate',name('candidate')],['mentor',name('mentor')]],taskOwner,'Cả hai người')}</select><button data-action="task-mode">${taskMode==='list'?'Xem bảng Kanban':'Xem danh sách'}</button></div><p class="muted">${ts.length} việc đang hiển thị · trạng thái hoàn thành và mentor duyệt được theo dõi riêng.</p>${taskMode==='list'?`<div class="task-list">${ts.map(taskCard).join('')}</div>`:`<div class="kanban">${[['Cần xử lý',['Chưa cập nhật','Tạm dừng']],['Đang làm',['Đang làm']],['Chờ phản hồi',['Chờ phản hồi']],['Kết thúc',['Hoàn thành','Không áp dụng']]].map(([l,ss])=>`<section class="kanban-col"><h3>${l}<span>${ts.filter(t=>ss.includes(t.status)).length}</span></h3>${ts.filter(t=>ss.includes(t.status)).map(taskCard).join('')}</section>`).join('')}</div>`}${!ts.length?'<div class="empty">Không có công việc phù hợp.</div>':''}`}
 function taskModal(id,isNew=false){const t=isNew?{id:M.makeId('custom'),title:'',owner:actor,status:'Chưa cập nhật',priority:'P1',due:'',done:'',evidence:'',blocker:'',next:'',review:'pending',dependency:'',timeframe:'Mốc do hai người đặt'}:tasks().find(t=>t.id===id);modal(isNew?'Thêm công việc':t.id+' · Chi tiết công việc',`${t.ieltsAttempt?'<p><a href="#/ielts/'+encodeURIComponent(t.ieltsAttempt)+'" data-route="ielts/'+E(t.ieltsAttempt)+'">Mở bài IELTS và feedback</a></p>':''}${window.MentorRoadmap?.taskNode(t.id)?'<p class="route-back"><a data-route="roadmap/'+window.MentorRoadmap.taskNode(t.id).id+'" href="#/roadmap/'+window.MentorRoadmap.taskNode(t.id).id+'">← Quay về bước roadmap</a></p>':''}<p class="muted">${E(t.timeframe)}${t.dependency?'<br>Phụ thuộc: '+E(t.dependency):''}</p><form data-form="task" data-id="${E(t.id)}">${field('Tên / đầu ra công việc','title',t.title)}<div class="grid two">${select('Phụ trách','owner',[['candidate',name('candidate')],['mentor',name('mentor')],['both','Cả hai']],t.owner,Boolean(ieltsTaskOwner('task:'+t.id)))}${select('Trạng thái','status',statuses,t.status,Boolean(ieltsTaskOwner('task:'+t.id)&&actor!==t.owner))}${field('Hạn thực tế đã chốt','due',t.due,'date')}${select('Ưu tiên','priority',['P0','P1','P2'],t.priority)}</div>${area('Điều kiện hoàn thành','done',t.done)}${field('Link bằng chứng / receipt','evidence',t.evidence,'url')}${area('Vướng mắc','blocker',t.blocker)}${area('Hành động tiếp theo','next',t.next)}${actor==='mentor'?select('Mentor đánh giá','review',[['pending','Chưa duyệt'],['approved','Đã duyệt'],['changes','Cần chỉnh sửa']],t.review):`<p>Mentor đánh giá: ${pill(({pending:'Chưa duyệt',approved:'Đã duyệt',changes:'Cần chỉnh sửa'})[t.review])}</p>`}<button class="primary">Lưu công việc</button></form><div class="section">${noteButton('task:'+t.id,'Thêm trao đổi')}${contextNotes('task:'+t.id)}</div>`)}
 function contextNotes(c){const list=notes().filter(n=>n.context===c);return list.length?`<div class="section"><h3>Ghi chú liên quan</h3>${list.map(noteCard).join('')}</div>`:''}
-function noteCard(n){if(n.deleted)return `<article class="note"><small>Đã ẩn · ${E(name(n.author))}</small><h3>${E(n.title)}</h3><p>${E(n.body)}</p>${n.author===actor?`<button data-action="restore-note" data-id="${E(n.id)}">Khôi phục ghi chú</button>`:''}</article>`;const cs=M.entities(state,'comment:').filter(id=>read(id,'parent')===n.id&&!read(id,'deleted',false)).sort((a,b)=>read(a,'createdAt').localeCompare(read(b,'createdAt')));return `<article class="note ${n.resolved?'resolved':''}"><div class="note-head"><span><strong>${E(name(n.author))}</strong> · ${E(fmt(n.createdAt))}</span>${pill(n.resolved?'Đã xử lý':'Đang mở')}</div><small>${E(contextLabel(n.context))}</small><h3>${E(n.title)}</h3><p>${E(n.body)}</p><div class="actions">${n.author===actor?`<button data-action="edit-note" data-id="${E(n.id)}">Sửa</button><button data-action="delete-note" data-id="${E(n.id)}">Ẩn ghi chú</button>`:''}<button data-action="resolve-note" data-id="${E(n.id)}">${n.resolved?'Mở lại':'Đánh dấu đã xử lý'}</button></div>${cs.map(id=>`<div class="comment"><small><b>${E(name(read(id,'author','candidate')))}</b> · ${E(fmt(read(id,'createdAt')))}</small><p>${E(read(id,'body'))}</p></div>`).join('')}<form class="thread-form" data-form="comment" data-id="${E(n.id)}"><label class="sr-only" for="reply-${E(n.id)}">Phản hồi</label><textarea id="reply-${E(n.id)}" name="reply" required maxlength="12000" placeholder="Phản hồi với tên ${E(name(actor))}…"></textarea><button>Gửi phản hồi</button></form></article>`}
-function notesPage(){let ns=notes(noteFilter==='hidden').filter(n=>(!noteQuery||N(n.title+' '+n.body+' '+contextLabel(n.context)).includes(N(noteQuery)))&&(noteFilter==='hidden'&&n.deleted||noteFilter==='all'||noteFilter==='open'&&!n.resolved||noteFilter==='resolved'&&n.resolved||noteFilter===n.author));return `${head('Ghi chú và trao đổi','Ghi chú gắn với trường, công việc hoặc chủ đề; phản hồi giữ tên người ghi và thời gian.',`<button class="primary" data-action="new-note" data-context="general">Thêm ghi chú</button>`)}<div class="filters"><input id="note-search" type="search" aria-label="Tìm ghi chú" placeholder="Tìm trong ghi chú…" value="${E(noteQuery)}"><select id="note-filter" aria-label="Lọc ghi chú">${opt([['all','Tất cả'],['open','Chưa xử lý'],['resolved','Đã xử lý'],['hidden','Đã ẩn'],['candidate',name('candidate')],['mentor',name('mentor')]],noteFilter)}</select></div>${ns.length?ns.map(noteCard).join(''):'<div class="empty">Chưa có ghi chú trong bộ lọc. Thêm câu hỏi hoặc nhận xét đầu tiên cho mentor.</div>'}`}
+function openPersonal(mode,context=''){
+  if(!cloud || !cloudRole)return;
+  const client=cloud, workspace=cloudWorkspace, epoch=cloudEpoch;
+  window.MentorNotebook.open({client,workspace,scope:'master',mode,context,shared:false,canGrant:cloudRole==='candidate',
+    current:()=>cloudEpoch===epoch && cloud===client && cloudWorkspace===workspace});
+}
+function mayDeleteNote(id){
+  const created=Date.parse(read(id,'createdAt'));
+  return Number.isFinite(created) && Date.now()<created+86400000;
+}
+async function removeSharedNote(id){
+  if(!mayDeleteNote(id)){toast('Ghi chú đã qua 24 giờ và được khóa xóa.');return;}
+  if(!confirm('Xóa ghi chú này khỏi danh sách?'))return;
+  if(cloudRole){
+    const client=cloud,space=cloudWorkspace,epoch=cloudEpoch,copy=M.validate(state);
+    M.set(copy,id,'deleted',true,actor);
+    await client.push(space,copy.ops,acknowledged);
+    const remote=await client.load(space);
+    if(cloud!==client||epoch!==cloudEpoch)return;
+    state=M.merge(state,validateAppState(remote.state)).state;
+    acknowledged=new Set(remote.state.ops.map(op=>op.id));saveLocal();
+  }else write(id,'deleted',true);
+  render();if($('#dialog').open)$('#dialog').close();
+}
+function noteCard(n){if(n.deleted)return `<article class="note"><small>Đã ẩn · ${E(name(n.author))}</small><h3>${E(n.title)}</h3><p>${E(n.body)}</p>${n.author===actor?`<button data-action="restore-note" data-id="${E(n.id)}">Khôi phục ghi chú</button>`:''}</article>`;const cs=M.entities(state,'comment:').filter(id=>read(id,'parent')===n.id&&!read(id,'deleted',false)).sort((a,b)=>read(a,'createdAt').localeCompare(read(b,'createdAt')));return `<article class="note ${n.resolved?'resolved':''}"><div class="note-head"><span><strong>${E(name(n.author))}</strong> · ${E(fmt(n.createdAt))}</span>${pill(n.resolved?'Đã xử lý':'Đang mở')}</div><small>${E(contextLabel(n.context))}</small><h3>${E(n.title)}</h3><p>${E(n.body)}</p><div class="actions">${n.author===actor?`<button data-action="edit-note" data-id="${E(n.id)}">Sửa</button> ${mayDeleteNote(n.id)?'<button data-action="delete-note" data-id="'+E(n.id)+'">Xóa ghi chú</button>':'<small>Đã khóa xóa</small>'}`:''}<button data-action="resolve-note" data-id="${E(n.id)}">${n.resolved?'Mở lại':'Đánh dấu đã xử lý'}</button></div>${cs.map(id=>`<div class="comment"><small><b>${E(name(read(id,'author','candidate')))}</b> · ${E(fmt(read(id,'createdAt')))}</small><p>${E(read(id,'body'))}</p></div>`).join('')}<form class="thread-form" data-form="comment" data-id="${E(n.id)}"><label class="sr-only" for="reply-${E(n.id)}">Phản hồi</label><textarea id="reply-${E(n.id)}" name="reply" required maxlength="12000" placeholder="Phản hồi với tên ${E(name(actor))}…"></textarea><button>Gửi phản hồi</button></form></article>`}
+function notesPage(){let ns=notes(noteFilter==='hidden').filter(n=>(!noteQuery||N(n.title+' '+n.body+' '+contextLabel(n.context)).includes(N(noteQuery)))&&(noteFilter==='hidden'&&n.deleted||noteFilter==='all'||noteFilter==='open'&&!n.resolved||noteFilter==='resolved'&&n.resolved||noteFilter===n.author));return `${head('Ghi chú và trao đổi','Ghi chú gắn với trường, công việc hoặc chủ đề; phản hồi giữ tên người ghi và thời gian.',`<button class="primary" data-action="new-note" data-context="general">Thêm ghi chú chung</button>${cloudRole?'<button data-action="private-notes">Ghi chú riêng</button><button data-action="personal-files">Tài liệu cá nhân</button>':''}`)}<div class="filters"><input id="note-search" type="search" aria-label="Tìm ghi chú" placeholder="Tìm trong ghi chú…" value="${E(noteQuery)}"><select id="note-filter" aria-label="Lọc ghi chú">${opt([['all','Tất cả'],['open','Chưa xử lý'],['resolved','Đã xử lý'],['hidden','Đã ẩn'],['candidate',name('candidate')],['mentor',name('mentor')]],noteFilter)}</select></div>${ns.length?ns.map(noteCard).join(''):'<div class="empty">Chưa có ghi chú trong bộ lọc. Thêm câu hỏi hoặc nhận xét đầu tiên cho mentor.</div>'}`}
 function noteModal(context='general',id=null){const n=id?notes().find(n=>n.id===id):null;modal(n?'Chỉnh ghi chú':'Ghi chú mới',`<form data-form="note" data-id="${E(id||M.makeId('note:'))}"><p class="muted">Người ghi: ${E(name(actor))} · ${E(contextLabel(n?.context||context))}</p><input type="hidden" name="context" value="${E(n?.context||context)}">${field('Tiêu đề','title',n?.title||'')}${area('Nội dung / câu hỏi / nhận xét','body',n?.body||'','Văn bản thuần; có thể dán URL vào nội dung.')}<button class="primary">Lưu ghi chú</button></form>`)}
 function meetingsPage(){const ms=M.entities(state,'meeting:').filter(id=>!read(id,'deleted',false)).sort((a,b)=>read(b,'date').localeCompare(read(a,'date')));return `${head('Buổi mentor và quyết định','Ghi lại kết luận, điểm chưa thống nhất và công việc sau mỗi buổi gặp.',`<button class="primary" data-action="new-meeting">Tạo buổi họp</button>`)}<div class="grid two"><section class="card"><h2>Agenda gợi ý · 60 phút</h2>${table(['Thời gian','Nội dung','Quyết định'],data.plan.career.mentor_agenda_60min.map(x=>[x.minutes,x.topic,x.decision]))}</section><section class="card"><h2>Câu hỏi cần chốt</h2><ol>${data.plan.career.mentor_questions.map(q=>`<li>${E(q)}</li>`).join('')}</ol></section></div><section class="section"><h2>Nhật ký quyết định</h2><div class="grid two">${data.plan.decisions.map(q=>{const en='decision:'+q[0];return `<article class="card"><div class="meta-line">${pill(q[0])}${pill(read(en,'status','Đề xuất'))}</div><h3>${E(q[1])}</h3><p>${E(q[2])}</p><small>Mốc đề xuất: ${E(q[4])}</small><p class="preline spacer"><b>Kết luận thực tế:</b> ${E(read(en,'outcome','Chưa chốt'))}</p><div class="actions"><button data-action="decision" data-id="${E(q[0])}">Ghi quyết định</button>${noteButton(en)}</div></article>`}).join('')}</div></section><section class="section"><h2>Các buổi đã ghi</h2>${ms.length?ms.map(id=>`<article class="card spacer"><div class="meta-line">${E(read(id,'date','Chưa đặt lịch'))} · ${pill(read(id,'status','Dự kiến'))}</div><h3>${E(read(id,'title'))}</h3><p class="preline">${E(read(id,'notes'))}</p><div class="actions"><button data-action="meeting" data-id="${E(id)}">Mở biên bản</button>${noteButton(id)}</div></article>`).join(''):'<div class="empty">Chưa có biên bản. Tạo buổi họp và ghi những việc hai người thực sự thống nhất.</div>'}</section>`}
 function meetingModal(id){id=id||M.makeId('meeting:');modal('Biên bản mentor',`<form data-form="meeting" data-id="${E(id)}">${field('Tên buổi gặp','title',read(id,'title','Review hồ sơ và kế hoạch'))}<div class="grid two">${field('Ngày / giờ tại Đức (Europe/Berlin)','date',read(id,'date'),'datetime-local')}${select('Tình trạng','status',['Dự kiến','Đã diễn ra','Dời lịch'],read(id,'status','Dự kiến'))}</div>${area('Agenda','agenda',read(id,'agenda'))}${area('Ghi chú và kết luận','notes',read(id,'notes'))}${area('Đầu việc đã thống nhất','actions',read(id,'actions'),'Ghi ID công việc hoặc tạo việc mới trong mục Công việc.')}<button class="primary">Lưu biên bản</button></form>${contextNotes(id)}`)}
@@ -7450,6 +7739,7 @@ function loginFields() {
     remember + '<button class="primary login-submit" type="submit">Đăng nhập</button>';
 }
 function renderLogin() {
+  window.MentorNotebook?.close();
   const retry=restoreStatus==='retry';
   const heading=restoreStatus==='logging-out'?'Đang đăng xuất':restoreStatus?'Phiên đăng nhập đã ghi nhớ':cloudRole?'Chờ hồ sơ workspace':'Đăng nhập';
   const controls=restoreStatus==='logging-out'?'<p role="status">Đang đóng phiên của bạn…</p>':restoreStatus?
@@ -7624,6 +7914,7 @@ function resetSessionView(clearRoute) {
   clearTimeout(toast.timer); $('#toast').textContent=''; $('#toast').style.display='none';
 }
 function closeCloudLocally(closing=false) {
+  window.MentorNotebook?.close();
   const key=storageKey();
   ++cloudEpoch;
   rememberConfig=null; activeIntent=null; restoreStatus=closing?'logging-out':'';
@@ -7739,7 +8030,7 @@ function openCloudWorkspace(remote,userId) {
   updateSave('Đã kết nối và tải dữ liệu');
   clearInterval(poll); poll=setInterval(()=>syncCloud(false),15000);
 }
-document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(ielts?.action(a,b)||productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'download-school-notes':downloadSchoolNotes(id);return;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':if(confirm('Ẩn ghi chú này? Lịch sử vẫn được giữ trong bản sao lưu.')){write(id,'deleted',true);render();if($('#dialog').open)$('#dialog').close()}break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'migration-preview':migrationPreview();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,origin:masterOrigin(),exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{resolveConflict(b.dataset.entity,b.dataset.field,id);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Đăng nhập',`<p>Dùng tài khoản quản trị viên đã cấp cho bạn.</p><form data-form="cloud-login">${loginFields()}</form>`);break;case 'retry-session':await restoreRememberedSession();break;case 'forget-session':await switchAccount();break;case 'sync':await syncCloud(true);break;case 'logout':await logoutCloud();break;}}catch(err){toast(err.message)}});
+document.addEventListener('click',async e=>{const anchor=e.target.closest('a[data-route]');if(anchor){e.preventDefault();workspaceUI?.go(anchor.dataset.route);return}const b=e.target.closest('button');if(!b)return;const nav=b.dataset.nav;if(nav&&workspaceUI){workspaceUI.go(nav);return}if(nav){if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?'))return;formDirty=false;page=nav;render();window.scrollTo(0,0);return}const a=b.dataset.action,id=b.dataset.id;try{if(ielts?.action(a,b)||productivity?.action(a,b)||comparison?.action(a,b)||planner?.action(a,b)||workspaceUI?.action(a,b))return;if(['shortlist','resolve-note','restore-note','delete-note','conflict','task-mode'].includes(a)){if(!canLeave())return;formDirty=false;$('#dialog').dataset.dirty='false'}switch(a){case 'close-modal':closeModal();break;case 'school':schoolModal(id);break;case 'download-school-notes':downloadSchoolNotes(id);return;case 'shortlist':write('school:'+id,'shortlist',!read('school:'+id,'shortlist',false));render();if($('#dialog').open)schoolModal(id);break;case 'task':taskModal(id);break;case 'new-task':taskModal('',true);break;case 'task-mode':taskMode=taskMode==='list'?'kanban':'list';render();break;case 'new-note':noteModal(b.dataset.context);break;case 'edit-note':noteModal('',id);break;case 'resolve-note':write(id,'resolved',!read(id,'resolved',false));render();if($('#dialog').open)$('#dialog').close();break;case 'restore-note':if(read(id,'author')!==actor)throw Error('Chỉ tác giả khôi phục ghi chú.');write(id,'deleted',false);render();break;case 'delete-note':await removeSharedNote(id);break;case 'private-notes':openPersonal('private',b.dataset.context||'');break;case 'personal-files':openPersonal('files');break;case 'new-meeting':meetingModal();break;case 'meeting':meetingModal(id);break;case 'decision':decisionModal(id);break;case 'team':modal('Tên hiển thị hai người',`<form data-form="team">${field('Ứng viên','candidateName',name('candidate'))}${field('Mentor','mentorName',name('mentor'))}<button class="primary">Lưu tên</button></form>`);break;case 'export-html':if(formDirty){toast('Hãy lưu form trước khi tải bản HTML.');break}exportHTML();break;case 'migration-preview':migrationPreview();break;case 'export-json':if(formDirty){toast('Hãy lưu form trước khi sao lưu JSON.');break}download('Mentor_Backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'mentor-workspace-bundle',version:1,origin:masterOrigin(),exportedAt:now(),dataset:data,state},null,2),'application/json');toast('Đã tạo bản sao lưu đầy đủ.');break;case 'import':if(formDirty){toast('Hãy lưu form trước khi nhập bản sao lưu.');break}$('#import-file').click();break;case 'export-csv':{const rows=[['ID','Công việc','Phụ trách','Trạng thái','Hạn','Bằng chứng','Mentor review'],...tasks().map(t=>[t.id,t.title,t.owner==='both'?'Cả hai':name(t.owner),t.status,t.due,t.evidence,t.review])];const safe=v=>{v=String(v??'');if(/^[=+@\-\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};download('Mentor_Cong_viec.csv','\ufeff'+rows.map(r=>r.map(safe).join(',')).join('\r\n'),'text/csv;charset=utf-8');break}case 'print':window.print();break;case 'conflict':{resolveConflict(b.dataset.entity,b.dataset.field,id);render();toast('Đã chốt phiên bản, giữ lịch sử.');break}case 'connect':modal('Đăng nhập',`<p>Dùng tài khoản quản trị viên đã cấp cho bạn.</p><form data-form="cloud-login">${loginFields()}</form>`);break;case 'retry-session':await restoreRememberedSession();break;case 'forget-session':await switchAccount();break;case 'sync':await syncCloud(true);break;case 'logout':await logoutCloud();break;}}catch(err){toast(err.message)}});
 document.addEventListener('change',e=>{const x=e.target;try{if(productivity?.change(x)||comparison?.change(x)||planner?.change(x)||workspaceUI?.change(x.id,x.value))return;switch(x.id){case 'actor':if(formDirty&&!confirm('Form chưa lưu. Đổi người và bỏ phần chưa lưu?')){x.value=actor;return}formDirty=false;actor=x.value;try{localStorage.setItem('mentor-actor',actor)}catch{}render();break;case 'mobile-nav':if(workspaceUI){if(!workspaceUI.go(x.value))x.value=page;break}if(formDirty&&!confirm('Form chưa lưu. Chuyển mục và bỏ phần chưa lưu?')){x.value=page;return}formDirty=false;page=x.value;render();break;case 'school-region':schoolRegion=x.value;render();break;case 'school-category':schoolCategory=x.value;render();break;case 'school-fav':schoolFav=x.checked;render();break;case 'task-status':taskStatus=x.value;render();break;case 'task-owner':taskOwner=x.value;render();break;case 'note-filter':noteFilter=x.value;render();break;case 'import-file':importFile(x.files[0]).catch(er=>toast(er.message)).finally(()=>x.value='');break}}catch(err){toast(err.message);if(!formDirty&&!$('#dialog').open)render()}});
 let searchTimer;document.addEventListener('input',e=>{const id=e.target.id,val=e.target.value;if(!['school-search','task-search','note-search','report-search','guide-search','resource-search','global-search','p-task-search','cmp-search','plan-command-query'].includes(id))return;clearTimeout(searchTimer);if(formDirty){toast('Hãy lưu form trước khi thay bộ lọc tìm kiếm.');return}searchTimer=setTimeout(()=>{if(productivity?.input(id,val)||comparison?.input(id,val)||planner?.input(id,val)||workspaceUI?.input(id,val))return;if(id==='school-search')schoolQuery=val;if(id==='task-search')taskQuery=val;if(id==='note-search')noteQuery=val;if(id==='report-search')reportQuery=val;render();const x=$('#'+id);x.focus();x.setSelectionRange(val.length,val.length)},240)});
 document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const v=Object.fromEntries(new FormData(f));const type=f.dataset.form,id=f.dataset.id;if(e.submitter?.name==='intent')v.intent=e.submitter.value;const button=e.submitter||f.querySelector('button[type=submit],button:not([type])');if(button)button.disabled=true;let epoch=cloudEpoch;try{if(ielts?.submit(type,id,v))return;switch(type){case 'migration-export':exportMigration(v);break;case 'resource':workspaceUI.submit(type,id,v);break;case 'profile':batch('profile:main',v);break;case 'team':if(!v.candidateName.trim()||!v.mentorName.trim())throw Error('Điền tên cho cả hai người.');batch('settings:team',v);break;case 'task':if(!v.title.trim())throw Error('Cần tên công việc.');if(v.review&&actor!=='mentor')throw Error('Chỉ mentor ghi đánh giá.');if(v.evidence&&!url(v.evidence))throw Error('Bằng chứng cần URL http/https.');batch('task:'+id,v);break;case 'note':{if(!v.title.trim()&&!v.body.trim())throw Error('Ghi tiêu đề hoặc nội dung.');const exists=read(id,'createdAt');if(exists&&read(id,'author')!==actor)throw Error('Chỉ tác giả sửa nội dung; dùng phản hồi để góp ý.');batch(id,{title:v.title.trim()||'Ghi chú',body:v.body,context:v.context,...(!exists?{author:actor,createdAt:now(),resolved:false}:{})});break}case 'comment':if(id.startsWith('note:ielts-'))throw Error('Mở bài IELTS để gửi feedback.');if(!v.reply.trim())throw Error('Phản hồi đang trống.');batch(M.makeId('comment:'),{parent:id,body:v.reply,author:actor,createdAt:now()});break;case 'meeting':if(!v.title.trim())throw Error('Cần tên buổi gặp.');batch(id,v);break;case 'decision':batch('decision:'+id,v);break;case 'budget':for(const [k,x]of Object.entries(v))if(!k.endsWith('Source')&&x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))throw Error('Ngân sách cần số không âm.');if(v.months!==''&&Number(v.months)<=0)throw Error('Số tháng phải lớn hơn 0.');batch('budget:main',v);break;case 'cloud-login':await beginCloudLogin(v);return;case 'choose-workspace':try{await chooseWorkspace(v.workspace)}catch(err){toast(window.MentorCloud.loginMessage(err))}return;case 'seed':{const file=f.querySelector('input[type=file]').files[0];if(!file||file.size>3*1024*1024)throw Error('Chọn dataset JSON dưới 3 MB.');const client=cloud,workspace=cloudWorkspace;const text=await file.text();if(epoch!==cloudEpoch)return;const d=validateDataset(JSON.parse(text));await client.seedDataset(workspace,d);if(epoch!==cloudEpoch)return;const r=await client.load(workspace);if(epoch!==cloudEpoch)return;data=validateDataset(r.dataset);awaitingDataset=false;state=M.merge(state,validateAppState(r.state)).state;acknowledged=new Set(r.state.ops.map(o=>o.id));formDirty=false;$('#dialog').dataset.dirty='false';if($('#dialog').open)$('#dialog').close();if(workspaceUI)workspaceUI.init();else render();clearInterval(poll);poll=setInterval(()=>syncCloud(false),15000);toast('Đã nạp dữ liệu riêng.');return}}formDirty=false;if($('#dialog').open){$('#dialog').dataset.dirty='false';$('#dialog').close()}render();toast(cloudRole?'Đã ghi trong phiên; đang đồng bộ.':storageOK?'Đã lưu trên trình duyệt.':'Đã ghi trong phiên; hãy xuất bản sao lưu ngay.');}catch(err){if(epoch===cloudEpoch)toast(err.message)}finally{if(button)button.disabled=false}});
@@ -7754,7 +8045,7 @@ async function copyText(value){try{if(!navigator.clipboard?.writeText)throw Erro
 document.addEventListener('keydown',e=>{if(data&&(e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){e.preventDefault();planner?.openCommands()}});
 // Read-only helpers support regression tests; no credentials are exposed.
 workspaceUI=window.MentorWorkspaceUI?.create({
- setAtlasRoute:id=>{atlasRoute=id},escape:E,read,state:()=>state,data:()=>data,tasks,actor:()=>actor,name,notes,noteCard,noteButton,contextNotes,head,pill,link,safeURL:url,field,area,select,opt,modal,write,batch,toast,render,taskModal,schoolModal,
+ personalFileButton:()=>cloudRole?'<button data-action="personal-files">Tài liệu cá nhân</button>':'',setAtlasRoute:id=>{atlasRoute=id},escape:E,read,state:()=>state,data:()=>data,tasks,actor:()=>actor,name,notes,noteCard,noteButton,contextNotes,head,pill,link,safeURL:url,field,area,select,opt,modal,write,batch,toast,render,taskModal,schoolModal,
  setIeltsRoute:id=>ielts?.setRoute(id),ieltsHasAttempt:id=>ielts?.hasAttempt(id),ieltsSearch:()=>ielts?.searchEntries()||[],
  pages:()=>navs.map(n=>n[0]),navLabel:id=>navs.find(n=>n[0]===id)?.[2]||id,setPage:p=>{page=p;if(p==='report')reportQuery=''},
  canLeave,
