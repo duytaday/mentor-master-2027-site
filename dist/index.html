@@ -4294,10 +4294,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const lines = value => (Array.isArray(value) ? value : [value]).filter(Boolean).map(String);
   const normalize = value => String(value ?? '').trim().replace(/\s+/g,' ').toLowerCase();
   const label = s => s==='Reading'?'Passage':'Part';
-  function catalog(state) {
+  function catalog(state, includeArchived=false) {
     return state.plan.tasks.flatMap(task => {
       const skill = /\b(Reading|Listening)\b/i.exec(task.title)?.[0]?.toLowerCase();
-      if (!skill || task.owner!=='candidate' || !task.requiresReview || ['archived','waived'].includes(task.disposition)) return [];
+      if (!skill || task.owner!=='candidate' || !task.requiresReview || (!includeArchived && ['archived','waived'].includes(task.disposition))) return [];
       const name = skill==='reading'?'Reading':'Listening';
       const history = state.submissions.filter(s=>s.taskId===task.id);
       const file = task.resources?.find(f=>f.version==='EXAM_'+skill.toUpperCase()+'_V1') ||
@@ -4369,13 +4369,41 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const score=all.filter(x=>x.correct).length+'/'+all.length;
     return {score,summary:[exam.skill+' · '+score,...parts,'',...all.map(q=>'Câu '+q.id+' · '+(q.given||'(bỏ trống)')+' · '+(q.correct?'Đúng':'Sai'))].join('\n')};
   }
+  function scoredAttempt(summary) {
+    const text = String(summary || '');
+    const match = text.split('\n', 1)[0].match(/^(?:(?:Reading|Listening)\s*·\s*)?(\d{1,3})\s*\/\s*(\d{1,3})\s*$/i) || text.match(/\b(\d{1,2})\s*\/\s*(40)\b/);
+    if (!match) return null;
+    const correct = Number(match[1]), total = Number(match[2]);
+    if (!total || correct > total) return null;
+    return {correct,total};
+  }
+  function bandEstimate(score) {
+    if (score?.total !== 40) return '';
+    const thresholds = [11,13,16,18,23,26,30,32,35,37,39];
+    const levels = thresholds.filter(min => score.correct >= min).length;
+    return levels ? (3.5 + levels / 2).toFixed(1) : 'dưới 4.0';
+  }
+  function progressHTML(exams) {
+    const cards = ['Reading','Listening'].map(skill => {
+      const entries = exams.filter(e => e.skill === skill && e.history.length);
+      const attempts = entries.flatMap(e => e.history);
+      const scores = attempts.map(s => scoredAttempt(s.summary)).filter(s => s?.total === 40);
+      const average = scores.length ? (scores.reduce((sum,s) => sum+s.correct,0) / scores.length).toLocaleString('vi-VN',{maximumFractionDigits:1}) : null;
+      return '<article class="exam-card"><h3>'+skill+'</h3><p>'+entries.length+' đề · '+attempts.length+' lần nộp</p>'+
+        (average === null ? '<p>Chưa có kết quả trên thang 40 câu.</p>' : '<p>Trung bình <strong>'+average+'/40</strong> qua '+scores.length+' lần làm đề đủ 40 câu.</p>')+'</article>';
+    }).join('');
+    return '<section><h2>Tổng hợp kết quả</h2><div class="exam-cards">'+cards+'</div><p>Band luyện tập được ước tính theo bảng IDP cho <a href="https://ielts.idp.com/thailand/results/scores/reading">Academic Reading</a> và <a href="https://ielts.idp.com/thailand/results/scores/listening">Listening</a>. Mốc quy đổi có thể thay đổi theo đề.</p></section>';
+  }
   function listHTML(bridge) {
-    const exams=catalog(bridge.snapshot());
+    const exams=catalog(bridge.snapshot(),true).filter(e=>e.history.length || !['archived','waived'].includes(e.task.disposition));
     if(!exams.length)return '<p class="tu-empty">Lớp này chưa có đề Reading hoặc Listening.</p>';
-    return '<p class="exam-intro">Làm đề ngay trong lớp. Học viên và gia sư cùng xem được bài đã nộp và điểm.</p><div class="exam-cards">'+exams.map(({task,skill,history})=>{
-      const historyHTML=history.slice().reverse().map(s=>'<li><span>Lần '+esc(s.version)+' · '+esc(s.summary.match(/\b\d+\/\d+\b/)?.[0]||'Đã nộp')+'</span> <button type="button" class="tu-link" data-tu-action="inspect-submission" data-id="'+esc(s.id)+'">Xem bài làm</button></li>').join('');
+    return progressHTML(exams)+'<p class="exam-intro">Làm đề ngay trong lớp. Học viên và gia sư cùng xem được bài đã nộp và điểm.</p><div class="exam-cards">'+exams.map(({task,skill,history})=>{
+      const historyHTML=history.slice().reverse().map(s=>{
+        const score=scoredAttempt(s.summary), band=bandEstimate(score);
+        const date=s.at ? new Date(s.at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}) : '';
+        return '<li><span>Lần '+esc(s.version)+(date?' · '+esc(date):'')+' · '+(score?score.correct+'/'+score.total:'Đã nộp')+(band?' · Band ước tính '+band:'')+'</span> <button type="button" class="tu-link" data-tu-action="inspect-submission" data-id="'+esc(s.id)+'">Xem bài làm</button></li>';}).join('');
       return '<article class="exam-card" data-exam-task="'+esc(task.id)+'"><p>'+skill+'</p><h2>'+esc(task.title)+'</h2>'+
-        (bridge.role()==='candidate'?'<button type="button" class="primary" data-exam-start="'+esc(task.id)+'">Làm bài '+skill+'</button>':'')+
+        (bridge.role()==='candidate' && !['archived','waived'].includes(task.disposition)?'<button type="button" class="primary" data-exam-start="'+esc(task.id)+'">Làm bài '+skill+'</button>':'')+
         (historyHTML?'<h3>Bài đã nộp</h3><ul>'+historyHTML+'</ul>':'<p>Chưa có bài nộp.</p>')+'</article>';
     }).join('')+'</div>';
   }
@@ -4463,7 +4491,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,grade,catalog,listHTML,open};
+  const api={readExam,grade,catalog,listHTML,open,scoredAttempt,bandEstimate};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -7394,7 +7422,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   function mount(host, rows, {personal=false, date=''}={}) {
     const statuses=[...new Set(rows.map(r=>r.statusLabelVI).filter(Boolean))].sort();
     host.innerHTML='<div class="sc-filters"><label class="sc-search">Tìm trường hoặc chương trình<input type="search" placeholder="Tên trường, ngành, thành phố hoặc bang"></label>'+
-      (personal?'<label>Kết quả sàng lọc<select data-fit aria-label="Kết quả sàng lọc"><option value="">Mọi trạng thái</option>'+statuses.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label>Danh sách<select data-priority aria-label="Danh sách"><option value="">Tất cả chương trình</option><option value="yes">Ưu tiên chuẩn bị</option></select></label>':'')+
+      (personal?'<label>Kết quả sàng lọc<select data-fit aria-label="Kết quả sàng lọc"><option value="">Mọi trạng thái</option>'+statuses.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></label><label>Danh sách<select data-priority aria-label="Danh sách"><option value="">Tất cả chương trình</option><option value="yes" selected>Ưu tiên chuẩn bị</option></select></label>':'')+
       '</div><p id="research-count" role="status"></p><div data-research-results></div>';
     const q=host.querySelector('input'), status=host.querySelector('[data-fit]'), priority=host.querySelector('[data-priority]');
     function draw() {
@@ -7489,7 +7517,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   function listing(privateView) {
     const data=records(), states=[...new Set(data.programmes.map(p=>p.state).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
     return '<header class="sc-intro"><h1 id="page-title" tabindex="-1">Trường và chương trình tại Đức</h1><p>'+
-      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p></header>'+
+      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<a href="?mode=master#/schools">Mở danh sách trường phù hợp trong hồ sơ riêng</a>':'')+'</header>'+
       '<div class="sc-filters"><label class="sc-search">Tìm trường hoặc ngành<input type="search" data-school-filter="q" value="'+esc(filters.q)+'" placeholder="Tên trường, ngành, thành phố hoặc mã chương trình"></label>'+
       filterField('state','Bang',states.map(s=>[s,s]))+filterField('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
       filterField('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
@@ -7568,6 +7596,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   }
   function start() {
     const fees=publicMode()==='fees';
+    if (!new URLSearchParams(location.search).has('mode')) limit=3;
     document.title=(fees?'Học phí và phí học kỳ':'Trường và chương trình tại Đức')+' · Master Mentor';
     const header='<header class="sc-header"><a href="./">Master Mentor</a><nav aria-label="Khám phá">'+
       [['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']].map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</nav></header>';
@@ -7988,7 +8017,9 @@ function schoolsPage(){
   const saved=M.entities(state,'school:').filter(id=>read(id,'shortlist',false)).map(id=>atlas.find(id.slice(7))).filter(Boolean);
   const favorites=saved.length?'<section class="sc-notes"><h2>Danh sách đã lưu của hai người</h2><ul>'+saved.map(p=>'<li><a href="#/atlas/'+p.id+'" data-route="atlas/'+p.id+'">'+E(p.institution+' · '+p.name)+'</a></li>').join('')+'</ul></section>':'';
   const research='<div class="sc-shortcuts"><a href="?mode=fees">Tra học phí và phí học kỳ</a>'+(cloudRole?'<button data-action="personal-files">Tài liệu nghiên cứu của tôi</button>':'')+'</div>';
-  return research+favorites+visible+(data.programmes.length||data.regions.length?'<details class="section"><summary>Khảo sát đã lưu trong hồ sơ</summary>'+legacySchoolsPage(true)+'</details>':'');
+  const catalogue=cloudRole?'<details class="section"><summary>Tra thêm trường trong danh mục</summary>'+visible+'</details>':visible;
+  const focus=cloudRole?'<header class="sc-intro"><h1>Trường phù hợp với hồ sơ</h1><p>Mở tài liệu nghiên cứu, chọn Xem ở bảng sàng lọc để đọc các chương trình ưu tiên và lý do. Hai người có thể lưu chương trình muốn theo đuổi vào danh sách chung.</p></header>':'';
+  return focus+favorites+research+catalogue+(data.programmes.length||data.regions.length?'<details class="section"><summary>Khảo sát đã lưu trong hồ sơ</summary>'+legacySchoolsPage(true)+'</details>':'');
 }
 function legacySchoolsPage(embedded=false){const rows=data.programmes.filter(p=>(!schoolQuery||N(JSON.stringify(p)).includes(N(schoolQuery)))&&(!schoolRegion||p.region===schoolRegion)&&(!schoolCategory||p.category===schoolCategory)&&(!schoolFav||read('school:'+p.id,'shortlist',false)));return `${embedded?'':head('Chọn trường từ điều kiện thật','Danh mục rộng để sàng lọc; hồ sơ riêng được quyết định từ prerequisite, ngôn ngữ, tài chính và thời hạn.')}<div class="notice info">Sáu chương trình có phần rà soát admission cập nhật riêng. Khi khác dữ liệu khảo sát trước, ưu tiên phần rà soát mới và kiểm tra lại quy chế lúc nộp.</div><div class="filters"><input type="search" id="school-search" placeholder="Tìm trường, ngành, thành phố, điều kiện…" aria-label="Tìm trường" value="${E(schoolQuery)}"><select id="school-region" aria-label="Khu vực">${opt([...new Set(data.programmes.map(p=>p.region))],schoolRegion,'Tất cả khu vực')}</select><select id="school-category" aria-label="Nhóm điều kiện">${opt([...new Set(data.programmes.map(p=>p.category))],schoolCategory,'Tất cả nhóm')}</select><label><input type="checkbox" id="school-fav" ${schoolFav?'checked':''}> Shortlist của hai người</label></div><p class="muted">${rows.length} / ${data.programmes.length} chương trình · bấm “Chi tiết” để xem đủ ưu, nhược điểm và nguồn.</p><div class="table-wrap"><table class="school-table"><thead><tr><th>Trường / chương trình</th><th>Địa điểm</th><th>Phân loại</th><th>Điểm cần kiểm tra</th><th>Thao tác</th></tr></thead><tbody>${rows.map(p=>`<tr><td><div class="school-title">${E(p.institution)}</div>${E(p.program)}${p.latestAdmissionReview?'<div class="pill blue">Có rà soát mới</div>':''}</td><td>${E(p.city)}<br><small>${E(p.state)}</small></td><td>${pill(p.category)}<small>${E(p.type)}</small></td><td>${E(p.latestAdmissionReview?.minimalMissing||p.admission_status)}</td><td><div class="actions"><button data-action="school" data-id="${E(p.id)}">Chi tiết</button><button data-action="shortlist" data-id="${E(p.id)}">${read('school:'+p.id,'shortlist',false)?'★ Đã chọn':'☆ Chọn'}</button></div></td></tr>`).join('')}</tbody></table></div>${!rows.length?'<div class="empty">Không có kết quả phù hợp bộ lọc.</div>':''}<section class="section"><h2>Khu vực, cộng đồng và kết nối Séc</h2><div class="grid two">${data.regions.map((r,i)=>`<details><summary>${E(r.area)}</summary><div><p>${E(r.evidence)}</p><dl class="details-grid"><dt>Kết nối Séc</dt><dd>${E(r.czech_access)}</dd><dt>Thuận lợi kinh doanh</dt><dd>${E(r.business_pros)}</dd><dt>Giới hạn</dt><dd>${E(r.business_cons)}</dd><dt>Đánh giá</dt><dd>${E(r.assessment)}</dd></dl><div class="notice">${E(r.caution)}</div><div class="sources">${r.source_urls.map((s,j)=>link(s,'Nguồn '+(j+1))).join(' · ')}</div>${noteButton('region:'+i)}</div></details>`).join('')}</div></section>`}
 function schoolModal(id){const p=data.programmes.find(p=>p.id===id),r=p.latestAdmissionReview;const labels={language:'Ngôn ngữ',ects:'Tín chỉ / thời lượng',gpa:'GPA',subject_requirements:'Prerequisite chuyên môn',work:'Kinh nghiệm',english:'Tiếng Anh',german:'Tiếng Đức',fees:'Học phí',admission_status:'Đánh giá đầu vào',fit:'Phù hợp Applied AI',pros:'Ưu điểm',cons:'Nhược điểm',case:'Project / case study',case_admission:'Bằng chứng admission tương tự',deadline:'Thời hạn khảo sát'};modal(p.institution,`<p><strong>${E(p.program)}</strong> · ${E(p.city)} · ${E(p.state)}</p>${r?`<div class="card highlight"><h3>Rà soát admission cập nhật</h3><dl class="details-grid">${[['Điều kiện',r.confirmed],['Ngoại ngữ',r.language],['Còn thiếu',r.minimalMissing],['Thời hạn nguồn',r.deadline],['Mốc nội bộ',r.planningDate],['Việc tiếp',r.planningAction],['Điểm chặn',r.gate]].map(([l,v])=>`<dt>${l}</dt><dd>${E(v)}</dd>`).join('')}</dl><div class="sources">${r.sourceURL.map((s,j)=>link(s,'Nguồn cập nhật '+(j+1))).join(' · ')}</div></div>`:''}<h3 class="section">Thông tin khảo sát đầy đủ</h3><dl class="details-grid">${Object.entries(labels).map(([k,l])=>`<dt>${l}</dt><dd>${E(p[k])}</dd>`).join('')}</dl><div class="sources">${p.sources.map(s=>link(s.url,s.title)).join(' · ')}</div><div class="actions section">${noteButton('school:'+id,'Ghi nhận xét cho trường này')}<button data-action="shortlist" data-id="${E(id)}">${read('school:'+id,'shortlist',false)?'Bỏ khỏi shortlist':'Thêm shortlist'}</button></div>${contextNotes('school:'+id)}`)}
