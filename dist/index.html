@@ -1003,10 +1003,29 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .school-atlas button { min-height:44px; }
 .sc-compare article a { display:inline-block; margin-bottom:8px; }
 @media(max-width:540px) { .sc-facts>div { grid-template-columns:1fr; gap:3px; } .sc-filters { grid-template-columns:minmax(0,1fr); } }
+
+.guide-reader {max-width:55rem; margin:auto; padding:clamp(1rem,4vw,3rem)}
+.system-guide {max-width:55rem; line-height:1.6; color:#172c48}
+.system-guide section {margin:1.25rem 0; padding:clamp(1rem,3vw,1.75rem); background:white; border:1px solid #ced8e3; border-radius:12px}
+.system-guide h2 {margin-top:0}
+.guide-map {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.7rem}
+.guide-map > div,.guide-flow li {padding:1rem; background:#edf2fa; border-radius:8px}
+.system-guide p {margin:.5rem 0}
+.guide-flow {padding-left:1.75rem}
+.guide-flow li {margin-bottom:.7rem}
+.guide-flow li:nth-child(even){background:#eaf4ef}
 </style>
 </head>
 <body>
 <div id="app"><p style="padding:2rem">Đang mở không gian làm việc…</p></div>
+<template id="system-guide">
+<article class="system-guide">
+<section><h2>Bản đồ hệ thống</h2>
+<div class="guide-map"><div><strong>Trang chủ → Tra cứu</strong><p>Xem trường, chi phí, hồ sơ mẫu và lớp mẫu.</p></div><div><strong>Đăng nhập → Lớp của bạn</strong><p>Mở Lộ trình để cùng xem các mốc. Vào Bài tập để xem người phụ trách và hạn nộp.</p></div><div><strong>Đăng nhập → Hồ sơ riêng</strong><p>Đối chiếu chương trình, lưu ghi chú và quản lý tài liệu cá nhân.</p></div></div></section>
+<section><h2>Làm đề IELTS</h2><p>Trên trang chủ, chọn <a href="?mode=tutor&amp;tutorView=exams">Làm đề IELTS</a>, đăng nhập rồi chọn lớp nếu có nhiều lớp. Trong Reading, đọc ba đoạn và trả lời 40 câu. Trong Listening, phát âm thanh từng phần và mở sơ đồ lớn khi cần.</p>
+<p>Bạn có thể chuyển phần và sửa câu trả lời trước khi nộp. Mở lại cùng đề trên cùng trình duyệt và tài khoản để tiếp tục bản nháp.</p></section>
+<section><h2>Từ bài làm đến phản hồi</h2><ol class="guide-flow"><li><strong>Học viên làm và nộp bài</strong><p>Chờ “Đã nộp bài”, xem điểm và kiểm tra lần làm trong “Bài đã nộp”. Nếu mất mạng, giữ nháp và thử lại khi có kết nối.</p></li><li><strong>Gia sư xem và góp ý</strong><p>Chọn “Xem bài làm” để đọc từng câu. Trong Bài tập, mở đúng lần nộp rồi chọn “Phản hồi bản đang xem”.</p></li><li><strong>Học viên nộp bản sửa</strong><p>Đọc góp ý, làm lại và nộp. Mỗi lần làm có điểm riêng để hai người đối chiếu.</p></li><li><strong>Gia sư kiểm bản mới nhất</strong><p>Đối chiếu phần đã sửa trước khi duyệt. Hai người theo dõi thay đổi ở Hộp cập nhật.</p></li></ol></section>
+<section><h2>Trường, ghi chú và tài liệu</h2><p>Khi <a href="?mode=fees">tra chi phí</a>, mở nguồn của trường và kiểm tra đúng kỳ nhập học. Trong Hồ sơ riêng, vào Trường &amp; khu vực → Tài liệu nghiên cứu của tôi để xem bảng sàng lọc.</p><p>Ghi chú riêng chỉ người viết xem được. Ghi chú chung dành cho hai người. Tác giả có thể sửa ghi chú, còn quyền xóa khóa sau 24 giờ.</p><p>Tài liệu cá nhân mặc định chỉ chủ tệp xem được. Chọn “Cho mentor xem” trên từng tệp khi muốn chia sẻ. Sau khi thu hồi quyền, người từng tải tệp vẫn có thể giữ bản sao.</p><p>Bài nộp và điểm chỉ hiện cho học viên và gia sư của lớp. Trên máy dùng chung, bỏ chọn ghi nhớ đăng nhập và đăng xuất trước khi trả máy.</p></section></article></template>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <input id="import-file" type="file" accept=".json,application/json" hidden>
@@ -4456,6 +4475,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     roadmap: 'Lộ trình',
     plan: 'Kế hoạch',
     tasks: 'Bài tập',
+    guide: 'Hướng dẫn sử dụng',
     exams: 'Làm đề IELTS',
     skills: 'Tiến bộ',
     wishes: 'Nguyện vọng',
@@ -6340,6 +6360,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       home,
       plan: planView,
       tasks: tasksView,
+      guide: () => document.getElementById('system-guide').innerHTML,
       exams: () => bridge.readExam ? root.MentorClassExams.listHTML(bridge) : empty("Đề của học viên nằm trong lớp riêng."),
       skills: skillsView,
       wishes: wishesView,
@@ -6400,9 +6421,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const navGroups = [
         ['Lớp học', ['home','roadmap','plan','tasks',...(bridge.readExam?['exams']:[]),'skills']],
         ['Cộng tác', ['wishes','sessions','library','reports']],
-        ['Tiện ích', ['inbox','search']]
+        ['Tiện ích', ['inbox','search','guide']]
       ];
-      const marks = {home:'⌂',plan:'▤',tasks:'☑',exams:'✎',skills:'↗',wishes:'☆',sessions:'◷',library:'▥',reports:'▧',inbox:'▣',search:'⌕',roadmap:'↳'};
+      const marks = {guide:'?',home:'⌂',plan:'▤',tasks:'☑',exams:'✎',skills:'↗',wishes:'☆',sessions:'◷',library:'▥',reports:'▧',inbox:'▣',search:'⌕',roadmap:'↳'};
       const btns = navGroups.map(([heading, keys]) =>
         '<div class="studio-navgroup"><p>' + heading + '</p>' + keys.map(k =>
           '<button data-tu-view="' + k + '"' + (view === k ? ' class="active" aria-current="page"' : '') +
@@ -7549,7 +7570,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const fees=publicMode()==='fees';
     document.title=(fees?'Học phí và phí học kỳ':'Trường và chương trình tại Đức')+' · Master Mentor';
     const header='<header class="sc-header"><a href="./">Master Mentor</a><nav aria-label="Khám phá">'+
-      [['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools']].map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</nav></header>';
+      [['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']].map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</nav></header>';
     function draw(){
       const main=fees?'<article class="school-atlas"><header class="sc-intro"><h1 id="page-title" tabindex="-1">Học phí và phí học kỳ</h1><p>Xem mức tham khảo theo từng chương trình và kỳ áp dụng. Khi lập ngân sách, hãy kiểm tra biểu phí cho đúng kỳ nhập học.</p></header><div data-fee-index></div></article>':view(location.hash.slice(1).replace(/^programme=/,''));
       document.getElementById('app').innerHTML='<div class="sc-public">'+header+'<main>'+main+'</main></div>';
@@ -7764,6 +7785,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
 </script>
 <script>(function(){
 'use strict';
+if (new URLSearchParams(location.search).get('mode') === 'guide') {
+  document.title = 'Hướng dẫn sử dụng · Master Mentor';
+  const app = document.getElementById('app');
+  app.innerHTML = '<main class="guide-reader"><a href="?">← Trang chủ</a><h1>Hướng dẫn sử dụng</h1></main>';
+  app.firstChild.append(document.getElementById('system-guide').content.cloneNode(true));
+  return;
+}
 const atlas=window.MentorSchoolCatalog;
 if (atlas?.requested()) { atlas.start(); return; }
 let atlasRoute='';
