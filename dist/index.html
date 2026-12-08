@@ -580,8 +580,6 @@ dialog::backdrop {background:#192e236b}
 .device-choice label {display:flex;align-items:center;gap:.4rem;min-height:44px}
 .device-choice small {display:block}
 .login-submit {width:100%;display:flex;align-items:center;justify-content:space-between;margin:.65rem 0 0}
-.entry-backup {margin-top:1rem;padding-top:.65rem;border-top:1px solid var(--line)}
-.entry-backup button {border:0;padding-inline:0;background:transparent;text-decoration:underline;text-underline-offset:4px;color:var(--teal)}
 @media(max-width:1100px) {
   .layout {grid-template-columns:212px minmax(0,1fr)}
   .sidebar {padding-inline:.65rem}
@@ -7088,7 +7086,7 @@ function renderLogin() {
     `<p class="login-instruction">Dùng tài khoản quản trị viên đã cấp cho bạn.</p><form data-form="cloud-login">${loginFields()}</form>`;
   $('#app').innerHTML=`<div class="entry-page"><header class="entry-top">${brand()}<span>Hồ sơ riêng</span></header>
     <main class="entry-layout"><section class="studio-master-art" aria-label="Hồ sơ Master"><div class="studio-photo" aria-hidden="true"></div><div><h2>Hồ sơ Master</h2><p>Luyện IELTS, chuẩn bị hồ sơ và cùng mentor theo dõi kế hoạch du học.</p></div></section>
-    <section class="entry-form" aria-labelledby="entry-title"><h1 id="entry-title">${heading}</h1>${controls}${!restoreStatus?'<div class="entry-backup"><button data-action="import">Mở bản sao lưu</button><a href="?mode=tutor#/tutor">Mở không gian gia sư 1–1</a></div>':''}</section></main></div>`;
+    <section class="entry-form" aria-labelledby="entry-title"><h1 id="entry-title">${heading}</h1>${controls}</section></main></div>`;
 }
 function rememberedSession() {
   if (!canRememberDevice) return null;
