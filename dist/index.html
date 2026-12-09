@@ -7648,6 +7648,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
 <script>(function(root) {
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const attemptContext='submission-review:';
   const labels={private:'Ghi chú riêng', shared:'Ghi chú chung',files:'Tài liệu cá nhân'};
   const format=stamp=>new Date(stamp).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
   let active=null;
@@ -7704,7 +7705,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(uploadForm)pane.querySelector('[data-nb-upload]').replaceWith(uploadForm);
         return;
       }
-      const visible=entries.filter(n=>n.visibility===tab && (!context||n.context===context));
+      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith(attemptContext) && (!context||n.context===context));
       pane.innerHTML='<p>'+(tab==='private'?'Chỉ bạn đọc được những ghi chú này.':'Hai thành viên cùng đọc được các ghi chú này.')+
         ' Tác giả có thể xóa trong 24 giờ đầu.</p><button class="primary" data-nb="new">Viết ghi chú</button>'+
         (visible.length?'<ul class="nb-list">'+visible.map(n=>{
@@ -7841,7 +7842,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   }
   function bindAttemptReview(panel, bridge) {
     const mentor = bridge.role()==='mentor';
-    const context = 'submission-review:'+panel.dataset.attemptReview;
+    const context = attemptContext+panel.dataset.attemptReview;
     const store = bridge.draftStore, me = bridge.userId();
     const pane = panel.querySelector('[data-review-controls]');
     const status = panel.querySelector('[data-review-status]');
