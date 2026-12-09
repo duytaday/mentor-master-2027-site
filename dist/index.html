@@ -1014,6 +1014,14 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .guide-flow {padding-left:1.75rem}
 .guide-flow li {margin-bottom:.7rem}
 .guide-flow li:nth-child(even){background:#eaf4ef}
+
+.attempt-review {padding:clamp(1rem,3vw,1.5rem);margin:0 0 1rem;background:#eef5fa;border:1px solid #a8bfce;border-radius:14px}
+.attempt-review h2 {margin:.6rem 0}
+.attempt-review label {display:block;margin:.7rem 0;font-weight:650}
+.attempt-review textarea {display:block;width:100%}
+.attempt-review input[type=number] {display:block;max-width:12rem}
+.attempt-score {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.attempt-score strong {font-size:1.6rem}
 </style>
 </head>
 <body>
@@ -4917,7 +4925,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if (submitted)
           return (
             source('tasks', submitted.taskId, 'Mở bài tập') +
-            section('Lần nộp ' + submitted.version, submissionBody(submitted))
+            section('Lần nộp ' + submitted.version, feedbackPanel(submitted) + submissionBody(submitted, true))
           );
       }
       const p = proj(),
@@ -6298,7 +6306,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         );
       }
       if (action === 'inspect-submission')
-        return result('Bản nộp · lần ' + sub.version, submissionBody(sub), null);
+        return result('Bài làm · lần ' + sub.version, feedbackPanel(sub) + submissionBody(sub, true), null);
       if (action === 'compare-submissions') {
         const items = state.submissions.filter((x) => x.taskId === id).slice(-2);
         return result(
@@ -6341,7 +6349,19 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if (basic[action]) return result(...basic[action], { revisionId: state.activeRevision });
       throw Error('Thao tác chưa được hỗ trợ.');
     }
-    function submissionBody(s) {
+    function examScore(s) {
+      const skill = /\b(Reading|Listening)\b/i.test(s.requirements?.title || '');
+      return skill && root.MentorClassExams?.scoredAttempt(s.summary);
+    }
+    function feedbackPanel(s) {
+      if (!bridge.reviewNotebook) return '';
+      const score = examScore(s), band = root.MentorClassExams?.bandEstimate(score);
+      return '<section class="attempt-review" data-attempt-review="'+E(s.id)+'" data-learner="'+E(s.authorId)+'" data-full-exam="'+(score?.total===40)+'">' +
+        (score ? '<div class="attempt-score"><strong>'+score.correct+'/'+score.total+'</strong><span>Điểm bài làm'+(band?' · Band ước tính '+band:'')+'</span></div>' : '') +
+        '<h2>Ghi chú của gia sư</h2><p data-review-status role="status">Đang tải ghi chú…</p>' +
+        '<div data-review-controls></div></section>';
+    }
+    function submissionBody(s, compact=false) {
       const state = snap();
       return (
         '<div class="tu-detail"><p>' +
@@ -6352,9 +6372,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         E(s.receivedAt) +
         '</p><h3>Tiêu chí lúc nộp</h3><p>' +
         E(s.requirements?.criteria) +
-        '</p><h3>Nội dung đã nộp</h3><p class="preline">' +
-        E(s.summary) +
-        '</p>' +
+        '</p>' + (compact && examScore(s)
+          ? '<details><summary>Xem đáp án từng câu</summary><p class="preline">'+E(s.summary)+'</p></details>'
+          : '<h3>Nội dung đã nộp</h3><p class="preline">'+E(s.summary)+'</p>') +
         (s.evidence.length
           ? '<h3>Bằng chứng</h3><ul>' +
             s.evidence.map((r) => '<li>' + external(r) + '</li>').join('') +
@@ -6501,6 +6521,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         body +
         '<footer class="studio-return"><button type="button" data-tu-nav>Chọn mục khác trong lớp ↑</button></footer></main></div></div>';
       connectMilestones();
+      const panel=container.querySelector('[data-attempt-review]');
+      if(panel) root.MentorNotebook.bindAttemptReview(panel,bridge);
       if (
         !editor &&
         active &&
@@ -6957,7 +6979,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       render();
     }
     function refresh() {
-      if (!container || !snap() || editor || pendingCommands.size) return;
+      if (!container || !snap() || editor || pendingCommands.size || container.querySelector('[data-attempt-review]')) return;
       if (container.querySelector('form')?.contains(container.ownerDocument.activeElement)) return;
       render();
     }
@@ -7164,6 +7186,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           current:()=>epoch===myEpoch && screen==='workspace' && session?.active()?.workspaceId===active.workspaceId}),downloadFile:downloadFile,exportBackup,importBackup};
       if(!demoRole){
         const room=session, id=active.workspaceId;
+        const current=()=>epoch===myEpoch && room===session && room.active()?.workspaceId===id;
+        opts.reviewWorkspace=id;
+        opts.reviewNotebook=async(action,params)=>{
+          if(!current())throw Error('Phiên lớp đã đóng.');
+          const result=await client.notebook('tutor',id,action,params);
+          if(!current())throw Error('Phiên lớp đã đóng.');
+          return result;
+        };
         opts.readExam=link=>client.downloadClassFile(link,id);
         opts.submitExam=async(attempt,entry,summary)=>{
           const current=()=>epoch===myEpoch && room===session && room.active()?.workspaceId===id;
@@ -7618,6 +7648,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
 <script>(function(root) {
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const attemptContext='submission-review:';
   const labels={private:'Ghi chú riêng', shared:'Ghi chú chung',files:'Tài liệu cá nhân'};
   const format=stamp=>new Date(stamp).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});
   let active=null;
@@ -7674,7 +7705,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(uploadForm)pane.querySelector('[data-nb-upload]').replaceWith(uploadForm);
         return;
       }
-      const visible=entries.filter(n=>n.visibility===tab && (!context||n.context===context));
+      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith(attemptContext) && (!context||n.context===context));
       pane.innerHTML='<p>'+(tab==='private'?'Chỉ bạn đọc được những ghi chú này.':'Hai thành viên cùng đọc được các ghi chú này.')+
         ' Tác giả có thể xóa trong 24 giờ đầu.</p><button class="primary" data-nb="new">Viết ghi chú</button>'+
         (visible.length?'<ul class="nb-list">'+visible.map(n=>{
@@ -7809,7 +7840,128 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     header();status('Đang mở…');dialog.showModal();void load();
     timer=setInterval(()=>{if(!live())close();else if(!document.hidden && !editor && !working)void load(true);},5000);
   }
-  root.MentorNotebook={open,close:()=>active?.close(),wake:()=>active?.wake()};
+  function bindAttemptReview(panel, bridge) {
+    const mentor = bridge.role()==='mentor';
+    const context = attemptContext+panel.dataset.attemptReview;
+    const store = bridge.draftStore, me = bridge.userId();
+    const pane = panel.querySelector('[data-review-controls]');
+    const status = panel.querySelector('[data-review-status]');
+    const title = 'Ghi chú theo lần nộp';
+    const full = panel.dataset.fullExam==='true';
+    let record, timer, saving=false, queued=false, loaded=false;
+    const blank={text:'',score:''};
+    function body(note) {
+      if(!note) return blank;
+      try {
+        const found=JSON.parse(note.body);
+        return {text:typeof found.text==='string'?found.text:'',score:Number.isInteger(found.score) && found.score>=0 && found.score<=40?String(found.score):''};
+      } catch {return {text:note.body,score:''};}
+    }
+    function remember(draft) {
+      try {store.set(context,draft);return true;} catch {return false;}
+    }
+    function draft() {
+      try {return store.get(context);} catch {return null;}
+    }
+    async function find() {
+      const list=await bridge.reviewNotebook('list');
+      return list.find(n=>n.context===context && n.visibility==='shared' &&
+        (mentor?n.author_id===me:n.author_id!==panel.dataset.learner));
+    }
+    async function id() {
+      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bridge.reviewWorkspace+':'+me+':'+context));
+      const hex=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-5'+hex.slice(13,16)+'-a'+hex.slice(17,20)+'-'+hex.slice(20,32);
+    }
+    const field=name=>pane.querySelector('[name="'+name+'"]');
+    const values=()=>({text:field('reviewText').value,score:field('reviewScore')?.value||''});
+    const same=(a,b)=>a.text===b.text && a.score===b.score;
+    async function save() {
+      if(!loaded || !mentor)return;
+      if(saving){queued=true;return;}
+      const entry=values();
+      if(field('reviewScore') && !field('reviewScore').validity.valid){
+        status.textContent='Nhập số câu đúng từ 0 đến 40.';return;
+      }
+      if(same(entry,body(record)))return;
+      saving=true;
+      status.textContent='Đang lưu…';
+      try {
+        const params={p_id:record?.id||await id(),p_title:title,p_body:JSON.stringify({text:entry.text,score:entry.score===''?null:Number(entry.score)})};
+        record=await bridge.reviewNotebook(record?'update':'create',record?
+          {...params,p_version:record.revision}:{...params,p_context:context,p_visibility:'shared'});
+        if(same(entry,values())){
+          try{store.remove(context);}catch{}
+          status.textContent='Đã lưu · '+format(record.updated_at);
+        }else{
+          remember({entry:values(),version:record.revision});queued=true;
+        }
+      }catch{
+        const latest=await find().catch(()=>undefined);
+        if(latest && same(entry,body(latest))){
+          record=latest;
+          if(same(entry,values())){try{store.remove(context);}catch{}status.textContent='Đã lưu · '+format(record.updated_at);}
+          else {remember({entry:values(),version:record.revision});queued=true;}
+        }else if(latest && latest.revision!==record?.revision){
+          status.textContent='Có thay đổi ở tab khác. Bản nháp vẫn ở đây.';
+          const other=pane.querySelector('[data-review-conflict]');
+          other.hidden=false;
+          other.textContent='Bản đang lưu trên máy chủ: '+body(latest).text+(body(latest).score?' · '+body(latest).score+'/40':'');
+          pane.querySelector('[data-review-replace]').hidden=false;
+          pane.querySelector('[data-review-replace]').onclick=()=>{record=latest;remember({entry:values(),version:record.revision});other.hidden=true;pane.querySelector('[data-review-replace]').hidden=true;void save();};
+          queued=false;
+        }else{
+          status.textContent='Chưa lưu được. Bấm Lưu lại để thử lại.';
+          queued=false;
+        }
+      }finally{
+        saving=false;
+        if(queued){queued=false;void save();}
+      }
+    }
+    async function load(){
+      try {
+        record=await find();
+        if(!panel.isConnected)return;
+        if(!mentor){
+          const review=body(record);
+          status.textContent=record?'Cập nhật '+format(record.updated_at):'Gia sư chưa ghi chú cho lần nộp này.';
+          pane.innerHTML=(review.score!==''?'<p><strong>Gia sư ghi nhận '+esc(review.score)+'/40</strong></p>':'')+
+            (review.text?'<p class="preline">'+esc(review.text)+'</p>':'');
+          return;
+        }
+        const local=draft(), entry=local?.entry || body(record);
+        pane.innerHTML='<label>Nhận xét cho lần nộp này<textarea name="reviewText" rows="4" maxlength="3000" placeholder="Ví dụ: Xem lại cách chọn tiêu đề ở Passage 2"></textarea></label>'+
+          (full?'<label>Số câu đúng do gia sư ghi nhận (trên 40)<input name="reviewScore" type="number" min="0" max="40" step="1"></label>':'')+
+          '<p data-review-conflict class="preline" hidden></p><button type="button" data-review-replace hidden>Dùng bản nháp thay bản trên máy chủ</button> <button type="button" data-review-retry>Lưu lại</button>';
+        field('reviewText').value=entry.text;
+        if(full)field('reviewScore').value=entry.score;
+        loaded=true;
+        pane.querySelector('[data-review-retry]').onclick=()=>{clearTimeout(timer);void save();};
+        if(local && record && local.version!==record.revision && !same(entry,body(record))){
+          const current=record;
+          // Treat the older revision as the editing base so the server detects the conflict.
+          record={...current,revision:local.version};
+          void save();
+        }else if(local){void save();}
+        else status.textContent=record?'Đã lưu · '+format(record.updated_at):'Tự lưu khi bạn dừng nhập. Học viên xem được sau khi lưu.';
+        pane.addEventListener('input',()=>{
+          const retained=remember({entry:values(),version:record?.revision??null});
+          status.textContent=retained?'Đang chờ tự lưu…':'Chưa lưu được bản nháp trên máy. Hãy đợi xác nhận.';
+          clearTimeout(timer);timer=setTimeout(save,700);
+        });
+      } catch {
+        status.textContent='Chưa tải được ghi chú.';
+        if(mentor){
+          pane.innerHTML='<button type="button">Thử lại</button>';
+          pane.firstChild.onclick=load;
+        }
+      }
+      if(!mentor && panel.isConnected)setTimeout(()=>{if(panel.isConnected)void load();},5000);
+    }
+    void load();
+  }
+  root.MentorNotebook={bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
 })(window);
 </script>
 <script>(function(){
