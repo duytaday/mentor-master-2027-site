@@ -706,6 +706,11 @@ dialog::backdrop {background:#192e236b}
 }
 @media print {.tu-side,.tu-bar,.tu-live,.tutor-sync,.tu-app button,.tu-app .skip-link {display:none}.tu-app {display:block}.tu-section,.tu-row {break-inside:avoid}}
 
+.view-help {max-width:64ch;margin:.5rem 0 0}
+.learning-workflow {display:flex;flex-wrap:wrap;gap:.4rem;width:fit-content;max-width:100%;padding:.35rem;margin:0 0 1.25rem;background:#e9eef7;border-radius:12px}
+.learning-workflow button {background:transparent;border-color:transparent;color:#273d63;min-height:44px}
+.learning-workflow button[aria-current=page] {background:#fff;color:#173b86;border-color:#bed0e6}
+
 .tutor-entry{max-width:48rem;margin:0 auto;padding:clamp(1rem,4vw,3rem);min-height:100svh;color:var(--ink)}
 .tutor-entry>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding:.7rem 0 1.2rem;margin-bottom:clamp(1rem,4vw,3rem)}
 .tutor-entry>header a{font:600 1.45rem var(--serif);color:var(--teal);text-decoration:none}
@@ -1022,6 +1027,19 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .attempt-review input[type=number] {display:block;max-width:12rem}
 .attempt-score {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .attempt-score strong {font-size:1.6rem}
+
+.school-personal {display:flex;justify-content:space-between;align-items:start;gap:.75rem 1rem;flex-wrap:wrap;padding:1rem;border:1px solid #c8d3e0;border-radius:12px;margin-bottom:1rem;background:#fff}
+.school-personal p {margin:.3rem 0}
+.school-personal [data-profile-status]:empty {display:none}
+.school-personal-controls {display:grid;gap:.65rem;margin:.75rem 0;justify-items:start}
+.school-personal-controls details,.school-personal-controls textarea {width:100%}
+.school-personal-controls textarea {box-sizing:border-box}
+.school-personal-controls [aria-pressed=true] {background:#e1edff;color:#173b86}
+.profile-import {display:grid;gap:.25rem;max-width:100%}
+.profile-import input {width:100%;min-width:0;max-width:16rem}
+#school-profile-dialog {max-width:min(30rem,calc(100% - 2rem));padding:1.25rem;border:1px solid #c8d3e0;border-radius:14px}
+#school-profile-dialog input {display:block;width:100%}
+#school-profile-dialog form {margin:.75rem 0}
 </style>
 </head>
 <body>
@@ -4507,10 +4525,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
 (function (root) {
   'use strict';
   const views = {
-    home: 'Tổng quan',
+    home: 'Hôm nay',
     roadmap: 'Lộ trình',
     plan: 'Kế hoạch',
-    tasks: 'Bài tập',
+    tasks: 'Bài tập và phản hồi',
     guide: 'Hướng dẫn sử dụng',
     exams: 'Làm đề IELTS',
     skills: 'Tiến bộ',
@@ -4518,7 +4536,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     sessions: 'Buổi học',
     library: 'Tài liệu',
     reports: 'Báo cáo tuần',
-    inbox: 'Hộp cập nhật',
+    inbox: 'Cập nhật cần xem',
     search: 'Tìm kiếm',
   };
   const statusNames = {
@@ -6467,9 +6485,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         active = container.ownerDocument.activeElement,
         ref = active?.dataset || {};
       const navGroups = [
-        ['Lớp học', ['home','roadmap','plan','tasks',...(bridge.readExam?['exams']:[]),'skills']],
-        ['Cộng tác', ['wishes','sessions','library','reports']],
-        ['Tiện ích', ['inbox','search','guide']]
+        ['Bắt đầu', ['home','inbox']],
+        ['Học và thực hành', ['plan','tasks',...(bridge.readExam?['exams']:[]),'sessions']],
+        ['Mục tiêu và tiến độ', ['roadmap','skills','reports','wishes']],
+        ['Tra cứu', ['library','search','guide']]
       ];
       const marks = {guide:'?',home:'⌂',plan:'▤',tasks:'☑',exams:'✎',skills:'↗',wishes:'☆',sessions:'◷',library:'▥',reports:'▧',inbox:'▣',search:'⌕',roadmap:'↳'};
       const btns = navGroups.map(([heading, keys]) =>
@@ -6482,9 +6501,27 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '<div class="tu-mobile-menu"><label for="tu-section-select">Mục đang mở</label><select id="tu-section-select" data-tu-select>' +
         options(Object.entries(views).filter(([k])=>k!=='exams' || bridge.readExam), view) + (bridge.openNotebook?'<option value="open-notes">Ghi chú riêng và chung</option><option value="open-files">Tài liệu cá nhân</option>':'') +
         '</select></div>';
+      const viewHelp = {
+        home:'Chọn việc cần làm tiếp theo, xem phản hồi mới và chuẩn bị buổi học.',
+        plan:'Thống nhất mục tiêu, khối lượng học và tiêu chí hoàn thành trước khi bắt đầu.',
+        tasks:'Mở bài để xem yêu cầu, nộp bằng chứng và xử lý từng điểm cần chỉnh sửa.',
+        exams:'Luyện đề, xem kết quả và mang những câu còn vướng vào buổi học.',
+        skills:'Theo dõi năng lực qua bằng chứng đã có, không chỉ qua số bài hoàn thành.',
+        roadmap:'Xem đích đến và các mốc cần đạt. Mở từng mốc để kiểm tra điều kiện.',
+        sessions:'Chuẩn bị câu hỏi trước buổi học và chốt bước tiếp theo sau buổi học.',
+        reports:'Nhìn lại kết quả trong tuần và điều chỉnh kế hoạch tuần tới.',
+        wishes:'Nêu mục tiêu hoặc khó khăn để cùng gia sư thống nhất hướng xử lý.',
+        inbox:'Đọc những thay đổi mới và mở đúng bài hoặc nội dung cần phản hồi.',
+        library:'Tìm tài liệu hỗ trợ đúng công việc đang làm.',
+        search:'Tìm nhanh trong lớp học hiện tại.',guide:'Chọn hướng dẫn phù hợp với vai trò và việc bạn đang làm.'
+      };
+      const workflow = '<nav class="learning-workflow" aria-label="Quy trình học">' +
+        [['plan','Kế hoạch'],['tasks','Thực hành & phản hồi'],['skills','Tiến độ']].map(([key,title]) =>
+          '<button type="button" data-workflow-view="'+key+'"'+(view===key?' aria-current="page"':'')+'>'+title+'</button>'
+        ).join('')+'</nav>';
       const body = editor
         ? '<section class="tu-editor">' +
-          button('close-editor', '← Quay lại') +
+          button('close-editor', 'Quay lại') +
           '<h1 data-tu-heading tabindex="-1">' +
           E(editor.spec.title) +
           '</h1><form data-tu-form="edit">' +
@@ -6501,8 +6538,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           E(roleNames[role()]) +
           '</div><h1 data-tu-heading tabindex="-1">' +
           E(label) +
-          '</h1></div></header>' +
-          pages[view]();
+          '</h1><p class="view-help">' + E(viewHelp[view] || '') + '</p></div></header>' +
+          workflow + pages[view]();
       container.innerHTML =
         '<div class="tu-app"><a class="skip-link" href="#tu-main">Đến nội dung</a><aside class="tu-side"><div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></div><nav aria-label="Mục trong workspace">' +
         btns + (bridge.openNotebook?'<div class="studio-navgroup"><p>Sổ tay</p>'+button('open-notes','Ghi chú riêng và chung')+button('open-files','Tài liệu cá nhân')+'</div>':'') +
@@ -6519,7 +6556,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         E(message || '') +
         '</div>' +
         body +
-        '<footer class="studio-return"><button type="button" data-tu-nav>Chọn mục khác trong lớp ↑</button></footer></main></div></div>';
+        '<footer class="studio-return"><button type="button" data-tu-nav>Điều hướng trong lớp</button></footer></main></div></div>';
       connectMilestones();
       const panel=container.querySelector('[data-attempt-review]');
       if(panel) root.MentorNotebook.bindAttemptReview(panel,bridge);
@@ -6912,7 +6949,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           const target = select.offsetWidth ? select : container.querySelector('nav [aria-current="page"]');
           target?.focus();
           target?.scrollIntoView({block:'nearest'});
-        } else if (b.dataset.tuView) navigate(b.dataset.tuView, b.dataset.id || '');
+        } else if (b.dataset.tuView || b.dataset.workflowView) navigate(b.dataset.tuView || b.dataset.workflowView, b.dataset.id || '');
         else if (b.dataset.tuAction) await act(b.dataset.tuAction, b.dataset.id || '');
       } catch (ex) {
         signal(ex.message, true);
@@ -7036,7 +7073,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     function label(message) {const el=document.getElementById('tutor-status');if(el) el.textContent=message;}
     function resetUI() {root.MentorNotebook?.close();stopLive?.();stopLive=null;ui?.destroy();ui=null;}
     function entryHeader() {
-      return '<header class="studio-header"><a class="brand" href="?mode=tutor#/tutor"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></a><a class="studio-crosslink" href="./">Hồ sơ Master <span aria-hidden="true">↗</span></a></header>';
+      return '<header class="studio-header"><a class="brand" href="?mode=tutor#/tutor"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></a><a class="studio-crosslink" href="./">Danh mục trường</a></header>';
     }
     function welcome() {
       resetUI();screen='welcome';
@@ -7049,7 +7086,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         `<button class="studio-shortcut" data-entry="demo" data-view="${view}"><span class="studio-symbol" aria-hidden="true">${icon}</span><span><strong>${title}</strong><small>${description}</small></span><span aria-hidden="true">→</span></button>`).join('');
       host.innerHTML=`<div class="studio-landing">${entryHeader()}<main>
         <section class="studio-hero"><div class="studio-copy"><h1 tabindex="-1">Không gian học<br><em>một kèm một.</em></h1><p>Cùng gia sư lên kế hoạch, nộp bài và theo dõi từng lần tiến bộ.</p>
-        <div class="actions"><button class="primary" data-entry="login">Đăng nhập</button><button data-entry="demo">Thử với dữ liệu mẫu</button></div></div><div class="studio-photo" aria-hidden="true"></div></section>
+        <div class="actions"><button class="primary" data-entry="demo">Thử với dữ liệu mẫu</button><button data-entry="login">Vào lớp riêng</button></div></div><div class="studio-photo" aria-hidden="true"></div></section>
         <section class="studio-explore" aria-labelledby="explore-title"><h2 id="explore-title">Khám phá lớp mẫu</h2><div class="studio-shortcuts">${cards}</div></section></main><p id="tutor-status" role="status"></p></div>`;
     }
     function show(title,body,context='Gia sư 1–1') {
@@ -7062,10 +7099,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       screen='login';
       const cloudDevice=location.protocol==='https:';
       show(invite?'Vào lớp được mời':enterExams?'Làm đề IELTS':'Đăng nhập',
-        `<p>${invite?'Dùng tài khoản được mời vào lớp.':enterExams?'Đăng nhập để làm Reading, nghe Listening và xem lại điểm cùng gia sư.':'Dùng tài khoản quản trị viên đã cấp cho bạn.'}</p>
+        `<p>${invite?'Dùng tài khoản được mời vào lớp.':enterExams?'Đăng nhập để làm Reading, nghe Listening và xem lại điểm cùng gia sư.':'Đăng nhập bằng tài khoản được cấp để tiếp tục vào lớp và công việc bạn đã mở.'}</p>
         <form data-entry-form="login">${field('Tên đăng nhập','username','','text','required maxlength="40" autocomplete="username" autocapitalize="none" spellcheck="false"')}
         ${field('Mật khẩu','password','','password','required maxlength="256" autocomplete="current-password"')}
-        ${cloudDevice?'<label><input name="remember" type="checkbox" checked> Ghi nhớ trên máy cá nhân</label>':''}
+        ${cloudDevice?'<label><input name="remember" type="checkbox"> Ghi nhớ trên máy cá nhân</label>':''}
         <button type="submit" class="primary">Đăng nhập</button></form>
         ${enterExams?'':'<div class="actions"><button data-entry="demo">Thử với dữ liệu mẫu</button></div>'}`);
     }
@@ -7476,6 +7513,41 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   root.MentorResearch={imported,mount};
 })(window);
 </script>
+<script>(function(root){
+'use strict';
+const KEY='mentor_school_profiles_v1';
+const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function valid(x){
+ if(!x||x.version!==1||!Array.isArray(x.profiles)||x.profiles.length>100)throw Error('Bản sao lưu không hợp lệ.');
+ const seen=new Set();
+ const profiles=x.profiles.map(p=>{if(!p||typeof p.id!=='string'||! /^[a-zA-Z0-9-]{10,80}$/.test(p.id)||seen.has(p.id)||typeof p.name!=='string'||!p.name.trim()||p.name.length>80||!p.entries||typeof p.entries!=='object'||Array.isArray(p.entries))throw Error('Profile không hợp lệ.');seen.add(p.id);
+ const entries={};for(const [id,v] of Object.entries(p.entries)){if(!/^P\d+$/.test(id)||!v||typeof v.bookmarked!=='boolean'||typeof v.note!=='string'||v.note.length>10000)throw Error('Ghi chú không hợp lệ.');entries[id]={bookmarked:v.bookmarked,note:v.note,updatedAt:typeof v.updatedAt==='string'?v.updatedAt:''};}return {id:p.id,name:p.name,entries};});
+ if(x.active!==null&&!seen.has(x.active))throw Error('Profile đang chọn không tồn tại.');return {version:1,active:x.active,profiles};
+}
+let state={version:1,active:null,profiles:[]},fault='';
+try{const raw=localStorage.getItem(KEY);if(raw)state=valid(JSON.parse(raw));}catch(e){fault='Không đọc được dữ liệu đã lưu. Chưa ghi đè dữ liệu cũ; hãy khôi phục bản sao lưu.';}
+const current=()=>state.profiles.find(p=>p.id===state.active);
+function commit(next){if(fault)throw Error(fault);localStorage.setItem(KEY,JSON.stringify(next));state=next;}
+function create(name){if(state.profiles.length>=100)throw Error('Đã đạt giới hạn 100 hồ sơ trên trình duyệt.');name=String(name).trim();if(!name||name.length>80)throw Error('Tên cần từ 1 đến 80 ký tự.');const p={id:crypto.randomUUID(),name,entries:{}};commit({...state,active:p.id,profiles:[...state.profiles,p]});return p;}
+function set(id,patch){if(!/^P\d+$/.test(id))throw Error('Mã chương trình không hợp lệ.');if(!current())throw Error('Tạo hoặc chọn profile trước khi lưu.');const next=JSON.parse(JSON.stringify(state));const p=next.profiles.find(p=>p.id===next.active);p.entries[id]={bookmarked:false,note:'',...p.entries[id],...patch,updatedAt:new Date().toISOString()};commit(valid(next));}
+function entry(id){return current()?.entries[id]||{bookmarked:false,note:''};}
+function toolbar(){return '<section class="school-personal"><div><strong>'+escape(current()?.name||'Danh mục của bạn')+'</strong><p>Danh sách đã lưu và ghi chú nằm trên trình duyệt này. Người dùng chung trình duyệt có thể mở các hồ sơ.</p></div><div class="actions"><button data-profile-open>'+ (current()?'Đổi hồ sơ':'Tạo hồ sơ để lưu')+'</button><button data-profile-export'+(!current()?' disabled':'')+'>Sao lưu</button><label class="profile-import">Khôi phục bản sao<input type="file" accept="application/json,.json" data-profile-import></label></div><p data-profile-status role="status">'+escape(fault)+'</p></section>';}
+function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><button data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><details'+(e.note?' open':'')+'><summary>Ghi chú'+(e.note?' · Có nội dung':'')+'</summary><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="4" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Tạo hồ sơ ở đầu trang để ghi chú':e.note?'Đã lưu trên máy':'Tự lưu khi nhập')+'</small></details></div>';}
+function refresh(){root.dispatchEvent(new Event('school-profile-change'));}
+function status(message){const el=document.querySelector('[data-profile-status]');if(el)el.textContent=message;}
+function open(){let d=document.getElementById('school-profile-dialog');d?.remove();d=document.createElement('dialog');d.id='school-profile-dialog';d.setAttribute('aria-labelledby','school-profile-title');d.innerHTML='<h2 id="school-profile-title">Hồ sơ trên thiết bị này</h2><p>Tên dùng để phân biệt ghi chú, không cấp quyền vào lớp riêng. Người dùng chung trình duyệt có thể mở các profile này.</p><form data-profile-create><label>Tên của bạn<input name="name" required maxlength="80" autocomplete="nickname"></label><button class="primary">Tạo hồ sơ mới</button></form><h3>Hồ sơ đã có</h3>'+state.profiles.map(p=>'<button data-profile-select="'+p.id+'">'+escape(p.name)+'</button>').join('')+'<form method="dialog"><button>Đóng</button></form>';document.body.append(d);d.showModal();}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-open],[data-profile-select],[data-bookmark],[data-profile-export]');if(!b)return;try{
+ if(b.hasAttribute('data-profile-open'))return open();
+ if(b.dataset.profileSelect){commit({...state,active:b.dataset.profileSelect});document.getElementById('school-profile-dialog')?.close();refresh();}
+ if(b.dataset.bookmark){if(!current())return open();set(b.dataset.bookmark,{bookmarked:!entry(b.dataset.bookmark).bookmarked});refresh();}
+ if(b.hasAttribute('data-profile-export')){const p=current();if(!p)return;const u=URL.createObjectURL(new Blob([JSON.stringify({version:1,active:p.id,profiles:[p]},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='master-mentor-profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+ }catch(err){status('Chưa lưu: '+err.message);}});
+document.addEventListener('submit',e=>{if(!e.target.matches('[data-profile-create]'))return;e.preventDefault();try{create(new FormData(e.target).get('name'));document.getElementById('school-profile-dialog')?.close();refresh();}catch(err){let p=e.target.querySelector('[role=alert]');if(!p){p=document.createElement('p');p.setAttribute('role','alert');e.target.append(p);}p.textContent=err.message;}});
+document.addEventListener('input',e=>{const id=e.target.dataset?.schoolNote;if(!id)return;const out=document.querySelector('[data-note-status="'+id+'"]');try{set(id,{note:e.target.value});out.textContent='Đã lưu trên máy';}catch(err){out.textContent='Chưa lưu: '+err.message;}});
+document.addEventListener('change',async e=>{if(!e.target.hasAttribute('data-profile-import'))return;try{const f=e.target.files[0];if(!f)return;if(f.size>2000000)throw Error('Tệp vượt 2 MB.');const imported=valid(JSON.parse(await f.text()));if(!confirm('Nhập bản sao lưu? Profile trùng mã sẽ được thay bằng bản trong tệp.'))return;const merged=valid({version:1,active:imported.active,profiles:[...state.profiles.filter(p=>!imported.profiles.some(i=>i.id===p.id)),...imported.profiles]});localStorage.setItem(KEY,JSON.stringify(merged));state=merged;fault='';refresh();status('Đã khôi phục bản sao lưu.');}catch(err){status('Không nhập: '+err.message);}finally{e.target.value='';}});
+root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
+})(window);
+</script>
 <script>(function (root) {
   'use strict';
   const labels = {
@@ -7494,7 +7566,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   let catalogue;
   const records = () => catalogue ||= JSON.parse(document.getElementById('school-catalog').textContent);
   const find = id => records().programmes.find(p => p.id === id);
-  const filters = {q:'',state:'',type:'',review:'',route:''};
+  const filters = {q:'',state:'',type:'',review:'',route:'',saved:''};
   let limit = 12, chosen = new Set();
   function links(urls) {
     return (urls || []).map((raw,i) => {
@@ -7529,12 +7601,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const query = norm(filters.q.trim());
     const rows = records().programmes.filter(p =>
       (!query || norm([p.id,p.institution,p.name,p.city,p.state,p.language].join(' ')).includes(query)) &&
-      (!filters.state || p.state===filters.state) && (!filters.type || (p.ownership || 'unknown')===filters.type) &&
+      (!filters.saved || privateView || root.MentorSchoolProfile.entry(p.id).bookmarked) && (!filters.state || p.state===filters.state) && (!filters.type || (p.ownership || 'unknown')===filters.type) &&
       (!filters.review || p.publicationStatus===filters.review) && (!filters.route || (p.review?.entryRoute180 || 'unknown')===filters.route));
     const cards = rows.slice(0,limit).map(p=>'<article><p class="sc-place">'+esc([p.city,p.state].filter(Boolean).join(' · '))+'</p><h2>'+
       nav(p.id,p.name,privateView)+'</h2><p>'+esc(p.institution)+'</p><small>'+esc(p.review?'Một số điều kiện đã đối chiếu':'Dữ liệu khảo sát')+' · '+esc(p.id)+'</small>'+
       '<label class="sc-pick"><input type="checkbox" data-school-pick="'+p.id+'" aria-label="So sánh '+esc(p.name+' '+p.id)+'"'+(chosen.has(p.id)?' checked':'')+
-      (chosen.size>=3&&!chosen.has(p.id)?' disabled':'')+'> So sánh</label></article>').join('');
+      (chosen.size>=3&&!chosen.has(p.id)?' disabled':'')+'> So sánh</label>'+(privateView?'':root.MentorSchoolProfile.controls(p.id))+'</article>').join('');
     return '<p role="status">'+rows.length+' chương trình'+(rows.length>limit?' · Đang hiện '+limit:'')+'</p><div class="sc-grid">'+cards+'</div>'+
       (!rows.length?'<p>Chưa thấy chương trình phù hợp. <button data-school-clear>Bỏ bộ lọc</button></p>':'')+
       (rows.length>limit?'<button data-school-more>Xem thêm chương trình</button>':'');
@@ -7547,9 +7619,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   function listing(privateView) {
     const data=records(), states=[...new Set(data.programmes.map(p=>p.state).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
     return '<header class="sc-intro"><h1 id="page-title" tabindex="-1">Trường và chương trình tại Đức</h1><p>'+
-      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<a href="?mode=master#/schools">Mở danh sách trường phù hợp trong hồ sơ riêng</a>':'')+'</header>'+
+      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<p>Lưu trường quan tâm, ghi lại điều cần xác minh hoặc so sánh tối đa ba chương trình.</p>':'')+'</header>'+(privateView?'':root.MentorSchoolProfile.toolbar())+
       '<div class="sc-filters"><label class="sc-search">Tìm trường hoặc ngành<input type="search" data-school-filter="q" value="'+esc(filters.q)+'" placeholder="Tên trường, ngành, thành phố hoặc mã chương trình"></label>'+
-      filterField('state','Bang',states.map(s=>[s,s]))+filterField('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
+      (privateView?'':filterField('saved','Danh sách',[['yes','Trường đã lưu']]))+filterField('state','Bang',states.map(s=>[s,s]))+filterField('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
       filterField('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
       filterField('route','Bằng 180 ECTS',Object.entries(route180))+'</div><div data-school-tray>'+tray(privateView)+'</div><div data-school-results>'+results(privateView)+'</div>';
   }
@@ -7559,13 +7631,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       '</h1><p>'+esc([p.city,p.state,ownership[p.ownership],p.id].filter(Boolean).join(' · '))+'</p></header>'+
       (review?'<p>'+esc(review.programmeStatus)+'</p>':'<p>Dữ liệu khảo sát ngày '+date(p.legacyCheckedAt)+'. Hãy mở nguồn của trường để kiểm tra kỳ bạn muốn nộp.</p>')+
       (review?.cautions?.length?'<details class="sc-caution" open><summary>Điểm cần xác nhận với trường</summary><ul>'+review.cautions.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
-      (privateView?privateTools(p):'<p>'+navPrivate(p.id)+'</p>')+
+      (privateView?privateTools(p):root.MentorSchoolProfile.toolbar()+root.MentorSchoolProfile.controls(p.id))+
       '<h2>Điều kiện và nguồn tham khảo</h2><dl class="sc-facts">'+Object.entries(labels).filter(([k])=>p[k]||review?.facts?.[k]||['entryEcts','english','deadline','tuition'].includes(k)).map(([k,title])=>
         '<div><dt>'+esc(title)+'</dt><dd>'+factHTML(p,k,true)+'</dd></div>').join('')+'</dl>'+
       (review?.admissionCase?'<p><strong>Hồ sơ trúng tuyển đã xác minh</strong> · '+esc(review.admissionCase.text)+'</p>':'');
-  }
-  function navPrivate(id) {
-    return '<a href="?mode=master#/atlas/'+id+'">Mở ghi chú chung của chương trình</a>';
   }
   function compare(ids,privateView) {
     const schools=ids.map(find);
@@ -7595,7 +7664,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     document.addEventListener('input', e=>{
       const control=e.target, key=control.dataset?.schoolFilter;
       if (!Object.hasOwn(filters,key)) return;
-      filters[key]=control.value;limit=12;update(control.closest('.school-atlas'));
+      filters[key]=control.value;limit=filters.saved?Infinity:12;update(control.closest('.school-atlas'));
     });
     document.addEventListener('change',e=>{
       const id=e.target.dataset?.schoolPick;
@@ -7639,7 +7708,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
       document.querySelector('#page-title')?.focus({preventScroll:true});
     }
-    root.addEventListener('hashchange',()=>{draw();root.scrollTo(0,0);});draw();
+    root.addEventListener('hashchange',()=>{draw();root.scrollTo(0,0);});
+    root.addEventListener('school-profile-change',()=>{
+      const button=document.activeElement;
+      const id=button?.dataset.bookmark;
+      draw();
+      (id?document.querySelector('[data-bookmark="'+id+'"]'):document.querySelector('[data-profile-open]'))?.focus({preventScroll:true});
+    });
+    draw();
   }
   root.MentorSchoolCatalog={requested:()=>Boolean(publicMode()), start, view, find};
   wire();
