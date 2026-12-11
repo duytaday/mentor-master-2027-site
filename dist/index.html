@@ -1031,14 +1031,30 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .attempt-review input[type=number] {display:block;max-width:12rem}
 .attempt-score {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 .attempt-score strong {font-size:1.6rem}
+.attempt-answers {padding:0;list-style:none;margin:1rem 0;display:grid;gap:.5rem}
+.attempt-answers li {min-width:0;padding:.75rem;border:1px solid #cbd6e2;border-radius:8px;background:#fff;overflow-wrap:anywhere}
+.attempt-answers li>div {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.attempt-answers li p {margin:.25rem 0}
+.attempt-answers dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.25rem .75rem;margin:.4rem 0 0}
+.attempt-answers dt {font-size:.8rem;color:#425773}
+.attempt-answers dd {margin:0}
+.answer-mark,.answer-flag {border-radius:5px;padding:.1rem .4rem;font-size:.8rem;background:#eef1f6;color:#394c69}
+.answer-mark.is-correct {background:#e1f1e9;color:#1b583d}
+.answer-mark.is-wrong {background:#f9e9e6;color:#8a3529}
+.answer-flag {background:#fff1cb;color:#6c480f}
 
 .school-personal {display:flex;justify-content:space-between;align-items:start;gap:.75rem 1rem;flex-wrap:wrap;padding:1rem;border:1px solid #c8d3e0;border-radius:12px;margin-bottom:1rem;background:#fff}
 .school-personal p {margin:.3rem 0}
 .school-personal [data-profile-status]:empty {display:none}
-.school-personal-controls {display:grid;gap:.65rem;margin:.75rem 0;justify-items:start}
-.school-personal-controls details,.school-personal-controls textarea {width:100%}
-.school-personal-controls textarea {box-sizing:border-box}
-.school-personal-controls [aria-pressed=true] {background:#e1edff;color:#173b86}
+.sc-public .sc-grid {align-items:start}
+.school-personal-controls {width:100%;max-width:32rem;margin:.4rem 0 0}
+.school-card-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.school-atlas .school-card-actions button {min-height:36px;padding:.25rem .6rem;border-radius:7px;font-size:.85rem;line-height:1.35}
+.school-card-actions button:is([aria-pressed=true],[aria-expanded=true]) {background:#e1edff;color:#173b86}
+.school-note-editor {margin-top:.5rem;padding:.6rem;border:1px solid #c4d0df;border-radius:8px;background:#f8faff}
+.school-note-editor label,.school-note-editor small {display:block;font-size:.8rem}
+.school-note-editor textarea {box-sizing:border-box;width:100%;min-height:4rem;margin-top:.25rem;padding:.45rem;font:inherit;font-size:.875rem;resize:vertical}
+.school-atlas .school-note-editor textarea:focus-visible {outline:3px solid #2854b2;outline-offset:2px}
 .profile-import {display:grid;gap:.25rem;max-width:100%}
 .profile-import input {width:100%;min-width:0;max-width:16rem}
 #school-profile-dialog {max-width:min(30rem,calc(100% - 2rem));padding:1.25rem;border:1px solid #c8d3e0;border-radius:14px}
@@ -4340,10 +4356,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const block=re.exec(html);
     return block ? JSON.parse(block[1]) : null;
   }
-  function readExam(html,skill) {
+  function readExam(html,skill,{review=false}={}) {
     const t=jsonBlock(html,'test-data');
     if(!t)throw Error('Tệp chưa chứa dữ liệu đề.');
-    const listening=skill==='Listening', media=listening?jsonBlock(html,'saved-media')?.audio:{};
+    const listening=skill==='Listening', media=listening&&!review?jsonBlock(html,'saved-media')?.audio:{};
     const parts=listening?t.parts:t.passages;
     if(!Array.isArray(parts)||!parts.length)throw Error('Đề chưa đủ phần.');
     const seen=new Set();
@@ -4367,13 +4383,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           context:[...lines(g.summaryTitle),...(g.content||[]).map(c=>String(c.text||'').replace(/\{\{(\d+)\}\}/g,'[$1] _____'))],questions,pair};
       });
       let reference=[];
-      if(listening && p.referenceHtml && root.document){
+      if(listening && !review && p.referenceHtml && root.document){
         const template=document.createElement('template');
         template.innerHTML=p.referenceHtml;
         reference=Array.from(template.content.querySelectorAll('h2,h3,h4,li')).map(n=>n.textContent.trim()).filter(Boolean);
       }
       const audio=media?.[p.id]?.dataUrl;
-      if(listening && !/^data:audio\/(?:mpeg|mp3|wav|x-wav|ogg|mp4);base64,[A-Za-z0-9+/=]+$/.test(audio || ''))throw Error('Chưa có âm thanh cho Part '+(index+1)+'.');
+      if(listening && !review && !/^data:audio\/(?:mpeg|mp3|wav|x-wav|ogg|mp4);base64,[A-Za-z0-9+/=]+$/.test(audio || ''))throw Error('Chưa có âm thanh cho Part '+(index+1)+'.');
       let map='';
       if(listening && groups.some(g=>/\bmap\b/i.test(g.instructions))){
         try{const u=new URL(t.mapUrl);if(u.protocol==='https:' && !u.username && !u.password)map=u.href;}catch{}
@@ -4412,6 +4428,72 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const thresholds = [11,13,16,18,23,26,30,32,35,37,39];
     const levels = thresholds.filter(min => score.correct >= min).length;
     return levels ? (3.5 + levels / 2).toFixed(1) : 'dưới 4.0';
+  }
+  function submittedDetail(summary) {
+    const notes=[], rows=[], flags=new Set();
+    for (const line of String(summary||'').split(/\r?\n/)) {
+      const answer=line.match(/^Câu ([1-9]\d{0,2}) · (.*) · (Đúng|Sai)$/u);
+      const flagged=line.match(/^Câu đánh dấu: ([\d, ]+)$/u);
+      if(answer)rows.push({id:Number(answer[1]),given:answer[2]==='(bỏ trống)'?'':answer[2],correct:answer[3]==='Đúng'});
+      else if(flagged)flagged[1].split(',').forEach(id=>flags.add(Number(id)));
+      else notes.push(line);
+    }
+    return {rows:rows.map(row=>({...row,flag:flags.has(row.id)})),summary:notes.join('\n').trim()};
+  }
+  function originalAttempt(html,skill) {
+    const state=jsonBlock(html,'saved-state')?.state;
+    if(!state?.answers || typeof state.answers!=='object' || Array.isArray(state.answers))throw Error('Bản gốc chưa có câu trả lời.');
+    const exam=readExam(html,skill,{review:true});
+    const answers=Object.fromEntries(Object.entries(state.answers).filter(([id,value])=>/^\d{1,3}$/.test(id)&&typeof value==='string'));
+    const flags=new Set(Array.isArray(state.flags)?state.flags.map(Number):Object.keys(state.flags||{}).filter(key=>state.flags[key]===true).map(Number));
+    const marked=new Map(submittedDetail(grade(exam,answers).summary).rows.map(row=>[row.id,row]));
+    return exam.sections.flatMap(part=>part.groups.flatMap(group=>group.questions.map(q=>({
+      ...marked.get(q.id),prompt:q.prompt,expected:q.accepted.join(' / '),flag:flags.has(q.id)
+    }))));
+  }
+  function attemptRows(rows) {
+    if(!rows.length)return '';
+    return '<ol class="attempt-answers">'+rows.map(row=>
+      '<li><div><strong>Câu '+row.id+'</strong>'+(row.flag?' <span class="answer-flag">Đã đánh dấu</span>':'')+
+      (row.correct===undefined?'':row.given?'<span class="answer-mark '+(row.correct?'is-correct':'is-wrong')+'">'+(row.correct?'Đúng':'Sai')+'</span>':'<span class="answer-mark">Bỏ trống</span>')+
+      '</div>'+(row.prompt?'<p>'+esc(row.prompt)+'</p>':'')+
+      '<dl><div><dt>Đã trả lời</dt><dd>'+esc(row.given||'—')+'</dd></div>'+
+      (row.expected?'<div><dt>Đáp án</dt><dd>'+esc(row.expected)+'</dd></div>':'')+'</dl></li>').join('')+'</ol>';
+  }
+  function attemptHTML(submission,canRead) {
+    const detail=submittedDetail(submission.summary);
+    const skill=/\b(Reading|Listening)\b/i.exec(submission.requirements?.title||'')?.[1];
+    const name=skill?.toLowerCase()==='reading'?'Reading':'Listening';
+    const file=canRead&&skill&&submission.evidence?.find(f=>f.title==='Tải bài '+name+' gốc'&&f.url?.endsWith('.html'));
+    return '<section class="attempt-content"><h3>Chi tiết bài làm</h3>'+
+      (detail.summary?'<p class="preline">'+esc(detail.summary)+'</p>':'')+
+      '<div'+(file?' data-attempt-original="'+esc(file.url)+'" data-attempt-skill="'+name+'"':'')+'>'+
+      (file?'<p role="status" data-original-status>Đang đọc câu trả lời từ bài gốc…</p>':'')+
+      '<div data-original-rows>'+attemptRows(detail.rows)+'</div></div></section>';
+  }
+  const originalCache=new WeakMap();
+  async function fillOriginal(panel,bridge,submission) {
+    const status=panel.querySelector('[data-original-status]');
+    const url=panel.dataset.attemptOriginal;
+    const cache=originalCache.get(bridge)||new Map();
+    originalCache.set(bridge,cache);
+    try {
+      if(!cache.has(url))cache.set(url,(async()=>originalAttempt(await (await bridge.readExam(url)).text(),panel.dataset.attemptSkill))());
+      const original=await cache.get(url);
+      if(!panel.isConnected)return;
+      const saved=submittedDetail(submission.summary).rows;
+      const marks=new Map(saved.map(row=>[row.id,row]));
+      const score=scoredAttempt(submission.summary);
+      const matches=score?.total===original.length && score.correct===original.filter(row=>row.correct).length;
+      panel.querySelector('[data-original-rows]').innerHTML=attemptRows(original.map(row=>{
+        const mark=marks.get(row.id);
+        return mark?{...row,...mark,flag:mark.flag||row.flag}:{...row,correct:matches?row.correct:undefined};
+      }));
+      status.textContent=matches||saved.length?'':'Điểm đã lưu được giữ nguyên. Bên dưới là câu trả lời và đáp án từ tệp gốc.';
+    }catch{
+      cache.delete(url);
+      if(panel.isConnected)status.textContent='Chưa đọc được chi tiết từ tệp gốc. Bạn vẫn có thể xem kết quả đã lưu hoặc mở tệp bên dưới.';
+    }
   }
   function progressHTML(exams) {
     const cards = ['Reading','Listening'].map(skill => {
@@ -4530,7 +4612,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,grade,catalog,listHTML,open,scoredAttempt,bandEstimate};
+  const api={readExam,grade,catalog,listHTML,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -6397,17 +6479,21 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function submissionBody(s, compact=false) {
       const state = snap();
+      const examDetail = compact && examScore(s);
+      const received = new Date(s.receivedAt);
+      const receivedLabel = Number.isFinite(received.valueOf()) ?
+        new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:state.timezone||'Asia/Ho_Chi_Minh'}).format(received) : s.receivedAt;
       return (
-        '<div class="tu-detail"><p>' +
+        '<div class="tu-detail"'+(examDetail?' data-exam-attempt="'+E(s.id)+'"':'')+'><p>' +
         E(s.requirements?.title) +
         ' · yêu cầu v' +
         E(s.requirementsVersion) +
         ' · ' +
-        E(s.receivedAt) +
+        '<time datetime="'+E(s.receivedAt)+'">'+E(receivedLabel)+'</time>' +
         '</p><h3>Tiêu chí lúc nộp</h3><p>' +
         E(s.requirements?.criteria) +
-        '</p>' + (compact && examScore(s)
-          ? '<details><summary>Xem đáp án từng câu</summary><p class="preline">'+E(s.summary)+'</p></details>'
+        '</p>' + (examDetail
+          ? root.MentorClassExams.attemptHTML(s,Boolean(bridge.readExam))
           : '<h3>Nội dung đã nộp</h3><p class="preline">'+E(s.summary)+'</p>') +
         (s.evidence.length
           ? '<h3>Bằng chứng</h3><ul>' +
@@ -6597,6 +6683,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '<footer class="studio-return"><button type="button" data-tu-nav>Điều hướng trong lớp</button></footer></main></div></div>';
       connectMilestones();
       container.querySelectorAll('[data-attempt-review]').forEach(panel=>root.MentorNotebook.bindAttemptReview(panel,bridge));
+      if(bridge.readExam)container.querySelectorAll('[data-attempt-original]').forEach(panel=>{
+        const submission=snap().submissions.find(s=>s.id===panel.closest('[data-exam-attempt]')?.dataset.examAttempt);
+        if(submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission);
+      });
       const schools=container.querySelector('[data-shared-schools]');
       if(schools && bridge.reviewNotebook)root.MentorNotebook.bindSharedSchools(schools,bridge);
       if (
@@ -7582,11 +7672,12 @@ function create(name){if(state.profiles.length>=100)throw Error('Đã đạt gi�
 function set(id,patch){if(!/^P\d+$/.test(id))throw Error('Mã chương trình không hợp lệ.');if(!current())throw Error('Tạo hoặc chọn profile trước khi lưu.');const next=JSON.parse(JSON.stringify(state));const p=next.profiles.find(p=>p.id===next.active);p.entries[id]={bookmarked:false,note:'',...p.entries[id],...patch,updatedAt:new Date().toISOString()};commit(valid(next));}
 function entry(id){return current()?.entries[id]||{bookmarked:false,note:''};}
 function toolbar(){return '<section class="school-personal"><div><strong>'+escape(current()?.name||'Danh mục của bạn')+'</strong><p>Danh sách đã lưu và ghi chú nằm trên trình duyệt này. Người dùng chung trình duyệt có thể mở các hồ sơ.</p></div><div class="actions"><button data-profile-open>'+ (current()?'Đổi hồ sơ':'Tạo hồ sơ để lưu')+'</button><button data-profile-export'+(!current()?' disabled':'')+'>Sao lưu</button><label class="profile-import">Khôi phục bản sao<input type="file" accept="application/json,.json" data-profile-import></label></div><p data-profile-status role="status">'+escape(fault)+'</p></section>';}
-function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><button data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><details'+(e.note?' open':'')+'><summary>Ghi chú'+(e.note?' · Có nội dung':'')+'</summary><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="4" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Tạo hồ sơ ở đầu trang để ghi chú':e.note?'Đã lưu trên máy':'Tự lưu khi nhập')+'</small></details></div>';}
+function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><div class="school-card-actions"><button type="button" data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><button type="button" data-school-note-toggle="'+id+'" aria-expanded="false" aria-controls="note-panel-'+id+'">Ghi chú</button></div><div class="school-note-editor" id="note-panel-'+id+'" hidden><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="3" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Tạo hồ sơ ở đầu trang để ghi chú':e.note?'Đã lưu trên máy':'Tự lưu khi nhập')+'</small></div></div>';}
 function refresh(){root.dispatchEvent(new Event('school-profile-change'));}
 function status(message){const el=document.querySelector('[data-profile-status]');if(el)el.textContent=message;}
 function open(){let d=document.getElementById('school-profile-dialog');d?.remove();d=document.createElement('dialog');d.id='school-profile-dialog';d.setAttribute('aria-labelledby','school-profile-title');d.innerHTML='<h2 id="school-profile-title">Hồ sơ trên thiết bị này</h2><p>Tên dùng để phân biệt ghi chú, không cấp quyền vào lớp riêng. Người dùng chung trình duyệt có thể mở các profile này.</p><form data-profile-create><label>Tên của bạn<input name="name" required maxlength="80" autocomplete="nickname"></label><button class="primary">Tạo hồ sơ mới</button></form><h3>Hồ sơ đã có</h3>'+state.profiles.map(p=>'<button data-profile-select="'+p.id+'">'+escape(p.name)+'</button>').join('')+'<form method="dialog"><button>Đóng</button></form>';document.body.append(d);d.showModal();}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-open],[data-profile-select],[data-bookmark],[data-profile-export]');if(!b)return;try{
+document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-open],[data-profile-select],[data-bookmark],[data-profile-export],[data-school-note-toggle]');if(!b)return;try{
+ if(b.hasAttribute('data-school-note-toggle')){const panel=document.getElementById(b.getAttribute('aria-controls'));if(panel){panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));}return;}
  if(b.hasAttribute('data-profile-open'))return open();
  if(b.dataset.profileSelect){commit({...state,active:b.dataset.profileSelect});document.getElementById('school-profile-dialog')?.close();refresh();}
  if(b.dataset.bookmark){if(!current())return open();set(b.dataset.bookmark,{bookmarked:!entry(b.dataset.bookmark).bookmarked});refresh();}
@@ -7655,8 +7746,8 @@ root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
       (!filters.review || p.publicationStatus===filters.review) && (!filters.route || (p.review?.entryRoute180 || 'unknown')===filters.route));
     const cards = rows.slice(0,limit).map(p=>'<article><p class="sc-place">'+esc([p.city,p.state].filter(Boolean).join(' · '))+'</p><h2>'+
       nav(p.id,p.name,privateView)+'</h2><p>'+esc(p.institution)+'</p><small>'+esc(p.review?'Một số điều kiện đã đối chiếu':'Dữ liệu khảo sát')+' · '+esc(p.id)+'</small>'+
-      '<label class="sc-pick"><input type="checkbox" data-school-pick="'+p.id+'" aria-label="So sánh '+esc(p.name+' '+p.id)+'"'+(chosen.has(p.id)?' checked':'')+
-      (chosen.size>=3&&!chosen.has(p.id)?' disabled':'')+'> So sánh</label>'+(privateView?'':root.MentorSchoolProfile.controls(p.id))+'</article>').join('');
+      (privateView?'<label class="sc-pick"><input type="checkbox" data-school-pick="'+p.id+'" aria-label="So sánh '+esc(p.name+' '+p.id)+'"'+(chosen.has(p.id)?' checked':'')+
+      (chosen.size>=3&&!chosen.has(p.id)?' disabled':'')+'> So sánh</label>':root.MentorSchoolProfile.controls(p.id))+'</article>').join('');
     return '<p role="status">'+rows.length+' chương trình'+(rows.length>limit?' · Đang hiện '+limit:'')+'</p><div class="sc-grid">'+cards+'</div>'+
       (!rows.length?'<p>Chưa thấy chương trình phù hợp. <button data-school-clear>Bỏ bộ lọc</button></p>':'')+
       (rows.length>limit?'<button data-school-more>Xem thêm chương trình</button>':'');
@@ -7669,11 +7760,11 @@ root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
   function listing(privateView) {
     const data=records(), states=[...new Set(data.programmes.map(p=>p.state).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
     return '<header class="sc-intro"><h1 id="page-title" tabindex="-1">Trường và chương trình tại Đức</h1><p>'+
-      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<p>Lưu trường quan tâm, ghi lại điều cần xác minh hoặc so sánh tối đa ba chương trình.</p>':'')+'</header>'+(privateView?'':root.MentorSchoolProfile.toolbar())+
+      data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<p>Lưu trường quan tâm và ghi lại điều bạn cần xác minh.</p>':'')+'</header>'+(privateView?'':root.MentorSchoolProfile.toolbar())+
       '<div class="sc-filters"><label class="sc-search">Tìm trường hoặc ngành<input type="search" data-school-filter="q" value="'+esc(filters.q)+'" placeholder="Tên trường, ngành, thành phố hoặc mã chương trình"></label>'+
       (privateView?'':filterField('saved','Danh sách',[['yes','Trường đã lưu']]))+filterField('state','Bang',states.map(s=>[s,s]))+filterField('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
       filterField('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
-      filterField('route','Bằng 180 ECTS',Object.entries(route180))+'</div><div data-school-tray>'+tray(privateView)+'</div><div data-school-results>'+results(privateView)+'</div>';
+      filterField('route','Bằng 180 ECTS',Object.entries(route180))+'</div>'+(privateView?'<div data-school-tray>'+tray(privateView)+'</div>':'')+'<div data-school-results>'+results(privateView)+'</div>';
   }
   function programme(p, privateTools) {
     const privateView = Boolean(privateTools), review=p.review;
@@ -7700,14 +7791,15 @@ root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
     else {
       const parts=route.split('-'), ids=parts.slice(1);
       if (parts[0]==='compare' && ids.length>=2 && ids.length<=3 && new Set(ids).size===ids.length && ids.every(find)) {
-        chosen=new Set(ids);body=compare(ids,privateView);
+        if(privateView){chosen=new Set(ids);body=compare(ids,privateView);}
+        else body=listing(false);
       } else body='<h1 id="page-title" tabindex="-1">Không tìm thấy chương trình</h1>'+nav('','Về danh mục trường',privateView);
     }
     return '<div class="school-atlas" data-school-mode="'+(privateView?'private':'public')+'">'+body+'</div>';
   }
   function update(section) {
     const privateView=section.dataset.schoolMode==='private';
-    section.querySelector('[data-school-tray]').innerHTML=tray(privateView);
+    if(privateView)section.querySelector('[data-school-tray]').innerHTML=tray(true);
     section.querySelector('[data-school-results]').innerHTML=results(privateView);
   }
   function wire() {
@@ -7762,7 +7854,9 @@ root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
     root.addEventListener('school-profile-change',()=>{
       const button=document.activeElement;
       const id=button?.dataset.bookmark;
+      const openNotes=id?Array.from(document.querySelectorAll('[data-school-note-toggle][aria-expanded="true"]'),el=>el.dataset.schoolNoteToggle):[];
       draw();
+      for(const note of openNotes)document.querySelector('[data-school-note-toggle="'+note+'"]')?.click();
       (id?document.querySelector('[data-bookmark="'+id+'"]'):document.querySelector('[data-profile-open]'))?.focus({preventScroll:true});
     });
     draw();
