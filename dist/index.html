@@ -1156,6 +1156,10 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
  .tu-app [data-shared-school-form] button {width:100%}
  .sc-public .sc-header nav {gap:2px 11px}
 }
+.sc-public .profile-backup {margin:0;border:0;background:transparent;max-width:100%;padding:0}
+.sc-public .profile-backup summary {padding:.65rem .35rem;color:#314e76;font-size:.85rem;min-height:44px;cursor:pointer}
+.sc-public .profile-backup[open] {padding:0 .65rem .65rem;border:1px solid #d5dfec}
+.sc-public .profile-backup .profile-import {margin-top:.6rem}
 </style>
 </head>
 <body>
@@ -7830,7 +7834,7 @@ function commit(next){if(fault)throw Error(fault);localStorage.setItem(KEY,JSON.
 function create(name){if(state.profiles.length>=100)throw Error('Đã đạt giới hạn 100 hồ sơ trên trình duyệt.');name=String(name).trim();if(!name||name.length>80)throw Error('Tên cần từ 1 đến 80 ký tự.');const p={id:crypto.randomUUID(),name,entries:{}};commit({...state,active:p.id,profiles:[...state.profiles,p]});return p;}
 function set(id,patch){if(!/^P\d+$/.test(id))throw Error('Mã chương trình không hợp lệ.');if(!current())throw Error('Tạo hoặc chọn profile trước khi lưu.');const next=JSON.parse(JSON.stringify(state));const p=next.profiles.find(p=>p.id===next.active);p.entries[id]={bookmarked:false,note:'',...p.entries[id],...patch,updatedAt:new Date().toISOString()};commit(valid(next));}
 function entry(id){return current()?.entries[id]||{bookmarked:false,note:''};}
-function toolbar(){return '<section class="school-personal"><div><strong>'+escape(current()?.name||'Danh mục của bạn')+'</strong><p>Danh sách đã lưu và ghi chú nằm trên trình duyệt này. Người dùng chung trình duyệt có thể mở các hồ sơ.</p></div><div class="actions"><button data-profile-open>'+ (current()?'Đổi hồ sơ':'Tạo hồ sơ để lưu')+'</button><button data-profile-export'+(!current()?' disabled':'')+'>Sao lưu</button><label class="profile-import">Khôi phục bản sao<input type="file" accept="application/json,.json" data-profile-import></label></div><p data-profile-status role="status">'+escape(fault)+'</p></section>';}
+function toolbar(){return '<section class="school-personal"><div><strong>'+escape(current()?.name||'Danh mục của bạn')+'</strong><p>Danh sách đã lưu và ghi chú nằm trên trình duyệt này. Người dùng chung trình duyệt có thể mở các hồ sơ.</p></div><div class="actions"><button data-profile-open>'+ (current()?'Đổi hồ sơ':'Tạo hồ sơ để lưu')+'</button><details class="profile-backup"><summary>Sao lưu và khôi phục</summary><button data-profile-export'+(!current()?' disabled':'')+'>Sao lưu</button><label class="profile-import">Khôi phục bản sao<input type="file" accept="application/json,.json" data-profile-import></label></details></div><p data-profile-status role="status">'+escape(fault)+'</p></section>';}
 function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><div class="school-card-actions"><button type="button" data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><button type="button" data-school-note-toggle="'+id+'" aria-expanded="false" aria-controls="note-panel-'+id+'">Ghi chú</button></div><div class="school-note-editor" id="note-panel-'+id+'" hidden><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="3" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Tạo hồ sơ ở đầu trang để ghi chú':e.note?'Đã lưu trên máy':'Tự lưu khi nhập')+'</small></div></div>';}
 function refresh(){root.dispatchEvent(new Event('school-profile-change'));}
 function status(message){const el=document.querySelector('[data-profile-status]');if(el)el.textContent=message;}
@@ -8000,16 +8004,16 @@ root.MentorSchoolProfile={toolbar,controls,entry,current,valid,create,set};
     document.title=(fees?'Học phí và phí học kỳ':'Trường và chương trình tại Đức')+' · Master Mentor';
     const header='<header class="sc-header"><a href="./">Master Mentor</a><nav aria-label="Khám phá">'+
       [['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']].map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</nav></header>';
-    function draw(){
+    function draw(moveFocus=false){
       const main=fees?'<article class="school-atlas"><header class="sc-intro"><h1 id="page-title" tabindex="-1">Học phí và phí học kỳ</h1><p>Xem mức tham khảo theo từng chương trình và kỳ áp dụng. Khi lập ngân sách, hãy kiểm tra biểu phí cho đúng kỳ nhập học.</p></header><div data-fee-index></div></article>':view(location.hash.slice(1).replace(/^programme=/,''));
       document.getElementById('app').innerHTML='<div class="sc-public">'+header+'<main>'+main+'</main></div>';
       if(fees){
         const snapshot=JSON.parse(document.getElementById('programme-fees').textContent);
         root.MentorResearch.mount(document.querySelector('[data-fee-index]'),snapshot.programmes,{date:snapshot.asOf});
       }
-      document.querySelector('#page-title')?.focus({preventScroll:true});
+      if(moveFocus)document.querySelector('#page-title')?.focus({preventScroll:true});
     }
-    root.addEventListener('hashchange',()=>{draw();root.scrollTo(0,0);});
+    root.addEventListener('hashchange',()=>{draw(true);root.scrollTo(0,0);});
     root.addEventListener('school-profile-change',()=>{
       const button=document.activeElement;
       const id=button?.dataset.bookmark;
