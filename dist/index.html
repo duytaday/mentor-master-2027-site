@@ -1493,8 +1493,14 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
   .tu-app .exam-cards .exam-card {padding:16px;border-radius:15px;box-shadow:0 2px 3px #1435680c,0 8px 22px #1737650c}
   .tu-app .exam-card[data-exam-task] h2 {font-size:1.07rem;line-height:1.35;margin:6px 0 10px}
   .tu-app .exam-card[data-exam-task] h3 {font-size:.93rem;margin:12px 0 0}
-  .tu-app .exam-card[data-exam-task] ul {margin:6px 0}
-  .tu-app .exam-card[data-exam-task] ul li {gap:4px;padding:7px 0 0}
+  .tu-app .exam-card[data-exam-task] ul {margin:8px 0;display:grid;gap:10px}
+  .tu-app .exam-card[data-exam-task] li.attempt-card {display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px;padding:12px 12px 8px;border:1px solid #d6e1ef;background:#f8faff;border-radius:12px;box-shadow:0 2px 4px #17376508}
+  .attempt-card :is(.attempt-meta,.attempt-actions) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;font-size:.91rem}
+  .attempt-card .attempt-meta+.attempt-meta strong {color:#20469d;font-size:1.06rem}
+  .attempt-card .attempt-actions {border-top:1px solid #dce5f2;padding-top:6px}
+  .tu-app .attempt-card .attempt-actions button {font-size:.86rem;min-height:44px;margin:0}
+  .tu-app .attempt-card [data-attempt-note] {padding:6px 10px;color:#193f91;border:1px solid #bdceeb;border-radius:9px;background:white}
+  .tu-app .attempt-card [data-attempt-note]:is(:hover,:focus-visible) {background:#e1ebff;border-color:#4368b8}
   .tu-app .exam-card[data-exam-task] li span {font-size:.84rem}
   .tu-app .exam-card[data-exam-task] .tu-link {padding-inline:0}
   .tu-app .exam-card .topic-line {display:grid;padding:10px 12px;background:#f1f5fe;color:#1a3973;border-radius:10px;gap:2px;margin:10px 0 12px}
@@ -4994,7 +5000,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const historyHTML=history.slice().reverse().map(s=>{
         const score=scoredAttempt(s.summary), band=bandEstimate(score);
         const date=(s.receivedAt||s.at) ? new Date(s.receivedAt||s.at).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}) : '';
-        return '<li><span>Lần '+esc(s.version)+(date?' · '+esc(date):'')+' · '+(score?score.correct+'/'+score.total:'Đã nộp')+(band?' · Band ước tính '+band:'')+'</span> <button type="button" class="tu-link" data-tu-action="inspect-submission" data-id="'+esc(s.id)+'">Xem bài làm</button></li>';}).join('');
+        return '<li class="attempt-card"><div class="attempt-meta"><strong>Lần '+esc(s.version)+'</strong>'+(date?'<span>'+esc(date)+'</span>':'')+'</div>'+
+          '<div class="attempt-meta"><strong>'+(score?score.correct+'/'+score.total:'Đã nộp')+'</strong>'+(band?'<span>Band ước tính '+band+'</span>':'')+'</div>'+
+          '<div class="attempt-actions"><button type="button" class="tu-link" data-tu-action="inspect-submission" data-id="'+esc(s.id)+'">Xem bài làm</button>'+
+          '<button type="button" data-attempt-note="'+esc(s.id)+'" aria-label="Ghi chú lần '+esc(s.version)+' · '+esc(task.title)+'">Ghi chú</button></div></li>';
+      }).join('');
       return '<article class="exam-card" data-skill="'+skill+'" data-exam-task="'+esc(task.id)+'"><p>'+skill+'</p><h2>'+esc(task.title)+'</h2>'+
         (bridge.readTopics?'<p class="topic-line"><span>Chủ đề</span><strong data-topic>Đang đọc chủ đề…</strong></p>':'')+
         (bridge.role()==='candidate' && !['archived','waived'].includes(task.disposition)?'<button type="button" class="primary" data-exam-start="'+esc(task.id)+'">Làm bài '+skill+'</button>':'')+
@@ -7149,7 +7159,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }).join('');
       return '<section class="attempt-discussion">' +
         (score ? '<div class="attempt-score"><strong>'+score.correct+'/'+score.total+'</strong><span>Điểm bài làm'+(band?' · Band ước tính '+band:'')+'</span></div>' : '') +
-        (previous?'<div class="prior-attempt">'+button('inspect-submission','Xem ghi chú lần '+previous.version,previous.id)+'<small>Điểm và ghi chú được lưu riêng cho từng lần.</small></div>':'')+
+        (previous?'<div class="prior-attempt">'+'<button type="button" data-attempt-note="'+E(previous.id)+'">Xem ghi chú lần '+E(previous.version)+'</button>'+'<small>Điểm và ghi chú được lưu riêng cho từng lần.</small></div>':'')+
         '<details class="submission-notes"'+(score?'':' open')+'><summary>Ghi chú chung cho lần nộp này</summary><p class="muted">Cả hai cùng đọc. Mỗi người viết vào ô của mình, ghi chú sẽ tự lưu.</p>' +
         '<div class="shared-writing">'+notes+'</div></details></section>';
     }
@@ -7769,6 +7779,16 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if (!b || !container?.contains(b)) return;
       try {
         if(b.dataset.skillFilter){practiceSkill=b.dataset.skillFilter;applySkill();return;}
+        if(b.hasAttribute('data-attempt-note')){
+          await act('inspect-submission',b.dataset.attemptNote);
+          const notes=container.querySelector('.submission-notes');
+          if(notes){
+            notes.open=true;
+            notes.querySelector('summary')?.focus();
+            notes.scrollIntoView({block:'nearest'});
+          }
+          return;
+        }
         if(b.hasAttribute('data-question-notes')){questionNotes(b);return;}
         if(b.dataset.reviewFilter){
           const panel=b.closest('[data-original-rows]'), mode=b.dataset.reviewFilter;
