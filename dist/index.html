@@ -4673,7 +4673,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const ids=exam.sections.flatMap(part=>part.groups.flatMap(group=>group.questions.map(q=>q.id)));
       const blank=ids.find(id=>!draft.answers[id]?.trim());
       const link=(id,title)=>'<button type="button" data-jump-question="'+id+'">'+title+' '+id+'</button>';
-      jumps.innerHTML=(blank?link(blank,'Câu trống đầu tiên ·'):'')+ids.filter(id=>draft.flags.includes(id)).map(id=>link(id,'Cờ ·')).join('');
+      const markup=(blank?link(blank,'Câu trống đầu tiên ·'):'')+ids.filter(id=>draft.flags.includes(id)).map(id=>link(id,'Cờ ·')).join('');
+      // A change event on blur can fire between pointerdown and click on the shortcut.
+      if(jumps.innerHTML!==markup)jumps.innerHTML=markup;
     }
     function input(e){
       const id=e.target.dataset.examAnswer;if(!id||busy||finished)return;
