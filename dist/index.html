@@ -1086,6 +1086,21 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .sc-public .school-personal>div:first-child {flex:1 1 260px}
 .sc-public .school-personal p {color:#475b74;font-size:.85rem}
 .sc-public .sc-filters {background:white;border:1px solid #d6dfed;padding:16px;border-radius:14px}
+.sc-public .sc-saved {border:1px solid #ccd9ef;border-radius:14px;background:white;color:#172f59;overflow-wrap:anywhere;padding:0}
+.sc-public .sc-saved summary {padding:13px 16px;min-height:48px;color:#1e4397;font-weight:700;cursor:pointer;border-radius:14px}
+.sc-public .sc-saved summary span {display:inline-block;margin-left:8px;font-size:.88rem;font-weight:500;color:#405778}
+.sc-public .sc-saved summary:hover {background:#f1f6ff}
+.sc-public .sc-saved ul {list-style:none;margin:0;padding:0}
+.sc-public .sc-saved>ul {max-height:min(50vh,390px);overflow:auto;padding:0 16px}
+.sc-public .sc-saved>ul>li {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;border-top:1px solid #dbe4f2;padding:8px 0}
+.sc-public .sc-saved strong {padding-block:10px}
+.sc-public .sc-saved a {display:flex;align-items:center;min-height:44px;padding:6px 3px;text-underline-offset:3px}
+.sc-public .sc-saved p {margin:0 16px 14px}
+@media(max-width:620px){
+  .sc-public .sc-saved summary span {display:block;margin:3px 0 0 18px}
+  .sc-public .sc-saved>ul>li {grid-template-columns:minmax(0,1fr);gap:0}
+  .sc-public .sc-saved strong {padding-block:6px}
+}
 .sc-public .sc-grid article,.tu-app .exam-card,.cv-library,.tu-app [data-shared-school-form] {box-shadow:0 3px 10px #17326406;border:1px solid #d5dfec;background:white;border-radius:14px}
 .sc-public .sc-grid h2 a {color:#193d84;text-decoration:none}
 .sc-public .sc-grid h2 a:hover {text-decoration:underline}
@@ -7869,6 +7884,21 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       container.addEventListener('submit', onSubmit);
       container.addEventListener('change', onChange);
       render();
+      // Resolve a direct link only once, against the cards available to this member.
+      if (view === 'exams' && item && bridge.readExam) {
+        const card = Array.from(container.querySelectorAll('[data-exam-task]'))
+          .find(el => el.dataset.examTask === item);
+        if (!card) {
+          signal('Không tìm thấy đề này trong lớp. Bạn có thể chọn đề khác bên dưới.', true);
+          return;
+        }
+        const start = card.querySelector('[data-exam-start]');
+        const target = start || card;
+        if (!start) card.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        card.scrollIntoView({ block: 'center' });
+        start?.click();
+      }
     }
     function refresh() {
       if (!container || !snap() || editor || pendingCommands.size || container.querySelector('[data-attempt-review],[data-shared-schools],[data-lesson-log]')) return;
@@ -8511,7 +8541,7 @@ function toolbar(){
     '<span class="profile-circle" aria-hidden="true">'+escape(initials||'+')+'</span><span class="profile-caption">'+escape(name||'Tạo hồ sơ')+'</span></button>';
 }
 function notice(){return '<p data-profile-status role="status">'+escape(fault)+'</p>';}
-function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><div class="school-card-actions"><button type="button" data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><button type="button" data-school-note-toggle="'+id+'" aria-expanded="false" aria-controls="note-panel-'+id+'">Ghi chú</button></div><div class="school-note-editor" id="note-panel-'+id+'" hidden><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="3" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Bấm vào avatar trên thanh điều hướng để tạo hồ sơ.':e.note?'Đã lưu trên máy':'Tự lưu khi nhập')+'</small></div></div>';}
+function controls(id){if(!/^P\d+$/.test(id))return '';const e=entry(id);return '<div class="school-personal-controls"><div class="school-card-actions"><button type="button" data-bookmark="'+id+'" aria-pressed="'+e.bookmarked+'">'+(e.bookmarked?'Đã lưu':'Lưu trường')+'</button><button type="button" data-school-note-toggle="'+id+'" aria-expanded="false" aria-controls="note-panel-'+id+'">Ghi chú</button></div><div class="school-note-editor" id="note-panel-'+id+'" hidden><label for="note-'+id+'">Ghi chú riêng cho '+id+'</label><textarea id="note-'+id+'" data-school-note="'+id+'"'+(!current()?' disabled':'')+' maxlength="10000" rows="3" placeholder="Điều cần xác minh, câu hỏi cho mentor, bước tiếp theo…">'+escape(e.note)+'</textarea><small data-note-status="'+id+'">'+(!current()?'Bấm vào avatar trên thanh điều hướng để tạo hồ sơ.':e.note?'saved':'Tự lưu khi nhập')+'</small></div></div>';}
 function refresh(){root.dispatchEvent(new Event('school-profile-change'));}
 function status(message){const el=document.querySelector('[data-profile-status]');if(el)el.textContent=message;}
 function open(){let d=document.getElementById('school-profile-dialog');d?.remove();d=document.createElement('dialog');d.id='school-profile-dialog';d.setAttribute('aria-labelledby','school-profile-title');d.innerHTML='<h2 id="school-profile-title">Hồ sơ trên thiết bị này</h2><p>Trường và ghi chú chỉ lưu trên trình duyệt này. Ai dùng chung trình duyệt cũng có thể mở hồ sơ. Tên hiển thị không cấp quyền vào lớp riêng.</p><form data-profile-create><label>Tên của bạn<input name="name" required maxlength="80" autocomplete="nickname"></label><button class="primary">Tạo hồ sơ mới</button></form><h3>Hồ sơ đã có</h3>'+state.profiles.map(p=>'<button data-profile-select="'+p.id+'">'+escape(p.name)+'</button>').join('')+'<form method="dialog"><button>Đóng</button></form>';document.body.append(d);d.showModal();}
@@ -8522,7 +8552,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-op
  if(b.dataset.bookmark){if(!current())return open();set(b.dataset.bookmark,{bookmarked:!entry(b.dataset.bookmark).bookmarked});refresh();}
  }catch(err){status('Chưa lưu: '+err.message);}});
 document.addEventListener('submit',e=>{if(!e.target.matches('[data-profile-create]'))return;e.preventDefault();try{create(new FormData(e.target).get('name'));document.getElementById('school-profile-dialog')?.close();refresh();}catch(err){let p=e.target.querySelector('[role=alert]');if(!p){p=document.createElement('p');p.setAttribute('role','alert');e.target.append(p);}p.textContent=err.message;}});
-document.addEventListener('input',e=>{const id=e.target.dataset?.schoolNote;if(!id)return;const out=document.querySelector('[data-note-status="'+id+'"]');try{set(id,{note:e.target.value});out.textContent='Đã lưu trên máy';}catch(err){out.textContent='Chưa lưu: '+err.message;}});
+document.addEventListener('input',e=>{const id=e.target.dataset?.schoolNote;if(!id)return;const out=document.querySelector('[data-note-status="'+id+'"]');try{set(id,{note:e.target.value});out.textContent='saved';}catch(err){out.textContent='Chưa lưu: '+err.message;}});
 root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set};
 })(window);
 </script>
@@ -8594,10 +8624,30 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     return '<div class="sc-tray">'+Array.from(chosen,id=>'<button data-school-remove="'+id+'" aria-label="Bỏ '+id+' khỏi so sánh">'+id+' ×</button>').join('')+
       (chosen.size>=2?nav('compare-'+Array.from(chosen).join('-'),'So sánh '+chosen.size+' chương trình',privateView):'<span>Chọn thêm một chương trình để so sánh.</span>')+'</div>';
   }
+  let savedOpen=false;
+  function savedSchools() {
+    const groups=new Map();
+    let count=0;
+    for(const p of records().programmes){
+      if(!root.MentorSchoolProfile.entry(p.id).bookmarked)continue;
+      if(!groups.has(p.universityId))groups.set(p.universityId,[]);
+      groups.get(p.universityId).push(p);
+      count++;
+    }
+    const rows=Array.from(groups.values(),programmes=>
+      '<li><strong>'+esc(programmes[0].institution)+'</strong><ul>'+
+      programmes.map(p=>'<li>'+nav(p.id,p.name+' · '+p.id,false)+'</li>').join('')+
+      '</ul></li>').join('');
+    return '<details class="sc-saved"'+(savedOpen?' open':'')+'><summary>Trường đã lưu <span>'+
+      groups.size+' trường · '+count+' chương trình</span></summary>'+
+      (count?'<ul>'+rows+'</ul>':'<p>Chọn “Lưu trường” trên thẻ chương trình để thêm vào danh sách của bạn.</p>')+
+      '</details>';
+  }
   function listing(privateView) {
     const data=records(), states=[...new Set(data.programmes.map(p=>p.state).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
     return '<header class="sc-intro"><h1 id="page-title" tabindex="-1">Trường và chương trình tại Đức</h1><p>'+
       data.universities.length+' trường · '+data.programmes.length+' chương trình thạc sĩ</p>'+(!privateView?'<p>Lưu trường quan tâm và ghi lại điều bạn cần xác minh.</p>':'')+'</header>'+(privateView?'':root.MentorSchoolProfile.notice())+
+      (privateView?'':savedSchools())+
       '<div class="sc-filters"><label class="sc-search">Tìm trường hoặc ngành<input type="search" data-school-filter="q" value="'+esc(filters.q)+'" placeholder="Tên trường, ngành, thành phố hoặc mã chương trình"></label>'+
       (privateView?'':filterField('saved','Danh sách',[['yes','Trường đã lưu']]))+filterField('state','Bang',states.map(s=>[s,s]))+filterField('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
       filterField('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
@@ -8679,6 +8729,8 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     const header=()=>'<header class="sc-header"><a href="./">Master Mentor</a><nav aria-label="Khám phá">'+
       [['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']].map(([label,href])=>'<a href="'+href+'">'+label+'</a>').join('')+'</nav>'+root.MentorSchoolProfile.toolbar()+'</header>';
     function draw(moveFocus=false){
+      const previous=document.querySelector('.sc-saved');
+      if(previous)savedOpen=previous.open;
       const main=fees?'<article class="school-atlas"><header class="sc-intro"><h1 id="page-title" tabindex="-1">Học phí và phí học kỳ</h1><p>Xem mức tham khảo theo từng chương trình và kỳ áp dụng. Khi lập ngân sách, hãy kiểm tra biểu phí cho đúng kỳ nhập học.</p></header><div data-fee-index></div></article>':view(location.hash.slice(1).replace(/^programme=/,''));
       document.getElementById('app').innerHTML='<div class="sc-public">'+header()+'<main>'+main+'</main></div>';
       if(fees){
