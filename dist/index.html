@@ -1678,6 +1678,12 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .sc-result-bar p{margin:0}
 .sc-result-bar a{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:22px;background:#e6edff;color:#163e99;font-size:.9rem;font-weight:700;text-decoration:none}
 .sc-result-bar a:is(:focus-visible,:hover){background:#d5e2ff;text-decoration:underline}
+
+.tu-app .exam-card button[data-exam-start] {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:12px 0 0;border-radius:11px;background:#2147aa;border-color:#2147aa;color:white;font-weight:700}
+.tu-app .exam-card button[data-exam-start]:hover {background:#143785}
+.tu-app .exam-card button[data-exam-start]:focus-visible {outline:3px solid #153b8e;outline-offset:3px}
+.tu-app .exam-card .exam-practice {display:block;text-align:center;margin-top:6px;color:#455674;font-size:.82rem;line-height:1.45}
+.ielts-exam .exam-practice-info {padding:10px 14px;background:#edf3ff;color:#193969;border-radius:10px;font-size:.94rem}
 </style>
 </head>
 <body>
@@ -5140,6 +5146,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }).join('');
     return '<details class="exam-progress" data-skill="Reading Listening"><summary>Tổng hợp kết quả</summary><section><div class="exam-cards">'+cards+'</div><p>Band luyện tập được ước tính theo bảng IDP cho <a href="https://ielts.idp.com/thailand/results/scores/reading">Academic Reading</a> và <a href="https://ielts.idp.com/thailand/results/scores/listening">Listening</a>. Mốc quy đổi có thể thay đổi theo đề.</p></section></details>';
   }
+  function startButton(task,skill,role) {
+    if(!['candidate','mentor'].includes(role) || ['archived','waived'].includes(task.disposition))return '';
+    const practice=role==='mentor';
+    return '<button type="button" class="primary" data-exam-start="'+esc(task.id)+'"'+
+      (practice?' aria-describedby="practice-'+esc(task.id)+'"':'')+'><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4a1 1 0 0 1 1.5-.87l14 8a1 1 0 0 1 0 1.74l-14 8A1 1 0 0 1 6 20z"/></svg>Làm bài '+skill+'</button>'+
+      (practice?'<small class="exam-practice" id="practice-'+esc(task.id)+'">Luyện thử · Không tính vào điểm lớp</small>':'');
+  }
   function listHTML(bridge,otherSkills=[]) {
     const exams=catalog(bridge.snapshot(),true).filter(e=>e.history.length || !['archived','waived'].includes(e.task.disposition));
     const entries=[...exams,...otherSkills].sort((a,b)=>Number(!!a.history.length)-Number(!!b.history.length));
@@ -5167,7 +5180,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         (bridge.readTopics?'<div class="topic-line"><strong data-topic>Đang đọc chủ đề…</strong>'+
           '<button type="button" data-topic-toggle aria-expanded="false" hidden></button></div><ol data-topic-list hidden></ol>'+
           '<p data-exam-brief></p>':'')+notes+
-        (bridge.role()==='candidate' && !['archived','waived'].includes(task.disposition)?'<button type="button" class="primary" data-exam-start="'+esc(task.id)+'">Làm bài '+skill+'</button>':'')+
+        startButton(task,skill,bridge.role())+
         (historyHTML?'<h3>Bài đã nộp</h3><ul>'+historyHTML+'</ul>':'')+'</article>';
     }).join('');
     return '<div class="exam-cards" data-exam-grid>'+cards+'</div>'+(exams.length?progressHTML(exams):'');
@@ -5225,13 +5238,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   }
   function open(bridge,id) {
     const entry=catalog(bridge.snapshot()).find(e=>e.task.id===id);
-    if(!entry||bridge.role()!=='candidate')return ()=>{};
+    const role=bridge.role(),practice=role==='mentor';
+    if(!entry||(!practice && role!=='candidate'))return ()=>{};
     const dialog=document.createElement('dialog');
     dialog.className='ielts-exam';dialog.setAttribute('aria-labelledby','exam-title');
     dialog.innerHTML='<header><div><small>'+entry.skill+'</small><h2 id="exam-title">'+esc(entry.task.title)+'</h2></div><button type="button" data-exam-close>Đóng</button></header><p role="status" data-exam-message>Đang mở đề…</p><div data-exam-body></div>';
     document.body.append(dialog);dialog.showModal();
     const status=dialog.querySelector('[data-exam-message]'),body=dialog.querySelector('[data-exam-body]');
-    const key='ielts-exam:'+id,store=bridge.draftStore;
+    const key=(practice?'ielts-practice:':'ielts-exam:')+id,store=bridge.draftStore;
     let exam,draft,busy=false,finished=false;
     function releaseAudio(){
       const audio=body.querySelector('audio');
@@ -5258,10 +5272,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const jumpBar='<div class="exam-switch"><button type="button" data-exam-jump="start">Các phần</button>'+
         (media||part.paragraphs.length?'<button type="button" data-exam-jump="source">'+(media?'Bài nghe':'Bài đọc')+'</button>':'')+
         '<button type="button" data-exam-jump="questions">Câu hỏi</button></div>';
-      body.innerHTML=jumpBar+'<nav aria-label="Các phần của đề">'+tabs+'</nav><p data-exam-progress></p><h3 tabindex="-1" data-exam-heading>'+esc(part.title)+'</h3>'+media+map+
+      body.innerHTML=(practice?'<p class="exam-practice-info">Luyện thử · Bạn có thể tự chấm điểm tại đây. Để lưu kết quả vào lớp, hãy mở liên kết học viên trước khi làm bài.</p>':'')+jumpBar+'<nav aria-label="Các phần của đề">'+tabs+'</nav><p data-exam-progress></p><h3 tabindex="-1" data-exam-heading>'+esc(part.title)+'</h3>'+media+map+
         (part.reference.length?'<details><summary>Xem nội dung câu hỏi của phần nghe</summary>'+part.reference.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>':'')+
         '<div class="exam-layout'+(part.paragraphs.length?' exam-reading':'')+'">'+(part.paragraphs.length?'<article class="exam-passage">'+part.paragraphs.map(([k,v])=>'<p><b>'+esc(k)+'</b> '+esc(v)+'</p>').join('')+'</article>':'')+
-        '<div>'+questions+'</div></div><div class="actions">'+(draft.part+1<exam.sections.length?'<button type="button" data-exam-part="'+(draft.part+1)+'">Phần tiếp theo</button>':'')+'<button type="button" class="primary" data-exam-submit>Nộp bài</button></div>';
+        '<div>'+questions+'</div></div><div class="actions">'+(draft.part+1<exam.sections.length?'<button type="button" data-exam-part="'+(draft.part+1)+'">Phần tiếp theo</button>':'')+'<button type="button" class="primary" data-exam-submit>'+ (practice?'Chấm điểm thử':'Nộp bài') +'</button></div>';
       const audio=body.querySelector('audio');if(audio)audio.src=part.audio;
       progress();
     }
@@ -5288,20 +5302,20 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
     dialog.addEventListener('close',close,{once:true});
     async function submit(){
-      if(!exam||busy||finished)return;
+      if(!exam||busy||finished||bridge.role()!==role)return;
       const answered=Object.values(draft.answers).filter(v=>v.trim()).length;
-      if(answered<exam.count && !root.confirm('Còn '+(exam.count-answered)+' câu trống. Nộp bài ngay?'))return;
-      dialog.scrollTop=0;busy=true;status.textContent='Đang nộp bài…';
+      if(answered<exam.count && !root.confirm('Còn '+(exam.count-answered)+' câu trống. '+(practice?'Chấm điểm thử ngay?':'Nộp bài ngay?')))return;
+      dialog.scrollTop=0;busy=true;status.textContent=practice?'Đang chấm điểm…':'Đang nộp bài…';
       const controls=[...dialog.querySelectorAll('input,select,button')];controls.forEach(el=>el.disabled=true);
       try{
         const result=grade(exam,draft.answers);
         if(draft.flags.length)result.summary+='\n\nCâu đánh dấu: '+draft.flags.slice().sort((a,b)=>a-b).join(', ');
-        await bridge.submitExam(draft.attempt,entry,result.summary);
+        if(!practice)await bridge.submitExam(draft.attempt,entry,result.summary);
         if(!dialog.isConnected)return;
         finished=true;releaseAudio();
         try{if(store.get(key)?.attempt===draft.attempt)store.remove(key);}catch{}
-        status.textContent='Đã nộp bài. Gia sư có thể xem kết quả.';
-        body.innerHTML='<h3>Điểm của bạn</h3><p class="exam-score">'+esc(result.score)+'</p><details><summary>Xem từng câu</summary><pre>'+esc(result.summary)+'</pre></details>';
+        status.textContent=practice?'Đã chấm thử. Kết quả này không được ghi vào lịch sử lớp.':'Đã nộp bài. Gia sư có thể xem kết quả.';
+        body.innerHTML='<h3>'+(practice?'Điểm luyện thử':'Điểm của bạn')+'</h3><p class="exam-score">'+esc(result.score)+'</p><details><summary>Xem từng câu</summary><pre>'+esc(result.summary)+'</pre></details>';
       }catch(error){if(dialog.isConnected)status.textContent=error.message||'Chưa xác nhận được bài nộp. Bạn có thể thử lại.';}
       finally{busy=false;controls.forEach(el=>el.disabled=false);}
     }
