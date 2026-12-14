@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Verify reviewed frontend and empty data
         run: |
-          echo '4b5937a0a7675db8819423c53b84060d465cf27d20aed6475e2d28b17c4cc2e7  dist/index.html' | sha256sum --check
+          echo 'e437618fdc493b316a611460a0007ac7c6464da20b3c3be4aa060e96c1ae26a8  dist/index.html' | sha256sum --check
           node verify-public.mjs
       - name: Upload only dist
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
