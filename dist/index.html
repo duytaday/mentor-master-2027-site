@@ -1748,6 +1748,33 @@ body:has(dialog.saved-viewer[open]) {overflow:hidden}
  .tu-app dialog.saved-viewer {width:100vw;height:100dvh;border-radius:0}
  .tu-app .saved-viewer header {font-size:.9rem;padding:6px 10px}
 }
+
+.tu-app .class-school-tabs,.tu-app .class-school-count,.tu-app .class-school-dialog>header:first-child {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tu-app .class-school-tabs button[aria-pressed=true] {background:#2148a4;color:white;border-color:#2148a4}
+.tu-app .class-school-tabs [data-add-manual] {margin-left:auto}
+.tu-app [data-class-catalogue][hidden],.tu-app [data-class-shortlist][hidden],.tu-app [data-shared-school-status]:empty {display:none}
+.class-school-filters {background:white;border:1px solid #d7dfec;border-radius:14px;padding:16px;margin-top:14px}
+.class-school-filters label {display:grid;gap:6px;font-size:.9rem;font-weight:650;min-width:0}
+.class-school-filters input {min-width:0;width:100%}
+.class-school-filters details,[data-school-editor] {margin:12px 0 0}
+.class-school-filters summary,[data-school-editor] summary {display:list-item;padding:10px 0;color:#1e459e;font-weight:650;cursor:pointer}
+.class-school-count {margin-top:14px;justify-content:space-between}
+.tu-app [data-class-programme] {overflow-wrap:anywhere;border-color:#d3deee;border-radius:14px}
+.tu-app [data-class-programme] h3 {margin:2px 0}
+.tu-app [data-class-programme] .tu-link {padding:0;line-height:1.4;text-align:left;font-weight:700;font-size:1.06rem;white-space:normal}
+.tu-app [data-class-programme] small {color:#445e7c;margin-bottom:8px}
+.tu-app [data-class-save] {margin-top:auto;background:#ebf2ff;border-color:#bdd0ef;color:#183e87;font-weight:600}
+.tu-app .class-school-dialog {width:min(880px,96vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border:none;border-radius:14px;padding:0 18px 20px;color:#172842}
+.tu-app .class-school-dialog::backdrop {background:#0e213998}
+.tu-app .class-school-dialog>header:first-child {background:white;position:sticky;top:0;justify-content:space-between;z-index:2;padding:10px 0}
+.tu-app .class-school-dialog .sc-intro {padding:18px}
+.tu-app .class-school-dialog h1 {font-size:1.4rem}
+body:has(.class-school-dialog[open]) {overflow:hidden}
+@media(max-width:560px){
+ .tu-app .class-school-tabs button {flex:1 1 auto;font-size:.87rem;padding-inline:8px}
+ .tu-app .class-school-dialog {padding-inline:12px}
+ .tu-app .class-school-dialog .sc-facts>div {grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -9425,9 +9452,9 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       filterField('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
       filterField('route','Bằng 180 ECTS',Object.entries(route180))+'</div>'+(privateView?'<div data-school-tray>'+tray(privateView)+'</div>':'')+'<div data-school-results>'+results(privateView)+'</div>';
   }
-  function programme(p, privateTools) {
+  function programme(p, privateTools, embedded=false) {
     const privateView = Boolean(privateTools), review=p.review;
-    return nav('','← Danh mục trường',privateView)+'<header class="sc-intro"><p>'+esc(p.institution)+'</p><h1 id="page-title" tabindex="-1">'+esc(p.name)+
+    return (embedded?'':nav('','← Danh mục trường',privateView))+'<header class="sc-intro"><p>'+esc(p.institution)+'</p><h1'+(embedded?'':' id="page-title"')+' tabindex="-1">'+esc(p.name)+
       '</h1><p>'+esc([p.city,p.state,ownership[p.ownership],p.id].filter(Boolean).join(' · '))+'</p></header>'+
       (review?'<p>'+esc(review.programmeStatus)+'</p>':'<p>Dữ liệu khảo sát ngày '+date(p.legacyCheckedAt)+'. Hãy mở nguồn của trường để kiểm tra kỳ bạn muốn nộp.</p>')+
       (review?.cautions?.length?'<details class="sc-caution" open><summary>Điểm cần xác nhận với trường</summary><ul>'+review.cautions.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
@@ -9554,7 +9581,61 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     });
     draw();
   }
-  root.MentorSchoolCatalog={requested:()=>Boolean(publicMode()), start, view, find, choices:()=>records().programmes};
+  function bindClassCatalogue(host,onSave){
+    const data=records(), states=[...new Set(data.programmes.map(p=>p.state).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
+    const select=(key,label,options)=>'<label>'+label+'<select data-class-filter="'+key+'"><option value="">Tất cả</option>'+
+      options.map(([key,value])=>'<option value="'+esc(key)+'">'+esc(value)+'</option>').join('')+'</select></label>';
+    host.innerHTML='<div class="class-school-filters"><label>Tìm trường hoặc ngành<input type="search" placeholder="Trường, ngành, thành phố hoặc mã" data-class-filter="q"></label>'+
+      '<details><summary>Bộ lọc</summary><div class="sc-filters">'+select('state','Bang',states.map(v=>[v,v]))+
+      select('type','Loại trường',Object.entries({...ownership,unknown:'Chưa rõ'}))+
+      select('review','Mức rà soát',[['reviewed_partial','Đã đối chiếu một phần'],['imported_unreviewed','Dữ liệu khảo sát']])+
+      select('route','Bằng 180 ECTS',Object.entries(route180))+'</div></details></div>'+
+      '<div class="class-school-count"><span role="status"></span><button type="button" class="tu-link" data-class-clear hidden>Bỏ bộ lọc</button></div>'+
+      '<div class="sc-grid"></div><dialog class="class-school-dialog" aria-label="Thông tin chương trình"></dialog>';
+    const grid=host.querySelector('.sc-grid'),dialog=host.querySelector('dialog');
+    const controls=Array.from(host.querySelectorAll('[data-class-filter]'));
+    const clear=host.querySelector('[data-class-clear]');
+    const count=host.querySelector('[role=status]');
+    let saved=new Set(),ready=false;
+    const add=p=>'<button type="button" data-class-save="'+esc(p.id)+'"'+(ready?'':' disabled')+'>'+ (saved.has(p.id)?'Đã lưu chung':'Lưu vào lớp')+'</button>';
+    function draw(){
+      const f=Object.fromEntries(controls.map(c=>[c.dataset.classFilter,c.value]));
+      const q=norm(f.q.trim());
+      const rows=data.programmes.filter(p=>(!q||norm([p.id,p.institution,p.name,p.city,p.state,p.language].join(' ')).includes(q)) &&
+        (!f.state||p.state===f.state) && (!f.type||(p.ownership||'unknown')===f.type) && (!f.review||p.publicationStatus===f.review) &&
+        (!f.route||(p.review?.entryRoute180||'unknown')===f.route));
+      clear.hidden=!controls.some(c=>c.value);
+      count.textContent=rows.length?new Set(rows.map(p=>p.universityId)).size+' trường · '+rows.length+' chương trình':'Không có kết quả phù hợp.';
+      grid.innerHTML=rows.map(p=>'<article data-class-programme="'+esc(p.id)+'"><p class="sc-place">'+esc([p.city,p.state].filter(Boolean).join(' · '))+'</p>'+
+        '<h3><button type="button" class="tu-link" data-class-details="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><p>'+esc(p.institution)+'</p>'+
+        '<small>'+esc(p.id)+' · '+(p.review?'Đã đối chiếu một phần':'Dữ liệu khảo sát')+'</small>'+add(p)+'</article>').join('');
+    }
+    controls.forEach(c=>c.addEventListener(c.tagName==='SELECT'?'change':'input',draw));
+    clear.onclick=()=>{controls.forEach(c=>c.value='');draw();controls[0].focus();};
+    host.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.dataset.classDetails){
+        const p=find(b.dataset.classDetails);
+        dialog.innerHTML='<header><button type="button" data-class-close>Đóng</button>'+add(p)+'</header>'+programme(p,()=>'',true);
+        dialog.showModal();dialog.scrollTop=0;
+      }else if(b.hasAttribute('data-class-close'))dialog.close();
+      else if(b.dataset.classSave && ready){
+        if(dialog.open)dialog.close();
+        onSave(find(b.dataset.classSave));
+      }
+    });
+    draw();
+    return ids=>{
+      saved=new Set(ids);
+      ready=true;
+      for(const b of host.querySelectorAll('[data-class-save]')){
+        b.disabled=false;
+        b.textContent=saved.has(b.dataset.classSave)?'Đã lưu chung':'Lưu vào lớp';
+      }
+    };
+  }
+  root.MentorSchoolCatalog={bindClassCatalogue,requested:()=>Boolean(publicMode()), start, view, find, choices:()=>records().programmes};
   wire();
 })(window);
 </script>
@@ -10121,17 +10202,20 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     const safeLink=value=>{
       try {const u=new URL(value);return ['https:','http:'].includes(u.protocol) && !u.username && !u.password ? u.href : '';} catch{return '';}
     };
-    panel.innerHTML='<p>Những trường hai người đang cân nhắc. Lưu chương trình trong danh mục hoặc thêm trường mới kèm nguồn.</p>'+
+    panel.innerHTML='<div class="class-school-tabs"><button type="button" data-show-catalogue aria-pressed="true">Tất cả trường</button>'+
+      '<button type="button" data-show-saved aria-pressed="false">Danh sách chung</button><button type="button" data-add-manual>+ Thêm trường</button></div>'+
+      '<p data-shared-school-status role="status">Đang tải…</p><section data-class-catalogue></section><section data-class-shortlist hidden>'+
+      '<details data-school-editor><summary>Thêm hoặc sửa chương trình</summary>'+
       '<form data-shared-school-form><label>Chương trình trong danh mục<select name="programme"><option value="">Nhập chương trình khác</option>'+
       choices.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.institution+' · '+c.name)+'</option>').join('')+'</select></label>'+
       '<label>Tên trường và chương trình<input name="school" maxlength="190"></label>'+
       '<label>Trang của trường<input name="source" type="url" maxlength="1700"></label>'+
       '<label>Điều cần xác minh<textarea name="details" rows="3" maxlength="1500"></textarea></label>'+
-      '<button class="primary" type="submit">Lưu trường vào danh sách chung</button></form>'+
-      '<p data-shared-school-status role="status">Đang tải…</p><h2>Danh sách chung</h2>'+
+      '<button class="primary" type="submit">Lưu trường vào danh sách chung</button></form></details>'+
+      '<h2>Danh sách chung</h2>'+
       '<div class="shortlist-tools"><label>Tìm trong danh sách<input type="search" data-shortlist-search placeholder="Tên trường, ngành hoặc ghi chú"></label>'+
       '<label><input type="checkbox" data-shortlist-star> Chỉ trường đã đánh dấu</label></div>'+
-      '<p role="status" data-shortlist-count></p><div data-shared-school-list></div>';
+      '<p role="status" data-shortlist-count></p><div data-shared-school-list></div></section>';
     const form=panel.querySelector('form'), status=panel.querySelector('[role=status]'), list=panel.querySelector('[data-shared-school-list]');
     let editing=null, saving=false, signature='';
     function unpack(row){
@@ -10143,6 +10227,29 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     let rows=[];
     const search=panel.querySelector('[data-shortlist-search]'), starred=panel.querySelector('[data-shortlist-star]');
     const fold=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
+    const catalogue=panel.querySelector('[data-class-catalogue]'),shortlist=panel.querySelector('[data-class-shortlist]');
+    const all=panel.querySelector('[data-show-catalogue]'),saved=panel.querySelector('[data-show-saved]'),editor=panel.querySelector('[data-school-editor]');
+    function showSaved(value){
+      catalogue.hidden=value;shortlist.hidden=!value;
+      all.setAttribute('aria-pressed',String(!value));saved.setAttribute('aria-pressed',String(value));
+    }
+    all.onclick=()=>showSaved(false);saved.onclick=()=>showSaved(true);
+    panel.querySelector('[data-add-manual]').onclick=()=>{
+      showSaved(true);editor.open=true;
+      if(!editing)form.elements.school.focus();else form.elements.details.focus();
+    };
+    const syncCatalogue=root.MentorSchoolCatalog.bindClassCatalogue(catalogue,async programme=>{
+      if(saving)return;
+      const existing=rows.find(n=>unpack(n).programme===programme.id);
+      if(!existing){
+        const url=programme.sourceUrls?.map(safeLink).find(Boolean)||new URL('?mode=schools#'+programme.id,location.href).href;
+        const ok=await save(null,programme.institution+' · '+programme.name,{programme:programme.id,details:'',url,bookmark:true});
+        if(!ok){status.scrollIntoView({block:'center'});return;}
+      }
+      showSaved(true);search.value='';starred.checked=false;filterSchools();
+      const target=Array.from(list.querySelectorAll('article')).find(el=>el.dataset.programme===programme.id);
+      if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}
+    });
     function filterSchools(){
       const query=fold(search.value);
       let count=0;
@@ -10161,10 +10268,12 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
         const next=JSON.stringify(loaded);
         if(next===signature)return;
         signature=next;rows=loaded;
+        syncCatalogue(rows.map(row=>unpack(row).programme));
+        saved.textContent='Danh sách chung · '+rows.length;
         const ordered=rows.slice().sort((a,b)=>Number(unpack(b).bookmark)-Number(unpack(a).bookmark));
         list.innerHTML=ordered.map(note=>{
           const item=unpack(note);
-          return '<article class="exam-card" data-starred="'+item.bookmark+'"><h2>'+esc(note.title)+'</h2>'+
+          return '<article class="exam-card" data-programme="'+esc(item.programme)+'" data-starred="'+item.bookmark+'"><h2>'+esc(note.title)+'</h2>'+
             (item.bookmark?'<p>Đã lưu để xem lại</p>':'')+
             (item.details?'<p class="preline">'+esc(item.details)+'</p>':'')+
             (item.url?'<a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Mở nguồn</a>':'')+
@@ -10198,7 +10307,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       if(raw && !source){status.textContent='Nhập đường dẫn http hoặc https của trường.';return;}
       const url=source || (programme?new URL('?mode=schools#'+programme.id,location.href).href:'');
       const item={programme:programme?.id||'',details:String(data.get('details')).trim(),url,bookmark:editing?unpack(editing).bookmark:true};
-      if(await save(editing,title,item)){editing=null;form.reset();}
+      if(await save(editing,title,item)){editing=null;form.reset();editor.open=false;search.value='';starred.checked=false;filterSchools();}
     });
     list.addEventListener('click',e=>{
       const button=e.target.closest('button');
@@ -10206,7 +10315,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       if(!row)return;
       const data=unpack(row);
       if(button.hasAttribute('data-mark-school')){void save(row,row.title,{...data,bookmark:!data.bookmark});return;}
-      editing=row;form.elements.programme.value=data.programme;form.elements.school.value=row.title;
+      editor.open=true;editing=row;form.elements.programme.value=data.programme;form.elements.school.value=row.title;
       form.elements.source.value=data.url;form.elements.details.value=data.details;form.elements.details.focus();
     });
     void load();
