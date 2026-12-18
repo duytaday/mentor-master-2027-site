@@ -1733,6 +1733,21 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
   .tu-app .tu-editor:has([data-exam-attempt]) {padding:10px}
   .tu-app .tu-detail[data-exam-attempt] {padding:0;border:0}
 }
+
+.tu-app .attempt-card .attempt-actions .paper-original {order:-1;flex:1 0 100%;color:#173e86;background:#ebf2ff;border:1px solid #c5d6ed}
+.tu-app .paper-tools [data-download-paper] {font-size:.85rem;background:white;color:#224686}
+.tu-app .paper-tools [data-open-paper] {margin-left:auto}
+.tu-app dialog.saved-viewer {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:98vw;height:96vh;height:96dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:16px;overflow:hidden;background:white;color:#152743}
+.tu-app dialog.saved-viewer[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+.tu-app dialog.saved-viewer::backdrop {background:#101e36aa}
+.tu-app .saved-viewer header {position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#f1f6ff;border-bottom:1px solid #cfdbed;line-height:1.3}
+.tu-app .saved-viewer header small {display:block;color:#425778}
+.tu-app .saved-viewer iframe {display:block;width:100%;height:100%;min-height:0;max-width:none;border:0}
+body:has(dialog.saved-viewer[open]) {overflow:hidden}
+@media(max-width:760px) {
+ .tu-app dialog.saved-viewer {width:100vw;height:100dvh;border-radius:0}
+ .tu-app .saved-viewer header {font-size:.9rem;padding:6px 10px}
+}
 </style>
 </head>
 <body>
@@ -5393,11 +5408,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           '</div></div></section>';
     }).join('');
   }
-  function attemptRows(rows,exam) {
+  function attemptRows(rows,exam,submission) {
     if(!rows.length)return '';
     const filters=[['all','Tất cả',rows.length],['incorrect','Sai',rows.filter(r=>!r.given || r.correct===false).length],
       ['empty','Bỏ trống',rows.filter(r=>!r.given).length],['flag','Đánh dấu',rows.filter(r=>r.flag).length]];
-    return (exam?'<div class="paper-tools"><strong>Toàn bộ bài làm</strong><button type="button" class="primary" data-download-paper>Tải bài làm đầy đủ</button></div>'+
+    return (exam?'<div class="paper-tools"><strong>Toàn bộ bài làm</strong><button type="button" class="primary" data-open-paper>'+(imported(submission)?'Mở bản gốc':'Mở bài đã lưu')+'</button><button type="button" data-download-paper>Tải bài làm đầy đủ</button></div>'+
       '<div class="paper-tabs" role="group" aria-label="Đến từng phần">'+exam.sections.map((part,i)=>'<button type="button" data-go-part="'+i+'">'+label(exam.skill)+' '+(i+1)+'</button>').join('')+'</div>':'')+
       '<div class="review-filters" role="group" aria-label="Lọc câu trả lời">'+filters.map(([key,title,count])=>
       '<button type="button" data-review-filter="'+key+'" aria-pressed="'+(key==='all')+'"'+(!count?' disabled':'')+'>'+title+' · '+count+'</button>').join('')+
@@ -5425,7 +5440,48 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       '<main><h1>'+title+'</h1><p>'+esc(submission.receivedAt)+'</p><p style="white-space:pre-line">'+esc(submittedDetail(submission.summary).summary)+'</p>'+
       '<p>'+esc(warning)+'</p>'+paperHTML(exam,rows,true)+'</main></html>';
   }
-  function bindPaper(panel,submission,review){
+  // The isolated preview can execute only the original renderer in a verified,
+  // completed snapshot. No script, answers or storage URL are bundled here.
+  const snapshots=new Map([
+    ['73d063b3e01460562b765fb12fd2cf1ad057f713357ef0e1564083a79d30ca0f','o2ILicjlvVJONFFSY3enRfVlog/Fp719L+Hnbk2OOm0='],
+    ['eed2b527e17d998bebff0a31ca7b6fbd78733ea63f5755d4c0ff7e5869fb463a','+80e7082W+1HcOsFzxKDKDGAY6C4oMNBc1lykIpUvWk='],
+    ['2fc77547adc295872769bad9bff397eaf194774c58f954ad1e6c72bd1ce53f5d','UPxPqW45BkkGCEoPoZ4R7I6ezXLAWDilwWuFaJhPbuk=']
+  ]);
+  function imported(submission){
+    return submission.id?.startsWith('original-') && !submission.previousId && Number(submission.version)===1;
+  }
+  async function originalDocument(html,submission){
+    if(!imported(submission)||jsonBlock(html,'saved-state')?.state?.status!=='submitted')return '';
+    const digest=await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode('paper-v1:'+submission.id+'\n'+html));
+    const script=snapshots.get(Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''));
+    if(!script)return '';
+    const policy="default-src 'none'; script-src 'sha256-"+script+"'; style-src 'unsafe-inline'; img-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
+    return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="no-referrer">')
+      .replace(/<\/head>/i,'<style>#new-btn,#reset-btn,#save-btn,#help-btn,#save-status,#toast,#status-message,#load-audio-btn,#load-question-btn,#clear-audio-btn,#clear-question-btn,[data-load-map],input[type=file],a[href^="http"]{display:none!important}</style></head>');
+  }
+  function openPaper(host,submission,html,review){
+    const modal=document.createElement('dialog');
+    modal.className='saved-viewer';
+    modal.setAttribute('aria-label','Xem bài đã lưu');
+    modal.innerHTML='<header><div><strong>'+esc(submission.requirements?.title)+'</strong><small>Lần '+esc(submission.version)+' · Chỉ xem</small></div>'+
+      '<button type="button" autofocus>Đóng</button></header><p role="status">Đang mở bài đã lưu…</p>';
+    host.append(modal);
+    modal.addEventListener('close',()=>modal.remove(),{once:true});
+    modal.querySelector('button').onclick=()=>modal.close();
+    modal.showModal();
+    const render=src=>{
+      if(!modal.isConnected||!modal.open)return;
+      const frame=document.createElement('iframe');
+      frame.setAttribute('sandbox',src?'allow-scripts':'');
+      frame.referrerPolicy='no-referrer';
+      frame.title=src?'Bản gốc đã lưu':'Bản nộp đã lưu';
+      frame.srcdoc=src||exportPaper(submission,review);
+      if(!src)modal.querySelector('small').textContent+=' · Bản nộp trên web';
+      modal.querySelector('[role=status]').replaceWith(frame);
+    };
+    void originalDocument(html,submission).then(render,()=>render(''));
+  }
+  function bindPaper(panel,submission,review,html){
     const area=panel.querySelector('[data-original-rows]');
     const focus=el=>{el.focus({preventScroll:true});el.scrollIntoView({block:'start'});};
     area.querySelectorAll('audio').forEach(player=>{
@@ -5436,7 +5492,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     area.addEventListener('click',event=>{
       const b=event.target.closest('button');
       if(!b)return;
-      if(b.hasAttribute('data-download-paper')){
+      if(b.hasAttribute('data-open-paper')){
+        area.querySelectorAll('audio').forEach(a=>a.pause());
+        openPaper(panel,submission,html,review);
+      }else if(b.hasAttribute('data-download-paper')){
         const blob=new Blob([exportPaper(submission,review)],{type:'text/html;charset=utf-8'});
         const link=document.createElement('a');
         link.href=URL.createObjectURL(blob);
@@ -5466,11 +5525,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     try {
       const blob=await bridge.readExam(panel.dataset.attemptOriginal);
       if(!panel.isConnected)return;
-      const review=reviewData(await blob.text(),panel.dataset.attemptSkill,submission);
+      const html=await blob.text();
+      const review=reviewData(html,panel.dataset.attemptSkill,submission);
       if(!panel.isConnected)return;
-      panel.querySelector('[data-original-rows]').innerHTML=attemptRows(review.rows,review.exam);
-      bindPaper(panel,submission,review);
+      panel.querySelector('[data-original-rows]').innerHTML=attemptRows(review.rows,review.exam,submission);
+      bindPaper(panel,submission,review,html);
       status.textContent=review.warning;
+      if(panel.dataset.openPaper==='true')panel.querySelector('[data-open-paper]').click();
     }catch{
       if(panel.isConnected){
         status.textContent='Chưa thể ghép đủ đề với lần nộp này. Vẫn giữ nguyên kết quả đã lưu.';
@@ -5518,6 +5579,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         return '<li class="attempt-card"><div class="attempt-meta"><strong>Lần '+esc(s.version)+'</strong>'+(date?'<span>'+esc(date)+'</span>':'')+'</div>'+
           '<div class="attempt-meta"><strong>'+(score?score.correct+'/'+score.total:'Đã nộp')+'</strong>'+(band?'<span>Band ước tính '+band+'</span>':'')+'</div>'+
           '<div class="attempt-actions"><button type="button" class="tu-link" data-tu-action="inspect-submission" data-id="'+esc(s.id)+'">Xem bài làm</button>'+
+          (imported(s)?'<button type="button" class="paper-original" data-paper-id="'+esc(s.id)+'">Mở bản gốc</button>':'')+
           '<button type="button" data-attempt-note="'+esc(s.id)+'" aria-label="Ghi chú lần '+esc(s.version)+' · '+esc(task.title)+'">Ghi chú</button></div></li>';
       }).join('');
       return header+
@@ -5719,7 +5781,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,grade,catalog,listHTML,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper};
+  const api={readExam,grade,catalog,listHTML,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -6252,8 +6314,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       );
     }
     function tasksView() {
-      if (item.startsWith('submission/')) {
-        const submitted = locate('submissions', item.slice(11));
+      if (item.startsWith('submission/') || item.startsWith('paper/')) {
+        const submitted = locate('submissions', item.slice(item.indexOf('/')+1));
         if (submitted)
           return (
             source('tasks', submitted.taskId, 'Mở bài tập') +
@@ -7824,7 +7886,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function practiceShelf() {
       const skills=['all','Reading','Listening'];
-      const omitted=new Set(['IELTS Academic Writing · Đề luyện 01','Writing Test 1 · Task 2','IELTS Speaking · Đề luyện 01']);
+      const omitted=new Set(['Chẩn đoán Speaking','IELTS Academic Writing · Đề luyện 01','Writing Test 1 · Task 2','IELTS Speaking · Đề luyện 01']);
       const speakingWriting=['Writing','Speaking'].flatMap(skill=>{
         const tasks=snap().plan.tasks.filter(t=>!omitted.has(t.title.trim()) && t.owner==='candidate' && t.disposition==='active' &&
           new RegExp('\\b'+skill+'\\b','i').test(t.title) && /test|chẩn đoán|đề luyện|homework|writing task [12]/i.test(t.title));
@@ -8034,6 +8096,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(bridge.readExam)container.querySelectorAll('[data-exam-attempt]').forEach(attempt=>{
         const panel=attempt.querySelector('[data-attempt-original]');
         const submission=snap().submissions.find(s=>s.id===attempt.dataset.examAttempt);
+        if(panel && submission && view==='tasks' && item==='paper/'+submission.id && !editor)panel.dataset.openPaper='true';
         if(panel && submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission)
           .then(()=>attachQuestionButtons(attempt));
         else attachQuestionButtons(attempt);
@@ -8441,6 +8504,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             card.dataset.skill===next && [...card.querySelectorAll('[data-topic-list] li')].some(li=>li.textContent===practiceTopic)))practiceTopic='';
           practiceSkill=next;applySkill();return;
         }
+        if(b.hasAttribute('data-paper-id')){navigate('tasks','paper/'+b.dataset.paperId);return;}
         if(b.hasAttribute('data-attempt-note')){
           await act('inspect-submission',b.dataset.attemptNote);
           const notes=container.querySelector('.submission-notes');
