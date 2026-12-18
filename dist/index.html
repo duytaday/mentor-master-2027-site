@@ -1922,6 +1922,83 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .tu-app .attempt-actions [data-attempt-grade] {color:#174399;background:#edf3ff;border-color:#d8e4ff}
 .tu-app .question-notes .attempt-review[hidden],.tu-app .paper-chat .attempt-review[hidden] {display:none}
 .tu-app .question-notes .attempt-review:has(+ [hidden]) {grid-column:1/-1}
+
+.tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
+.school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere;--ink:#183365;--line:#d4e0f2}
+.school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:#edf2ff;border-radius:16px;overflow:hidden;isolation:isolate}
+.school-plan .sp-banner,.school-plan .sp-head{padding:22px;min-height:144px}
+.school-plan .sp-banner>div,.school-plan .sp-head>div{width:68%}
+.school-plan .art{position:absolute;right:0;bottom:0;height:auto;width:42%;max-height:100%;z-index:-1}
+.school-plan .sp-banner h2,.school-plan .sp-head h2{margin:5px 0;font-size:clamp(1.18rem,2.1vw,1.65rem);letter-spacing:-.03em;color:var(--ink)}
+.school-plan small{color:#425e89;font-weight:600}
+.school-plan p{margin:5px 0 12px;line-height:1.55;white-space:pre-line}
+.school-plan .sp-banner p,.school-plan .sp-head p{font-size:.9rem;margin-bottom:0}
+.tu-app .school-plan nav,.school-plan .sp-actions{display:flex;flex-wrap:wrap;gap:6px}
+.tu-app .school-plan nav{margin:14px 0;scroll-margin-top:90px}
+.tu-app .school-plan button{min-height:38px;line-height:1.3;font-size:.855rem;padding:8px 11px;border-radius:10px}
+.tu-app .school-plan button[aria-pressed=true]{color:#fff;background:#224ba5;border-color:#224ba5}
+.school-plan .sp-tools{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-block:12px}
+.school-plan .sp-tools>*{width:100%;min-width:0}
+.school-plan .sp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.school-plan .sp-card,.school-plan .sp-detail,.school-plan .sp-task,.school-plan .sp-table{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 16px #18336509;min-width:0}
+.school-plan .sp-card{display:flex;flex-direction:column;overflow:hidden}
+.school-plan .sp-c0{--tint:#edf2ff;--accent:#384f9b}
+.school-plan .sp-c1{--tint:#e4f7f3;--accent:#096459}
+.school-plan .sp-c2{--tint:#f2edff;--accent:#6340a7}
+.school-plan .sp-c3{--tint:#e9f5ff;--accent:#235284}
+.school-plan .sp-city,.school-plan .sp-head{background:var(--tint)}
+.school-plan .sp-city{border-radius:0;height:96px;padding-left:20px}
+.school-plan .sp-city .art{width:78%}
+.school-plan .sp-city b{background:var(--accent);border-radius:14px;color:white;width:52px;line-height:52px;text-align:center}
+.school-plan .sp-content{padding:16px 16px 0;flex:1;font-size:.92rem}
+.school-plan .sp-card h3,.school-plan .sp-detail h3{font-size:1.16rem;margin:5px 0;line-height:1.28}
+.school-plan .sp-content strong{color:var(--accent)}
+.school-plan .sp-actions{padding:10px 0}
+.school-plan .sp-card .sp-actions{padding:6px 16px 16px}
+.school-plan .sp-actions button{flex:1 1 auto}
+.school-plan .sp-actions .primary{flex-basis:100%}
+.school-plan .sp-check,.school-plan .sp-ok{display:inline-flex;align-items:center;color:#81420a;background:#fff0d9;border-radius:20px;padding:4px 10px;font-weight:700;font-size:.8rem}
+.school-plan .sp-ok{background:#dbf6ed;color:#105942}
+.school-plan .sp-detail,.school-plan .sp-task{padding:clamp(12px,2vw,20px);margin-top:12px}
+.school-plan .sp-head{margin-top:12px}
+.school-plan .sp-detail h4,.school-plan .sp-task h4{margin:14px 0 4px;font-size:1rem}
+.school-plan .sp-detail a{display:block;line-height:1.5;font-size:.9rem;margin:9px 0}
+.school-plan details{margin:10px 0;background:#f8faff}
+.school-plan details[open]{padding:0 12px 12px}
+.school-plan details[open]>summary{padding-left:0}
+.school-plan .sp-task{background:#f2f7ff;box-shadow:none}
+.school-plan .sp-task button{margin:4px 6px 0 0}
+.school-plan .sp-table{overflow:auto;max-width:100%}
+.school-plan .sp-table table{width:100%;border-collapse:collapse}
+.school-plan .sp-table :is(th,td){background:white;padding:12px;text-align:left;vertical-align:top;min-width:210px;border:1px solid var(--line);white-space:normal}
+.school-plan .sp-table th:first-child{position:sticky;left:0;min-width:92px;background:#eef4ff}
+.school-plan .sp-table button{margin:3px}
+.school-plan .sp-alert{color:#9c320c}
+@media(min-width:1400px){
+ .school-plan .sp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:1050px){
+ .school-plan .sp-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .school-plan .sp-tools input{grid-column:1/-1}
+}
+@media(max-width:640px){
+ .school-plan .sp-grid{grid-template-columns:minmax(0,1fr)}
+ .tu-app .school-plan nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:9px 0;scroll-margin-top:125px}
+ .tu-app .school-plan nav button{font-size:.8rem;line-height:1.15;padding:5px}
+ .tu-app .school-plan .sp-banner{min-height:82px;padding:12px}
+ .school-plan .sp-banner>div{max-width:72%}
+ .school-plan .sp-banner h2{font-size:1.04rem}
+ .school-plan .sp-banner p,.tu-app #tu-main:has(.school-plan:not([hidden])) .page-intro>p{display:none}
+ .tu-app #tu-main:has(.school-plan:not([hidden])) .class-school-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .tu-app #tu-main:has(.school-plan:not([hidden])) .class-school-tabs button{margin:0;min-height:40px;padding:5px}
+ .school-plan .sp-tools{margin:8px 0;gap:5px}
+ .school-plan .sp-banner,.school-plan .sp-head{padding:16px 14px 54px}
+ .school-plan .sp-banner>div,.school-plan .sp-head>div{width:100%}
+ .school-plan .sp-banner .art,.school-plan .sp-head .art{width:130px}
+ .tu-app .school-plan button{min-height:44px;padding-inline:6px}
+ .school-plan .sp-tools>*{font-size:16px}
+ .school-plan .sp-table :is(th,td){min-width:168px;font-size:.89rem;padding:8px}
+}
 </style>
 </head>
 <body>
@@ -10015,6 +10092,274 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
   wire();
 })(window);
 </script>
+<script>(function(root){
+'use strict';
+// Original city illustrations from ALI Master 2027. Only static palette and geometry.
+const palette=[['#4457a8','#edf2ff','#384f9b','#90a8ec'],['#06786a','#e4f7f3','#096459','#7acaba'],['#7852ba','#f2edff','#6340a7','#af92e1'],['#205789','#e9f5ff','#235284','#7daeda']];
+
+function city(index){
+ const [ink,sky,deep,light]=palette[index];
+ const lines=(x,y,w,n,h,d=6)=>Array.from({length:n},(_,a)=>'<path d="M'+(x+a*d)+' '+y+'v'+h+'h'+w+'v-'+h+'Z"/>').join('');
+ function house(x,y,w,h,r,style){
+ let z='<g transform="translate('+x+' '+y+')"><path fill="'+sky+'" d="M0 0v'+h+'h'+w+'V0L'+w/2+' -'+r+'Z"/><path fill="'+light+'" d="M'+w/2+' -'+r+'h20l'+w/2+' '+r+'H'+w+'z"/><path fill="'+light+'" fill-opacity=".52" d="M'+w+' 0h20v'+h+'h-20z"/>';
+ for(let l=3;l<h-8;l+=15){z+=lines(5,l,3,Math.floor((w-5)/8),7,8)+lines(w+5,l,3,2,7,7)+'<path d="M0 '+(l+10)+'h'+(w+20)+'"/>'}
+ z+='<path d="M'+w/2+' -'+r+'V0 M3 -4h'+(w-6)+' M9 -12h'+(w-18)+'"/>';
+ if(style)z+='<path d="M0 0l'+w+' 28 M'+w+' 0L0 28M0 29l'+w+' 29M'+w+' 29 0 58"/>';
+ return z+'</g>';
+ }
+ function tower(x,y){return '<g transform="translate('+x+' '+y+')" fill="'+sky+'"><path d="M-10 100V0h20v100 M-11 0l11-33L11 0Z"/><path d="M0-41v10M-4-38h8M-11 3h22M-11 20h22M-11 24h22"/>'+lines(-7,7,3,3,9,5)+'</g>'}
+ function tree(x,y,s){return '<g transform="translate('+x+' '+y+') scale('+s+')"><path fill="'+light+'" d="M0 0C-27 0-25-20-15-23-19-38 1-47 7-33 19-35 21-21 17-18 29-6 14 2 0 0Z"/><path d="M0-27V16M0-10l9-9M0-7l-11-10"/></g>'}
+ const berlin=index===1;
+ const scene=berlin?'<g fill="'+sky+'"><path d="M198 158l5-116 6 116Z"/><circle cx="203" cy="56" r="9"/><path d="M203 47V7M199 32h8M194 54h18M194 58h18"/><path d="M242 115h98v-12h-98zM234 103h114l-57-12zM280 89v-7h22v7z"/>'+lines(245,115,6,6,45,17)+'</g>'+house(142,112,37,48,17)+house(328,110,33,50,25):tower(238,63)+tower(288,63)+'<path fill="'+light+'" d="M240 93l23-32 23 32v60h-46z"/>'+house(171,104,41,56,32,true)+house(225,110,39,50,23,false)+house(272,96,51,64,36,true)+house(320,111,36,49,27,false);
+ return '<svg aria-hidden="true" class="art" viewBox="0 0 390 175" preserveAspectRatio="xMaxYMax meet"><circle cx="298" cy="73" r="52" fill="#ffcf70" opacity=".82"/><path d="M25 160Q77 102 137 119T250 116T390 87V160Z" fill="'+light+'" opacity=".25"/><g fill="none" stroke="'+deep+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M57 84h104m-85-5c2-8 12-9 17-7 5-16 28-17 33-4 9-2 17 3 20 11M297 52h90m-75-6q6-11 15-5c10-16 29-13 31 0q12-5 17 5M98 117h49"/><path d="M154 39q5-1 9 4 4-6 10-5m-2-12q6 0 9 4 4-5 9-4M120 49q4 0 7 4 4-5 8-4"/></g>'+tree(162,139,1.29)+house(118,128,32,32,21)+scene+tree(111,149,.75)+tree(360,139,1.45)+tree(388,148,.86)+'<path d="M52 160H390M92 165h77m25 0h87m12 0h76m-225 5h79m86 0h30"/></g></svg>'
+}
+const prefix='school-plan:2027:';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
+const eur=v=>v==null?'Chưa rõ':Number(v).toLocaleString('vi-VN',{style:'currency',currency:'EUR'});
+function safeUrl(value){
+  try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href;}catch{}
+  return '';
+}
+function sources(p,refs){
+  return p.sources.filter(s=>!refs||refs.includes(s.key)).map(s=>{
+    const url=safeUrl(s.url);
+    return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title)+' ↗</a>':'';
+  }).join('');
+}
+function parse(row){
+  try{return JSON.parse(row?.body);}catch{return null;}
+}
+function mount(host,notes,bridge,choices,saveSchool,noteId){
+  const mine=n=>n.visibility==='private'&&n.author_id===bridge.userId();
+  const read=key=>parse(notes.find(n=>mine(n)&&n.context===prefix+key));
+  const db=read('index');
+  if(db?.schemaVersion!=='ali.decision-support.v1'||db.ids?.length!==4)return;
+  const all=db.ids.map(read);
+  if(!all.every((p,i)=>p?.localId===db.ids[i]&&Array.isArray(p.modules)&&Array.isArray(p.sources)))return;
+  const states=all.map((p,i)=>{
+    const found=choices.find(c=>c.id===p.siteCodeHint&&fold(c.institution)===fold(p.institution)
+      &&fold(c.name).replace(/^m\.?sc\.?\s+/,'')===fold(p.programme));
+    return {p,i,id:found?.id||p.localId,title:p.institution+' · '+(found?.name||p.award+' '+p.programme),
+      context:prefix+'state:'+p.localId,note:'',picked:false,saved:false,done:false,dirty:false};
+  });
+  let shared=[],view='list',current=null,query='',filter='',domain='';
+  const button=(cmd,label,i='',attrs='')=>`<button type="button" data-plan-action="${cmd}" data-index="${i}" ${attrs}>${label}</button>`;
+  const pill=p=>p.prerequisiteStatus==='supported_path'?'<span class="sp-ok">Có lộ trình phù hợp</span>':'<span class="sp-check">Cần xác minh</span>';
+  const selected=()=>states.filter(s=>s.picked);
+  const exists=s=>shared.some(r=>r.id===s.id||fold(r.title)===fold(s.title));
+  const tabs={list:'Ngành muốn nộp',saved:'Đã lưu',compare:'So sánh',tasks:'Việc cần làm',refs:'Tham khảo kỹ năng',profile:'Hồ sơ'};
+  host.innerHTML=`<header class="sp-banner"><div><small>ĐỨC · ${esc(db.targetIntake)}</small><h2>Applied AI &amp; Digital Marketing</h2>
+    <p>4 ngành muốn nộp · 3 ngành tham khảo kỹ năng</p></div>${city(0)}</header>
+    <nav aria-label="Kế hoạch Master 2027"></nav><div class="sp-alert" role="status"></div><div class="sp-body"></div>`;
+  const body=host.querySelector('.sp-body'),alert=host.querySelector('.sp-alert');
+  const section=(title,text)=>`<h4>${esc(title)}</h4><p>${esc(text)}</p>`;
+  function updateTabs(){
+    const count={compare:selected().length+'/3',saved:states.filter(s=>s.saved).length,tasks:states.filter(s=>!s.done).length};
+    host.querySelector('nav').innerHTML=Object.entries(tabs).map(([key,label])=>button(key,label+(key in count?' · '+count[key]:''),'','aria-pressed="'+(view===key)+'"')).join('');
+  }
+  function actions(s){
+    return button('save',s.saved?'★ Đã lưu':'☆ Lưu riêng',s.i,'aria-pressed="'+s.saved+'"')+
+      button('pick',s.picked?'✓ So sánh':'＋ So sánh',s.i,'aria-pressed="'+s.picked+'"');
+  }
+  function card(s){
+    const {p,i}=s;
+    return `<article class="sp-card sp-c${i}"><div class="sp-city"><b>${esc(p.mark)}</b>${city(i)}</div>
+      <div class="sp-content"><small>${esc(p.city)} · ${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ</small>
+      <h3>${esc(p.programme)}</h3><p>${esc(p.institution)}</p>
+      <strong>${esc(p.domain)}</strong><p>${esc(p.marketingContext)}</p>
+      <div>${pill(p)}</div><p>${esc(p.gate)}</p></div>
+      <div class="sp-actions">${actions(s)}${button('open','Xem ngành →',i,'class="primary"')}</div></article>`;
+  }
+  function results(){
+    const match=states.filter(({saved,p,id})=>(view!=='saved'||saved)&&(!filter||filter===p.prerequisiteStatus)&&(!domain||p.domain===domain)
+      &&fold([p.short,p.institution,p.programme,p.state,p.city,id,p.domain,...p.tags,...p.searchAliases,...p.modules.map(m=>m.name)].join(' ')).includes(fold(query)));
+    body.querySelector('.sp-grid').innerHTML=match.map(card).join('')||'<p>Chưa có ngành phù hợp. '+button('reset','Xem cả 4 ngành')+'</p>';
+  }
+  function list(){
+    body.innerHTML=`<div class="sp-tools"><input type="search" value="${esc(query)}" aria-label="Tìm ngành trong Master 2027" placeholder="Tìm trường, ngành, học phần…">
+      <select aria-label="Hướng nghề"><option value="">Mọi hướng nghề</option>${all.map(p=>'<option>'+esc(p.domain)+'</option>').join('')}</select>
+      <select aria-label="Điều kiện"><option value="">Mọi điều kiện</option><option value="conditional">Cần xác minh</option><option value="supported_path">Có lộ trình phù hợp</option></select></div><div class="sp-grid"></div>`;
+    const [a,b]=body.querySelectorAll('select');a.value=domain;b.value=filter;
+    a.onchange=()=>{domain=a.value;results();};
+    b.onchange=()=>{filter=b.value;results();};
+    body.querySelector('input').oninput=e=>{query=e.target.value;results();};
+    results();
+  }
+  function task(s){
+    const {p,i}=s;
+    return `<div class="sp-task"><h4>${esc(p.short)}</h4><p>${esc(p.nextAction)}</p>
+      <details><summary>Câu hỏi gửi trường</summary><p>${esc(p.contactUnit)}</p><p lang="en">${esc(p.draftQuestion)}</p>${button('copy','Sao chép câu hỏi',i)}</details>
+      ${button('done',s.done?'✓ Đã xử lý':'Đánh dấu đã xử lý',i,'aria-pressed="'+s.done+'"')}
+      ${current?'':button('open','Xem ngành',i)}</div>`;
+  }
+  function detail(s){
+    const {p,i,note}=s,f=p.fees,idea=p.portfolioIdea;
+    const links=kind=>sources(p,p.sourceRefs[kind]);
+    body.innerHTML=`<article class="sp-detail sp-c${i}">${button('back','← '+tabs[view])}
+      <div class="sp-head"><div><small>${esc(p.institution)} · ${esc(p.state)}</small>
+      <h2>${esc(p.award)} ${esc(p.programme)}</h2><p>${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ · Tiếng Anh</p></div>${city(i)}</div>
+      <div class="sp-actions">${actions(s)}${shareButton(s)}</div>
+      <p>${pill(p)} ${esc(p.gate)}</p>
+      <label>Ghi chú riêng<textarea maxlength="5000" rows="3" placeholder="Điều muốn hỏi hoặc cần kiểm tra…">${esc(note)}</textarea></label>
+      <small data-plan-status aria-live="polite"></small>
+      ${section(p.domain,p.careerFit)}${section('Điểm cần cân nhắc',p.tradeoff)}
+      <details open><summary>Học phần · ${p.modules.length}</summary>${p.modules.map(m=>section(m.name+(m.credits==null?'':' · '+(Array.isArray(m.credits)?m.credits.join(' hoặc '):m.credits)+' CP')+' · '+m.type,m.detail)+sources(p,[m.sourceKey])).join('')}</details>
+      <details><summary>Điều kiện và hạn nộp</summary>${section('Học thuật',p.academicRequirement)}${section('Xét tuyển',p.selection)}
+      ${section('Ngoại ngữ',p.language)}${links('admission')}${section('Hạn tham khảo · Chưa chốt cho hồ sơ này',p.deadline.description)}${links('schedule')}</details>
+      <details><summary>Chi phí tham khảo theo kỳ</summary>${section(f.period,f.note)}
+      <p>Học phí · ${eur(f.tuition)}<br>Đóng góp · ${eur(f.contribution)}<br>Nhập học hoặc đăng ký lại · ${eur(f.enrolment)}<br>Dịch vụ hồ sơ riêng · ${eur(f.service)}</p>${links('cost')}</details>
+      <details><summary>Ý tưởng portfolio cá nhân</summary>${section(idea.title,idea.decision)}${section('Đánh giá',idea.evaluation)}${section('Sản phẩm',idea.productDeliverable)}</details>
+      <details><summary>Nguồn của trường · ${p.sources.length}</summary>${sources(p)}</details>${task(s)}</article>`;
+    const field=body.querySelector('textarea');
+    field.oninput=()=>{s.note=field.value;queue(s,500);};
+    field.onblur=()=>{if(s.dirty)void flush(s);};
+    status(s);
+  }
+  function compare(){
+    const data=selected();
+    if(!data.length)return '<p>Chọn “＋ So sánh” ở tối đa 3 ngành để đặt cạnh nhau.</p>'+button('list','Chọn ngành');
+    const rows=[['Ngành',p=>esc(p.programme)],['Định hướng',p=>esc(p.domain)],['Marketing',p=>esc(p.marketingContext)],
+      ['Học phần',p=>p.modules.map(m=>esc(m.name)).join('<br>')],['Điều kiện',p=>pill(p)+'<br>'+esc(p.gate)],
+      ['Ngoại ngữ',p=>esc(p.language)],['Phí tham khảo',p=>esc(p.fees.period)+'<br>Học phí '+eur(p.fees.tuition)+'<br>'+esc(p.fees.note)],
+      ['Hạn tham khảo',p=>esc(p.deadline.description)],['Ý tưởng cá nhân',p=>esc(p.portfolioIdea.title)],['Cần làm',p=>esc(p.nextAction)]];
+    return '<p>Chọn tối đa 3 ngành. Mức phí và hạn nộp còn cần xác minh.</p><div class="sp-table" tabindex="0"><table><thead><tr><th>Tiêu chí</th>'+
+      data.map(({p,i})=>'<th>'+button('open',esc(p.short),i)+button('pick','Bỏ chọn',i)+'</th>').join('')+
+      '</tr></thead><tbody>'+rows.map(([name,value])=>'<tr><th>'+name+'</th>'+data.map(({p})=>'<td>'+value(p)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  }
+  function profile(p){
+    const fact=v=>esc(v??'Chưa xác nhận');
+    return `<article class="sp-detail"><h3>Hồ sơ riêng · ${esc(db.asOf)}</h3><p>${esc(p.degree)} · ${esc(p.awards.join(' và '))} · ${fact(p.bachelorECTS)} ECTS</p>
+      <p>Điểm Đức · ${fact(p.germanGrade)}<br>Luận văn · ${fact(p.thesisGrade)}</p>
+      ${section('Toán',Object.entries(p.math).map(([k,v])=>k+' '+v+' CP').join(' · '))}
+      <p>Tín chỉ AI · ${fact(p.confirmedAICredits)}<br>IELTS mục tiêu · ${esc(p.ieltsTarget.join('–'))}<br>Chứng chỉ IELTS · ${fact(p.ieltsCertificate)}<br>Minh chứng tiếng Đức · ${fact(p.germanEvidence)}</p>
+      <p>Diện nộp · ${fact(p.route)}<br>Miễn APS · ${fact(p.apsExemption)}<br>Miễn học phí · ${fact(p.feeExemption)}</p></article>`;
+  }
+  function render(){
+    updateTabs();
+    if(current)return detail(current);
+    if(view==='list'||view==='saved')return list();
+    if(view==='profile')body.innerHTML=profile(db.profile);
+    if(view==='compare')body.innerHTML=compare();
+    if(view==='tasks')body.innerHTML='<p>Đánh dấu khi đã ghi lại phản hồi. Việc này không thay đổi điều kiện đầu vào.</p>'+states.map(task).join('');
+    if(view==='refs')body.innerHTML='<p>Tham khảo kỹ năng để làm portfolio. Hồ sơ hiện tại còn vướng điều kiện của các ngành này.</p>'+
+      db.benchmarks.map(p=>`<article class="sp-detail"><small>${esc(p.institution)}</small><h3>${esc(p.programme)}</h3><p>${esc(p.careerFit)}</p>
+      ${section('Điều kiện cần lưu ý',p.gate)}<p>${esc(p.note)}</p><details><summary>Nguồn của trường</summary>${sources(p)}</details></article>`).join('');
+  }
+
+  // Keep edits separate from the immutable research and from the shared shortlist.
+  function status(s){
+    const target=host.querySelector('[data-plan-status]');
+    if(target&&s===current)target.textContent=s.error?'Chưa đồng bộ':s.dirty||s.busy?'Đang lưu…':s.record?'Đã lưu riêng':'Tự lưu khi nhập';
+    const failed=states.filter(item=>item.error);
+    if(failed.length)alert.innerHTML=failed.map(item=>esc(item.p.short)+' · Chưa lưu. '+button('retry','Thử lại',item.i)).join(' ');
+    else if(alert.querySelector('[data-plan-action=retry]'))alert.textContent='';
+  }
+  function queue(s,delay=0){
+    s.dirty=true;s.error=false;clearTimeout(s.timer);status(s);
+    if(delay)s.timer=setTimeout(()=>flush(s),delay);else void flush(s);
+  }
+  async function flush(s){
+    clearTimeout(s.timer);
+    if(s.busy||!s.dirty)return;
+    s.busy=true;
+    try{
+      while(s.dirty){
+        s.dirty=false;
+        const {saved,picked,done,note,record}=s;
+        const data={p_id:record?.id||await noteId(s.context),p_body:JSON.stringify({saved,picked,done,note}),p_title:'Master 2027 · '+s.p.short};
+        s.record=await bridge.reviewNotebook(record?'update':'create',record?{...data,p_version:record.revision}:
+          {...data,p_visibility:'private',p_context:s.context});
+      }
+    }catch{s.error=true;s.dirty=true;}
+    finally{s.busy=false;status(s);}
+  }
+  function sync(entries,rows){
+    shared=rows;
+    let changed=false;
+    for(const s of states){
+      const row=entries.find(n=>mine(n)&&n.context===s.context);
+      if(!row||s.busy||s.dirty||s.record?.revision>=row.revision)continue;
+      if(s===current&&body.querySelector('textarea')===document.activeElement)continue;
+      const val=parse(row);
+      if(!val)continue;
+      s.note=String(val.note||'');s.saved=val.saved===true;s.done=val.done===true;s.picked=val.picked===true;
+      s.record=row;changed=true;
+    }
+    if(changed&&current&&!body.contains(document.activeElement)){
+      body.querySelector('textarea').value=current.note;
+      status(current);
+    }
+    if(changed){
+      updateTabs();
+      if(!current&&(view==='list'||view==='saved'))results();
+      else if(!current&&!body.contains(document.activeElement))render();
+      else if(current)body.querySelector('.sp-actions').innerHTML=actions(current)+shareButton(current);
+    }
+    if(current){
+      const b=body.querySelector('[data-plan-action=share]');
+      if(b&&exists(current)!==b.disabled)b.outerHTML=shareButton(current);
+    }
+  }
+  function shareButton(s){
+    return button('share',exists(s)?'✓ Trong danh sách chung':'Thêm vào danh sách chung',s.i,exists(s)?'disabled':'');
+  }
+  host.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-plan-action]');
+    if(!b)return;
+    const action=b.dataset.planAction,s=states[Number(b.dataset.index)];
+    if(!alert.querySelector('button'))alert.textContent='';
+    if(action==='copy'){
+      try{await navigator.clipboard.writeText(s.p.draftQuestion);b.textContent='Đã sao chép';}
+      catch{b.textContent='Chọn nội dung bên trên để sao chép';}
+      return;
+    }
+    if(action==='share'){
+      if(exists(s))return;
+      b.disabled=true;
+      const url=s.p.sources.map(r=>safeUrl(r.url)).find(Boolean)||'';
+      await saveSchool(null,s.title,{programme:s.id,url,bookmark:true,details:''});
+      b.outerHTML=shareButton(s);return;
+    }
+    if(action==='retry'){
+      try{
+        const latest=(await bridge.reviewNotebook('list')).find(n=>mine(n)&&n.context===s.context);
+        if(latest&&latest.revision!==s.record?.revision){
+          const other=parse(latest);
+          if(!other)return;
+          if(other.note&&s.note!==other.note&&!s.note.includes(other.note))s.note=other.note+'\n'+s.note;
+          s.record=latest;
+          if(s===current)body.querySelector('textarea').value=s.note;
+        }
+        queue(s);
+      }catch{status(s);}
+      return;
+    }
+    if(action==='pick'||action==='save'||action==='done'){
+      if(action==='pick'&&!s.picked&&selected().length>=3){
+        b.textContent='Đã chọn tối đa 3';return;
+      }
+      const key={pick:'picked',save:'saved',done:'done'}[action];
+      s[key]=!s[key];queue(s);updateTabs();
+      if(!current&&(view==='compare'||view==='saved'))render();
+      else{
+        b.setAttribute('aria-pressed',String(s[key]));
+        b.textContent=action==='pick'?(s.picked?'✓ So sánh':'＋ So sánh'):action==='save'?(s.saved?'★ Đã lưu':'☆ Lưu riêng'):(s.done?'✓ Đã xử lý':'Đánh dấu đã xử lý');
+      }
+      return;
+    }
+    if(Object.hasOwn(tabs,action))view=action;
+    if(action==='reset'){query=domain=filter='';view='list';}
+    current=action==='open'?s:null;
+    render();
+    host.querySelector('nav').scrollIntoView({block:'start'});
+  });
+  render();
+  return {sync};
+}
+root.MentorSchoolPlan={mount};
+})(window);
+</script>
 <script>(function(root) {
   'use strict';
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10025,6 +10370,11 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
   const briefsContext='exam-briefs:v1';
   const lessonPrefix='lesson-ticket:';
   const requests=new WeakMap();
+  async function noteId(bridge,me,key) {
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bridge.reviewWorkspace+':'+me+':'+key));
+    const hex=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+    return hex.slice(0,8)+'-'+hex.slice(8,12)+'-5'+hex.slice(13,16)+'-a'+hex.slice(17,20)+'-'+hex.slice(20,32);
+  }
   function listNotes(bridge){
     if(!requests.has(bridge)){
       requests.set(bridge,Promise.resolve().then(()=>bridge.reviewNotebook('list')).finally(()=>requests.delete(bridge)));
@@ -10088,7 +10438,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
         if(uploadForm)pane.querySelector('[data-nb-upload]').replaceWith(uploadForm);
         return;
       }
-      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith('answer-draft:') && n.context!==signatureContext && n.context!==briefsContext && !n.context?.startsWith(examPrefix) && !n.context?.startsWith(lessonPrefix) && !n.context?.startsWith(attemptContext) && !n.context?.startsWith('class-notes:') && n.context!==schoolContext && (!context||n.context===context));
+      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith('answer-draft:') && n.context!==signatureContext && n.context!==briefsContext && !n.context?.startsWith(examPrefix) && !n.context?.startsWith(lessonPrefix) && !n.context?.startsWith(attemptContext) && !n.context?.startsWith('class-notes:') && n.context!==schoolContext && !n.context?.startsWith('school-plan:') && (!context||n.context===context));
       pane.innerHTML='<p>'+(tab==='private'?'Chỉ bạn đọc được những ghi chú này.':'Hai thành viên cùng đọc được các ghi chú này.')+
         ' Tác giả có thể xóa trong 24 giờ đầu.</p><button class="primary" data-nb="new">Viết ghi chú</button>'+
         (visible.length?'<ul class="nb-list">'+visible.map(n=>{
@@ -10497,11 +10847,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
       return list.find(n=>n.context===context && n.visibility==='shared' &&
         (canWrite?n.author_id===me:n.author_id!==me));
     }
-    async function id(key=context) {
-      const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bridge.reviewWorkspace+':'+me+':'+key));
-      const hex=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
-      return hex.slice(0,8)+'-'+hex.slice(8,12)+'-5'+hex.slice(13,16)+'-a'+hex.slice(17,20)+'-'+hex.slice(20,32);
-    }
+    const id=(key=context)=>noteId(bridge,me,key);
     const field=name=>pane.querySelector('[name="'+name+'"]');
     function signatureControls(){
       if(!canWrite) return;
@@ -10855,9 +11201,9 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
     const safeLink=value=>{
       try {const u=new URL(value);return ['https:','http:'].includes(u.protocol) && !u.username && !u.password ? u.href : '';} catch{return '';}
     };
-    panel.innerHTML='<div class="class-school-tabs"><button type="button" data-show-catalogue aria-pressed="true">Tất cả trường</button>'+
+    panel.innerHTML='<div class="class-school-tabs"><button type="button" data-show-plan hidden>Master 2027</button><button type="button" data-show-catalogue aria-pressed="true">Tất cả trường</button>'+
       '<button type="button" data-show-saved aria-pressed="false">Danh sách chung</button><button type="button" data-add-manual>+ Thêm trường</button></div>'+
-      '<p data-shared-school-status role="status">Đang tải…</p><section data-class-catalogue></section><section data-class-shortlist hidden>'+
+      '<p data-shared-school-status role="status">Đang tải…</p><section class="school-plan" hidden></section><section data-class-catalogue></section><section data-class-shortlist hidden>'+
       '<details data-school-editor><summary>Thêm hoặc sửa chương trình</summary>'+
       '<form data-shared-school-form><label>Chương trình trong danh mục<select name="programme"><option value="">Nhập chương trình khác</option>'+
       choices.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.institution+' · '+c.name)+'</option>').join('')+'</select></label>'+
@@ -10882,7 +11228,17 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
     const fold=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
     const catalogue=panel.querySelector('[data-class-catalogue]'),shortlist=panel.querySelector('[data-class-shortlist]');
     const all=panel.querySelector('[data-show-catalogue]'),saved=panel.querySelector('[data-show-saved]'),editor=panel.querySelector('[data-school-editor]');
+    const planTab=panel.querySelector('[data-show-plan]'),plan=panel.querySelector('.school-plan');
+    let planView, choseTab=false;
+    planTab.onclick=()=>{
+      choseTab=true;
+      plan.hidden=false;catalogue.hidden=shortlist.hidden=true;
+      all.setAttribute('aria-pressed','false');saved.setAttribute('aria-pressed','false');
+      planTab.setAttribute('aria-pressed','true');
+    };
     function showSaved(value){
+      choseTab=true;
+      plan.hidden=true;planTab.setAttribute('aria-pressed','false');
       catalogue.hidden=value;shortlist.hidden=!value;
       all.setAttribute('aria-pressed',String(!value));saved.setAttribute('aria-pressed',String(value));
     }
@@ -10916,10 +11272,19 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
     starred.addEventListener('change',filterSchools);
     async function load(){
       try{
-        const loaded=(await bridge.reviewNotebook('list')).filter(note=>note.context===schoolContext && note.visibility==='shared');
+        const notes=await bridge.reviewNotebook('list');
+        const loaded=notes.filter(note=>note.context===schoolContext && note.visibility==='shared');
         if(!panel.isConnected)return;
         const next=JSON.stringify(loaded);
         syncCatalogue(loaded.map(row=>unpack(row).programme));
+        if(!planView && root.MentorSchoolPlan){
+          planView=root.MentorSchoolPlan.mount(plan,notes,bridge,choices,save,key=>noteId(bridge,user,key));
+          if(planView){
+            planTab.hidden=false;
+            if(!choseTab&&!catalogue.contains(document.activeElement))planTab.click();
+          }
+        }
+        planView?.sync(notes,loaded.map(row=>({id:unpack(row).programme,title:row.title})));
         if(next===signature)return;
         signature=next;rows=loaded;
         saved.textContent='Danh sách chung · '+rows.length;
@@ -10959,7 +11324,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
       const source=safeLink(raw);
       if(raw && !source){status.textContent='Nhập đường dẫn http hoặc https của trường.';return;}
       const url=source || (programme?new URL('?mode=schools#'+programme.id,location.href).href:'');
-      const item={programme:programme?.id||'',details:String(data.get('details')).trim(),url,bookmark:editing?unpack(editing).bookmark:true};
+      const item={programme:programme?.id||(!data.get('programme') && editing && unpack(editing).programme.startsWith('ali.de.')?unpack(editing).programme:''),details:String(data.get('details')).trim(),url,bookmark:editing?unpack(editing).bookmark:true};
       if(await save(editing,title,item)){editing=null;form.reset();editor.open=false;search.value='';starred.checked=false;filterSchools();}
     });
     list.addEventListener('click',e=>{
