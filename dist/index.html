@@ -1949,7 +1949,6 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .school-plan .sp-city,.school-plan .sp-head{background:var(--tint)}
 .school-plan .sp-city{border-radius:0;height:96px;padding-left:20px}
 .school-plan .sp-city .art{width:78%}
-.school-plan .sp-city b{background:var(--accent);border-radius:14px;color:white;width:52px;line-height:52px;text-align:center}
 .school-plan .sp-content{padding:16px 16px 0;flex:1;font-size:.92rem}
 .school-plan .sp-card h3,.school-plan .sp-detail h3{font-size:1.16rem;margin:5px 0;line-height:1.28}
 .school-plan .sp-content strong{color:var(--accent)}
@@ -1998,6 +1997,33 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
  .tu-app .school-plan button{min-height:44px;padding-inline:6px}
  .school-plan .sp-tools>*{font-size:16px}
  .school-plan .sp-table :is(th,td){min-width:168px;font-size:.89rem;padding:8px}
+}
+
+.school-plan .sp-campus{position:relative;isolation:isolate;min-height:124px;height:clamp(128px,11vw,168px);background:var(--tint);overflow:hidden}
+.school-plan .sp-photo{width:100%;height:100%;object-fit:cover;display:block}
+.school-plan .sp-bht .sp-photo{object-position:50% 31%}
+.school-plan .sp-whz .sp-photo{object-position:50% 45%}
+.school-plan .sp-logo{position:absolute;left:12px;bottom:10px;object-fit:contain;width:118px;max-width:65%;height:48px;padding:6px 9px;border-radius:9px;background:#fff;box-shadow:0 2px 12px #101c3944}
+.school-plan .sp-hildesheim .sp-logo{width:56px;height:56px;padding:5px}
+.school-plan .sp-aalen .sp-logo{width:92px;height:56px}
+.school-plan .sp-bht .sp-logo{width:139px;padding:3px}
+.school-plan .sp-head:has(.sp-campus){padding:0;gap:0}
+.school-plan .sp-head>.sp-campus{width:38%;height:auto;align-self:stretch;flex:none}
+.school-plan .sp-head .sp-photo{position:absolute;inset:0}
+.school-plan .sp-head:has(.sp-campus)>div:first-child{padding:18px}
+.school-plan .sp-credits a{display:inline}
+.school-plan .sp-removed{background:white;border:1px solid var(--line);border-radius:12px;margin-block:12px}
+.school-plan .sp-removed[hidden]{display:none}
+.school-plan .sp-removed>div{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}
+.school-plan .sp-removed button{flex:none}
+.tu-app .school-plan .sp-card .sp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tu-app .school-plan .sp-card .sp-actions button{padding-inline:4px}
+.tu-app .school-plan [data-plan-action=remove]{color:#993e31}
+.school-plan .sp-alert:not(:empty){margin:8px 0}
+@media(max-width:640px){
+ .school-plan .sp-head:has(.sp-campus){flex-direction:column-reverse}
+ .school-plan .sp-head:has(.sp-campus)>div{width:100%}
+ .school-plan .sp-campus{height:142px}
 }
 </style>
 </head>
@@ -8481,7 +8507,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '</nav></aside><div class="tu-workspace"><header class="tu-bar"><div><button type="button" class="ali-mobile" data-workflow-view="home" aria-label="ALI · Hôm nay">ALI</button><strong>' +
         E(get('workspaceName') || 'Workspace học tập') +
         '</strong></div><div class="class-links">' +
-        notification + (bridge.personalHome?button('logout','Đăng xuất'):button('change-workspace', 'Lớp học của tôi')) +
+        notification + (bridge.personalHome?'':button('change-workspace', 'Lớp học của tôi')) +
         (bridge.openMembers && tutor() ? button('members', 'Thành viên') : '') +
         '</div>' +
         chooser +
@@ -9130,6 +9156,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const config=JSON.parse(document.getElementById('app-config').textContent);
     const connection=config.connection || {};
     const byLink=config.accessMode==='class-link';
+    const signOutControl=byLink?'':'<button data-entry="logout">Đăng xuất</button>';
     // Remove the capability from the address bar before rendering, loading the class or copying a route.
     const entryPath=/^#\/(?:join|open|class|m)\//;
     if(byLink)root.addEventListener('hashchange',()=>{
@@ -9299,7 +9326,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const at=epoch;
       screen='checking';
       loading('Đang mở lớp','Đang tải dữ liệu ALI…',
-        '<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đăng xuất</button>');
+        '<button data-entry="retry-auth">Thử kết nối lại</button>'+signOutControl);
       const cap=await transport({action:'capabilities'});
       if(at!==epoch)return;
       if(cap.protocol!==1 || !cap.commands) throw Error('Hiện chưa mở được lớp. Vui lòng liên hệ quản trị viên.');
@@ -9310,7 +9337,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     async function directory(initial=false) {
       const at=++epoch;
       resetUI();session?.clear(false);screen='directory';deepLink=deepLink||'';
-      loading('Lớp học của tôi','Đang tải danh sách…','<button data-entry="logout">Đăng xuất</button>');
+      loading('Lớp học của tôi','Đang tải danh sách…',signOutControl);
       try {
         const result=await transport({action:'list'});
         if(at!==epoch)return;
@@ -9328,7 +9355,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(at!==epoch || screen!=='directory')return;
         known.filter(w=>w.role==='mentor'&&!w.archived).forEach((w,i)=>{const entry=summaries[i];w.summary=entry.status==='fulfilled'?entry.value.projection:null;w.loadFailed=entry.status==='rejected';});
         renderList();
-      } catch(error) {if(at!==epoch)return; if(await handleAuth(error))return;show('Lớp học của tôi','<button data-entry="directory">Tải lại danh sách</button> <button data-entry="logout">Đăng xuất</button>');label(error.message);}
+      } catch(error) {if(at!==epoch)return; if(await handleAuth(error))return;show('Lớp học của tôi','<button data-entry="directory">Tải lại danh sách</button>'+signOutControl);label(error.message);}
     }
     function classSummary(room) {
       if(room.role!=='mentor')return '';
@@ -9360,7 +9387,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const next=new URL(location.href);if(!enterExams)next.searchParams.delete('view');next.searchParams.delete('item');next.hash='';history.replaceState(null,'',next);
       const active=known.filter(w=>!w.archived), archived=known.filter(w=>w.archived);
       host.innerHTML=`<div class="studio-landing">${entryHeader()}<main class="class-directory">
-        <div class="class-directory-head"><h1 tabindex="-1">Lớp học của tôi</h1><button data-entry="logout">Đăng xuất</button></div>
+        <div class="class-directory-head"><h1 tabindex="-1">Lớp học của tôi</h1>${signOutControl}</div>
         ${active.length>1?`<div class="class-tools"><label>Tìm lớp<input id="tutor-filter" type="search" autocomplete="off"></label>${active.some(w=>w.role==='mentor')?'<label><input id="tutor-week" type="checkbox"> Lớp tôi dạy có hoạt động trong 7 ngày qua</label>':''}</div>`:''}
         <ul id="tutor-list" class="tutor-list" aria-label="Lớp đang hoạt động"></ul>
         <button data-entry="new" class="class-new"><span aria-hidden="true">＋</span> Tạo lớp</button>
@@ -9635,7 +9662,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     else if((byLink || !accessAccount) && location.protocol==='https:' && safeRead(prefix+':remember','')===connection.url && !safeRead(prefix+':blocked',0) && connection.url){
       const at=epoch;
       client=root.MentorCloud.create({...connection,rememberDevice:true});
-      loading('Đang mở lớp','Đang mở lớp riêng…','<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đăng xuất</button>');
+      loading('Đang mở lớp','Đang mở lớp riêng…','<button data-entry="retry-auth">Thử kết nối lại</button>'+signOutControl);
       void client.restore().then(sessionInfo=>{
         if(at!==epoch)return;
         const expected=localStorage.getItem(prefix+':identity');
@@ -10105,6 +10132,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
   wire();
 })(window);
 </script>
+<script type="application/json" id="campus-images">{"ali.de.hd":{"key":"hildesheim","photoUrl":"https://commons.wikimedia.org/wiki/File:Hauptcampus_Universit%C3%A4t_Hildesheim.jpg","author":"FriedrichFrisch","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Hildesheim_logo.svg","logoAuthor":"","logoLicense":"public","photo":"hildesheim-photo.webp","logo":"hildesheim-logo.webp"},"ali.de.bh":{"key":"bht","photoUrl":"https://commons.wikimedia.org/wiki/File:Wedding_L%C3%BCtticher_Stra%C3%9Fe_Beuth_Hochschule.jpg","author":"Fridolin freudenfett","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Logo_Berliner_Hochschule_f%C3%BCr_Technik_%282021%29.svg","logoAuthor":"Berliner Hochschule für Technik","logoLicense":"public","photo":"bht-photo.webp","logo":"bht-logo.webp"},"ali.de.ml":{"key":"aalen","photoUrl":"https://commons.wikimedia.org/wiki/File:HochschuleAalenHauptgebaeude.jpg","author":"Clemenspool","license":"zero","logoUrl":"https://commons.wikimedia.org/wiki/File:HS-Aalen-Logo-rgb_RZ.svg","logoAuthor":"","logoLicense":"public","photo":"aalen-photo.webp","logo":"aalen-logo.webp"},"ali.de.wh":{"key":"whz","photoUrl":"https://commons.wikimedia.org/wiki/File:Wests%C3%A4chsische_Hochschule_Zwickau%2C_Campus_Innenstadt.jpg","author":"Bild-Bar-de","license":"by","logoUrl":"https://commons.wikimedia.org/wiki/File:WHZ_Logo_dt.png","logoAuthor":"WHZ1","logoLicense":"by-sa","photo":"whz-photo.webp","logo":"whz-logo.webp"}}</script>
 <script>(function(root){
 'use strict';
 // Original city illustrations from ALI Master 2027. Only static palette and geometry.
@@ -10126,6 +10154,7 @@ function city(index){
  const scene=berlin?'<g fill="'+sky+'"><path d="M198 158l5-116 6 116Z"/><circle cx="203" cy="56" r="9"/><path d="M203 47V7M199 32h8M194 54h18M194 58h18"/><path d="M242 115h98v-12h-98zM234 103h114l-57-12zM280 89v-7h22v7z"/>'+lines(245,115,6,6,45,17)+'</g>'+house(142,112,37,48,17)+house(328,110,33,50,25):tower(238,63)+tower(288,63)+'<path fill="'+light+'" d="M240 93l23-32 23 32v60h-46z"/>'+house(171,104,41,56,32,true)+house(225,110,39,50,23,false)+house(272,96,51,64,36,true)+house(320,111,36,49,27,false);
  return '<svg aria-hidden="true" class="art" viewBox="0 0 390 175" preserveAspectRatio="xMaxYMax meet"><circle cx="298" cy="73" r="52" fill="#ffcf70" opacity=".82"/><path d="M25 160Q77 102 137 119T250 116T390 87V160Z" fill="'+light+'" opacity=".25"/><g fill="none" stroke="'+deep+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><g opacity=".55"><path d="M57 84h104m-85-5c2-8 12-9 17-7 5-16 28-17 33-4 9-2 17 3 20 11M297 52h90m-75-6q6-11 15-5c10-16 29-13 31 0q12-5 17 5M98 117h49"/><path d="M154 39q5-1 9 4 4-6 10-5m-2-12q6 0 9 4 4-5 9-4M120 49q4 0 7 4 4-5 8-4"/></g>'+tree(162,139,1.29)+house(118,128,32,32,21)+scene+tree(111,149,.75)+tree(360,139,1.45)+tree(388,148,.86)+'<path d="M52 160H390M92 165h77m25 0h87m12 0h76m-225 5h79m86 0h30"/></g></svg>'
 }
+const campusData=document.getElementById('campus-images');
 const prefix='school-plan:2027:';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fold=v=>String(v).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').trim();
@@ -10154,22 +10183,59 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
     const found=choices.find(c=>c.id===p.siteCodeHint&&fold(c.institution)===fold(p.institution)
       &&fold(c.name).replace(/^m\.?sc\.?\s+/,'')===fold(p.programme));
     return {p,i,id:found?.id||p.localId,title:p.institution+' · '+(found?.name||p.award+' '+p.programme),
-      context:prefix+'state:'+p.localId,note:'',picked:false,saved:false,done:false,dirty:false};
+      context:prefix+'state:'+p.localId,note:'',removed:false,picked:false,saved:false,done:false,dirty:false};
   });
   let shared=[],view='list',current=null,query='',filter='',domain='';
   const button=(cmd,label,i='',attrs='')=>`<button type="button" data-plan-action="${cmd}" data-index="${i}" ${attrs}>${label}</button>`;
   const pill=p=>p.prerequisiteStatus==='supported_path'?'<span class="sp-ok">Có lộ trình phù hợp</span>':'<span class="sp-check">Cần xác minh</span>';
-  const selected=()=>states.filter(s=>s.picked);
+  const active=()=>states.filter(s=>!s.removed);
+  const selected=()=>active().filter(s=>s.picked);
   const exists=s=>shared.some(r=>r.id===s.id||fold(r.title)===fold(s.title));
   const tabs={list:'Ngành muốn nộp',saved:'Đã lưu',compare:'So sánh',tasks:'Việc cần làm',refs:'Tham khảo kỹ năng',profile:'Hồ sơ'};
   host.innerHTML=`<header class="sp-banner"><div><small>ĐỨC · ${esc(db.targetIntake)}</small><h2>Applied AI &amp; Digital Marketing</h2>
-    <p>4 ngành muốn nộp · 3 ngành tham khảo kỹ năng</p></div>${city(0)}</header>
+    <p data-plan-total></p></div>${city(0)}</header>
     <nav aria-label="Kế hoạch Master 2027"></nav><div class="sp-alert" role="status"></div><div class="sp-body"></div>`;
   const body=host.querySelector('.sp-body'),alert=host.querySelector('.sp-alert');
   const section=(title,text)=>`<h4>${esc(title)}</h4><p>${esc(text)}</p>`;
   function updateTabs(){
-    const count={compare:selected().length+'/3',saved:states.filter(s=>s.saved).length,tasks:states.filter(s=>!s.done).length};
+    const included=active();
+    host.querySelector('[data-plan-total]').textContent=included.length+' ngành muốn nộp · '+db.benchmarks.length+' ngành tham khảo kỹ năng';
+    const count={compare:selected().length+'/3',saved:included.filter(s=>s.saved).length,tasks:included.filter(s=>!s.done).length};
     host.querySelector('nav').innerHTML=Object.entries(tabs).map(([key,label])=>button(key,label+(key in count?' · '+count[key]:''),'','aria-pressed="'+(view===key)+'"')).join('');
+  }
+  const images=JSON.parse(campusData?.textContent||'{}');
+  function campus(s){
+    const {p,i}=s,img=images[p.localId];
+    if(!img)return '<div class="sp-city">'+city(i)+'</div>';
+    return `<div class="sp-campus sp-${img.key}">
+      <img class="sp-photo" src="${img.photo}" alt="Khuôn viên ${esc(p.institution)}">
+      <img class="sp-logo" src="${img.logo}" alt="Logo ${esc(p.institution)}"></div>`;
+  }
+  function credits(p){
+    const img=images[p.localId];
+    if(!img)return '';
+    const licence=kind=>({
+      'by-sa':'<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>',
+      by:'<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>',
+      zero:'<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>',
+      public:'Phạm vi công cộng'
+    })[kind];
+    return `<details class="sp-credits"><summary>Nguồn ảnh và logo</summary>
+      <p><a href="${esc(img.photoUrl)}" target="_blank" rel="noopener noreferrer">Ảnh khuôn viên</a> · ${esc(img.author)} · ${licence(img.license)}</p>
+      <p><a href="${esc(img.logoUrl)}" target="_blank" rel="noopener noreferrer">Logo</a> · ${esc(img.logoAuthor||p.institution)} · ${licence(img.logoLicense)}</p>
+      <small>Wikimedia Commons · Ảnh được thu nhỏ, chuyển sang WebP và hiển thị theo khung. Giữ nguyên giấy phép của từng ảnh.</small></details>`;
+  }
+  function membership(s){
+    return button(s.removed?'restore':'remove',s.removed?'＋ Thêm vào':'− Bỏ đi',s.i,
+      'class="sp-membership" aria-label="'+(s.removed?'Thêm vào':'Bỏ đi')+' · '+esc(s.p.programme)+'"');
+  }
+  function removedList(){
+    const removed=states.filter(s=>s.removed);
+    const box=body.querySelector('.sp-removed');
+    if(!box)return;
+    box.hidden=!removed.length;
+    box.innerHTML='<summary>Đã bỏ · '+removed.length+'</summary>'+removed.map(s=>
+      '<div><span><strong>'+esc(s.p.programme)+'</strong><br>'+esc(s.p.institution)+'</span>'+membership(s)+'</div>').join('');
   }
   function actions(s){
     return button('save',s.saved?'★ Đã lưu':'☆ Lưu riêng',s.i,'aria-pressed="'+s.saved+'"')+
@@ -10177,22 +10243,24 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
   }
   function card(s){
     const {p,i}=s;
-    return `<article class="sp-card sp-c${i}"><div class="sp-city"><b>${esc(p.mark)}</b>${city(i)}</div>
+    return `<article class="sp-card sp-c${i}">${campus(s)}
       <div class="sp-content"><small>${esc(p.city)} · ${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ</small>
       <h3>${esc(p.programme)}</h3><p>${esc(p.institution)}</p>
       <strong>${esc(p.domain)}</strong><p>${esc(p.marketingContext)}</p>
       <div>${pill(p)}</div><p>${esc(p.gate)}</p></div>
-      <div class="sp-actions">${actions(s)}${button('open','Xem ngành →',i,'class="primary"')}</div></article>`;
+      <div class="sp-actions">${actions(s)}${membership(s)}${button('open','Xem ngành →',i,'class="primary"')}</div></article>`;
   }
   function results(){
-    const match=states.filter(({saved,p,id})=>(view!=='saved'||saved)&&(!filter||filter===p.prerequisiteStatus)&&(!domain||p.domain===domain)
+    removedList();
+    const match=active().filter(({saved,p,id})=>(view!=='saved'||saved)&&(!filter||filter===p.prerequisiteStatus)&&(!domain||p.domain===domain)
       &&fold([p.short,p.institution,p.programme,p.state,p.city,id,p.domain,...p.tags,...p.searchAliases,...p.modules.map(m=>m.name)].join(' ')).includes(fold(query)));
-    body.querySelector('.sp-grid').innerHTML=match.map(card).join('')||'<p>Chưa có ngành phù hợp. '+button('reset','Xem cả 4 ngành')+'</p>';
+    body.querySelector('.sp-grid').innerHTML=match.map(card).join('')||
+      (!active().length?'<p>Mở “Đã bỏ” để thêm lại ngành muốn nộp.</p>':'<p>Chưa có ngành phù hợp. '+button('reset','Xem ngành muốn nộp')+'</p>');
   }
   function list(){
     body.innerHTML=`<div class="sp-tools"><input type="search" value="${esc(query)}" aria-label="Tìm ngành trong Master 2027" placeholder="Tìm trường, ngành, học phần…">
       <select aria-label="Hướng nghề"><option value="">Mọi hướng nghề</option>${all.map(p=>'<option>'+esc(p.domain)+'</option>').join('')}</select>
-      <select aria-label="Điều kiện"><option value="">Mọi điều kiện</option><option value="conditional">Cần xác minh</option><option value="supported_path">Có lộ trình phù hợp</option></select></div><div class="sp-grid"></div>`;
+      <select aria-label="Điều kiện"><option value="">Mọi điều kiện</option><option value="conditional">Cần xác minh</option><option value="supported_path">Có lộ trình phù hợp</option></select></div><details class="sp-removed" hidden></details><div class="sp-grid"></div>`;
     const [a,b]=body.querySelectorAll('select');a.value=domain;b.value=filter;
     a.onchange=()=>{domain=a.value;results();};
     b.onchange=()=>{filter=b.value;results();};
@@ -10211,8 +10279,8 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
     const links=kind=>sources(p,p.sourceRefs[kind]);
     body.innerHTML=`<article class="sp-detail sp-c${i}">${button('back','← '+tabs[view])}
       <div class="sp-head"><div><small>${esc(p.institution)} · ${esc(p.state)}</small>
-      <h2>${esc(p.award)} ${esc(p.programme)}</h2><p>${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ · Tiếng Anh</p></div>${city(i)}</div>
-      <div class="sp-actions">${actions(s)}${shareButton(s)}</div>
+      <h2>${esc(p.award)} ${esc(p.programme)}</h2><p>${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ · Tiếng Anh</p></div>${campus(s)}</div>
+      <div class="sp-actions">${actions(s)}${membership(s)}${shareButton(s)}</div>
       <p>${pill(p)} ${esc(p.gate)}</p>
       <label>Ghi chú riêng<textarea maxlength="5000" rows="3" placeholder="Điều muốn hỏi hoặc cần kiểm tra…">${esc(note)}</textarea></label>
       <small data-plan-status aria-live="polite"></small>
@@ -10223,7 +10291,7 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
       <details><summary>Chi phí tham khảo theo kỳ</summary>${section(f.period,f.note)}
       <p>Học phí · ${eur(f.tuition)}<br>Đóng góp · ${eur(f.contribution)}<br>Nhập học hoặc đăng ký lại · ${eur(f.enrolment)}<br>Dịch vụ hồ sơ riêng · ${eur(f.service)}</p>${links('cost')}</details>
       <details><summary>Ý tưởng portfolio cá nhân</summary>${section(idea.title,idea.decision)}${section('Đánh giá',idea.evaluation)}${section('Sản phẩm',idea.productDeliverable)}</details>
-      <details><summary>Nguồn của trường · ${p.sources.length}</summary>${sources(p)}</details>${task(s)}</article>`;
+      <details><summary>Nguồn của trường · ${p.sources.length}</summary>${sources(p)}</details>${credits(p)}${task(s)}</article>`;
     const field=body.querySelector('textarea');
     field.oninput=()=>{s.note=field.value;queue(s,500);};
     field.onblur=()=>{if(s.dirty)void flush(s);};
@@ -10254,7 +10322,7 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
     if(view==='list'||view==='saved')return list();
     if(view==='profile')body.innerHTML=profile(db.profile);
     if(view==='compare')body.innerHTML=compare();
-    if(view==='tasks')body.innerHTML='<p>Đánh dấu khi đã ghi lại phản hồi. Việc này không thay đổi điều kiện đầu vào.</p>'+states.map(task).join('');
+    if(view==='tasks')body.innerHTML=!active().length?button('list','Xem ngành đã bỏ'):'<p>Đánh dấu khi đã ghi lại phản hồi. Việc này không thay đổi điều kiện đầu vào.</p>'+active().map(task).join('');
     if(view==='refs')body.innerHTML='<p>Tham khảo kỹ năng để làm portfolio. Hồ sơ hiện tại còn vướng điều kiện của các ngành này.</p>'+
       db.benchmarks.map(p=>`<article class="sp-detail"><small>${esc(p.institution)}</small><h3>${esc(p.programme)}</h3><p>${esc(p.careerFit)}</p>
       ${section('Điều kiện cần lưu ý',p.gate)}<p>${esc(p.note)}</p><details><summary>Nguồn của trường</summary>${sources(p)}</details></article>`).join('');
@@ -10279,8 +10347,8 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
     try{
       while(s.dirty){
         s.dirty=false;
-        const {saved,picked,done,note,record}=s;
-        const data={p_id:record?.id||await noteId(s.context),p_body:JSON.stringify({saved,picked,done,note}),p_title:'Master 2027 · '+s.p.short};
+        const {saved,picked,done,removed,note,record}=s;
+        const data={p_id:record?.id||await noteId(s.context),p_body:JSON.stringify({saved,picked,done,removed,note}),p_title:'Master 2027 · '+s.p.short};
         s.record=await bridge.reviewNotebook(record?'update':'create',record?{...data,p_version:record.revision}:
           {...data,p_visibility:'private',p_context:s.context});
       }
@@ -10296,9 +10364,11 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
       if(s===current&&body.querySelector('textarea')===document.activeElement)continue;
       const val=parse(row);
       if(!val)continue;
+      s.removed=val.removed===true;
       s.note=String(val.note||'');s.saved=val.saved===true;s.done=val.done===true;s.picked=val.picked===true;
       s.record=row;changed=true;
     }
+    if(current?.removed){current=null;view='list';render();}
     if(changed&&current&&!body.contains(document.activeElement)){
       body.querySelector('textarea').value=current.note;
       status(current);
@@ -10307,7 +10377,7 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
       updateTabs();
       if(!current&&(view==='list'||view==='saved'))results();
       else if(!current&&!body.contains(document.activeElement))render();
-      else if(current)body.querySelector('.sp-actions').innerHTML=actions(current)+shareButton(current);
+      else if(current)body.querySelector('.sp-actions').innerHTML=actions(current)+membership(current)+shareButton(current);
     }
     if(current){
       const b=body.querySelector('[data-plan-action=share]');
@@ -10322,6 +10392,18 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
     if(!b)return;
     const action=b.dataset.planAction,s=states[Number(b.dataset.index)];
     if(!alert.querySelector('button'))alert.textContent='';
+    if(action==='remove'||action==='restore'){
+      s.removed=action==='remove';
+      if(s.removed)s.picked=false;
+      queue(s);
+      current=null;
+      if(!s.removed){query=domain=filter='';view='list';}
+      render();
+      if(!alert.querySelector('button'))alert.textContent=(s.removed?'Đã bỏ ':'Đã thêm ')+s.p.short+(s.removed?'. Có thể thêm lại trong “Đã bỏ”.':'.');
+      if(!s.removed)body.querySelector('[data-plan-action="open"][data-index="'+s.i+'"]')?.focus();
+      else body.querySelector('.sp-removed summary')?.focus();
+      return;
+    }
     if(action==='copy'){
       try{await navigator.clipboard.writeText(s.p.draftQuestion);b.textContent='Đã sao chép';}
       catch{b.textContent='Chọn nội dung bên trên để sao chép';}
