@@ -8005,7 +8005,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       return '<section class="attempt-discussion">' +
         (score ? '<div class="attempt-score"><strong>'+score.correct+'/'+score.total+'</strong><span>Điểm bài làm'+(band?' · Band ước tính '+band:'')+'</span></div>' : '') +
         (previous?'<div class="prior-attempt">'+'<button type="button" data-attempt-note="'+E(previous.id)+'">Xem ghi chú lần '+E(previous.version)+'</button>'+'<small>Điểm và ghi chú được lưu riêng cho từng lần.</small></div>':'')+
-        '<details class="submission-notes"'+(score?'':' open')+'><summary>Ghi chú chung cho lần nộp này</summary><p class="muted">Cả hai cùng đọc. Mỗi người viết vào ô của mình, ghi chú sẽ tự lưu.</p>' +
+        '<details class="submission-notes"'+(score?'':' open')+'><summary>Note</summary><p class="muted">Cả hai cùng đọc. Mỗi người viết vào ô của mình, ghi chú sẽ tự lưu.</p>' +
         '<div class="shared-writing">'+notes+'</div></details></section>';
     }
     function submissionBody(s, compact=false) {
