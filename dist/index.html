@@ -939,7 +939,7 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 .notebook-dialog [data-nb-preview] img { display:block; max-width:100%; max-height:64vh; object-fit:contain; }
 .notebook-dialog [data-nb-preview] pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 
-.sc-public .sc-header nav a[href*="tutorView=exams"] {background:#2045a1;color:#fff;border-radius:8px;padding:0 14px;text-decoration:none;}
+.sc-public .sc-header nav a[href*="view=exams"] {background:#2045a1;color:#fff;border-radius:8px;padding:0 14px;text-decoration:none;}
 .exam-intro {margin-bottom:18px;}
 .exam-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px;}
 .exam-card {padding:20px;border:1px solid #c7d4e4;background:#fff;border-radius:14px;min-width:0;}
@@ -1919,9 +1919,9 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 <article class="system-guide">
 <section><h2>Bản đồ hệ thống</h2>
 <div class="guide-map"><div><strong>Trang chủ → Tra cứu</strong><p>Xem trường, chi phí, hồ sơ mẫu và lớp mẫu.</p></div><div><strong>Link riêng → Lớp 1:1</strong><p>Máy mới cần mã lớp. Mở IELTS để xem câu sai và ghi chú từng câu. Trong Buổi học, mỗi người đều có thể mở ghi chú mới để lưu giờ bắt đầu. Cả hai có thể viết và xem ghi chú.</p></div><div><strong>Máy đã ghi nhớ → Hồ sơ riêng</strong><p>Đối chiếu chương trình, lưu ghi chú và quản lý tài liệu cá nhân.</p></div></div></section>
-<section><h2>Làm đề IELTS</h2><p>Trên trang chủ, chọn <a href="?mode=tutor&amp;tutorView=exams">Làm đề IELTS</a>, đăng nhập rồi chọn lớp nếu có nhiều lớp. Trong Reading, đọc ba đoạn và trả lời 40 câu. Trong Listening, phát âm thanh từng phần và mở sơ đồ lớn khi cần.</p>
-<p>Bạn có thể chuyển phần và sửa câu trả lời trước khi nộp. Mở lại cùng đề trên cùng trình duyệt và tài khoản để tiếp tục bản nháp.</p></section>
-<section><h2>Từ bài làm đến phản hồi</h2><ol class="guide-flow"><li><strong>Học viên làm và nộp bài</strong><p>Chờ “Đã nộp bài”, xem điểm và kiểm tra lần làm trong “Bài đã nộp”. Nếu mất mạng, giữ nháp và thử lại khi có kết nối.</p></li><li><strong>Gia sư xem và góp ý</strong><p>Chọn “Xem bài làm” để đọc từng câu. Trong Bài tập, mở đúng lần nộp rồi chọn “Phản hồi bản đang xem”.</p></li><li><strong>Học viên nộp bản sửa</strong><p>Đọc góp ý, làm lại và nộp. Mỗi lần làm có điểm riêng để hai người đối chiếu.</p></li><li><strong>Gia sư kiểm bản mới nhất</strong><p>Đối chiếu phần đã sửa trước khi duyệt. Hai người theo dõi thay đổi ở Hộp cập nhật.</p></li></ol></section>
+<section><h2>Làm đề IELTS</h2><p>Trên trang chủ, chọn <a href="?mode=ali&amp;view=exams">Làm đề IELTS</a>, mở ALI bằng liên kết riêng nếu đây là lần đầu dùng thiết bị. Trong Reading, đọc ba đoạn và trả lời 40 câu. Trong Listening, phát âm thanh từng phần và mở sơ đồ lớn khi cần.</p>
+<p>Bạn có thể chuyển phần và sửa câu trả lời trước khi nộp. Mở lại cùng đề trên cùng trình duyệt trong ALI để tiếp tục bản nháp.</p></section>
+<section><h2>Bài làm và ghi chú</h2><p>Chọn Nộp bài rồi kiểm tra lần làm trong Bài đã nộp. Nếu mất mạng, giữ bản nháp và thử lại khi có kết nối. Mở Note ở đúng lần nộp để ghi chú chung hoặc chọn Mở bản gốc để ghi chú từng câu.</p></section>
 <section><h2>Trường, ghi chú và tài liệu</h2><p>Khi <a href="?mode=fees">tra chi phí</a>, mở nguồn của trường và kiểm tra đúng kỳ nhập học. Trong Hồ sơ riêng, vào Trường &amp; khu vực → Tài liệu nghiên cứu của tôi để xem bảng sàng lọc.</p><p>Ghi chú riêng chỉ người viết xem được. Ghi chú chung dành cho hai người. Tác giả có thể sửa ghi chú, còn quyền xóa khóa sau 24 giờ.</p><p>Tài liệu cá nhân mặc định chỉ chủ tệp xem được. Chọn “Cho mentor xem” trên từng tệp khi muốn chia sẻ. Sau khi thu hồi quyền, người từng tải tệp vẫn có thể giữ bản sao.</p><p>Bài nộp và điểm chỉ hiện cho học viên và gia sư của lớp. Trên máy dùng chung, bỏ chọn ghi nhớ đăng nhập và đăng xuất trước khi trả máy.</p></section></article></template>
 <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -8211,7 +8211,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '<button type="button" data-skill-filter="'+skill+'" aria-pressed="'+(skill===practiceSkill)+'">'+(skill==='all'?'Tất cả':skill)+'</button>').join('');
       const thresholds=[20,25,30,35,40].map(n=>'<option value="'+n+'">Dưới '+n+'/40</option>').join('');
       const controls=
-        (tutor()?'<p class="exam-view-access" tabindex="-1">Bạn đang ở chế độ xem và ghi chú. Để làm và nộp bài, hãy mở liên kết học viên.</p>':'')+
+        (tutor()?'<p class="exam-view-access" tabindex="-1">Bạn có thể mở bài đã nộp và ghi chú trực tiếp vào từng câu.</p>':'')+
         '<div class="exam-controls"><div class="review-filters" role="group" aria-label="Chọn kỹ năng">'+switcher+'</div>'+
         '<div class="exam-selects"><label>Kết quả gần nhất<select data-filter-result><option value="">Tất cả kết quả</option><option value="new">Chưa làm</option><option value="done">Đã nộp</option>'+thresholds+'</select></label>'+
         (bridge.readTopics?'<label>Chủ đề<select data-filter-topic></select></label>':'')+'</div></div>'+
@@ -8451,9 +8451,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       error = false;
       if (syncUrl && root.location && root.history) {
         const url = new URL(root.location.href);
-        url.searchParams.set('tutorView', v);
-        if (id) url.searchParams.set('tutorItem', id);
-        else url.searchParams.delete('tutorItem');
+        url.searchParams.set('view', v);
+        if (id) url.searchParams.set('item', id);
+        else url.searchParams.delete('item');
         root.history.replaceState(root.history.state, '', url);
       }
       render();
@@ -8926,11 +8926,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       epoch++;
       if (root.location) {
         const url = new URL(root.location.href),
-          v = url.searchParams.get('tutorView');
-        if (v === 'help') {url.searchParams.set('tutorView','home');url.searchParams.delete('tutorItem');root.history.replaceState(null,'',url);}
+          v = url.searchParams.get('view') || url.searchParams.get('tutorView');
+        if (v === 'help') {url.searchParams.set('view','home');url.searchParams.delete('item');root.history.replaceState(null,'',url);}
         if (v && Object.hasOwn(pages,v)) {
           view = v;
-          item = url.searchParams.get('tutorItem') || '';
+          item = url.searchParams.get('item') || url.searchParams.get('tutorItem') || '';
         }
       }
       container.addEventListener('click', onClick);
@@ -9011,7 +9011,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const demoKey='tutor:example:2', demoId='d12fd181-08a7-4f74-93de-e2ee2c121a7e';
   const demoMembers={mentor:'99999999-0000-4000-a000-000000000001',candidate:'99999999-0000-4000-a000-000000000002'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const requested=()=>['tutor','ali'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/tutor(?:\/|$)/.test(location.hash);
+  const requested=()=>['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
   function safeRead(key, fallback) {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   const uid=()=>crypto.randomUUID();
   function field(label,name,value='',type='text',extra='') {
@@ -9033,19 +9033,28 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const legacy=entry && location.hash.match(/^#\/join\/([0-9a-f-]{36})\/([0-9a-f]{64})$/);
     const shared=entry && location.hash.match(/^#\/class\/([0-9a-f-]{36})\/([0-9a-f]{64})\/([0-9a-f]{64})$/);
     let direct=entry && location.hash.match(/^#\/open\/([0-9a-f-]{36})\/([0-9a-f]{64})$/);
-    if(entry){
-      const room=(direct||shared||legacy)?.[1];
-      history.replaceState(null,'',location.pathname+location.search+(room?'#/tutor/w/'+room:'#/tutor'));
-    }
-    const match=location.hash.match(/^#\/tutor\/invite\/([a-zA-Z0-9_-]{20,256})$/);
-    if (match) {invite=match[1];history.replaceState(null,'',location.pathname+'?mode=tutor#/tutor');}
-    const entryParams=new URLSearchParams(location.search);
-    let enterExams=entryParams.get('tutorView')==='exams';
-    const ali=byLink && entryParams.get('mode')==='ali';
-    // The personal shortcut carries only the existing learner grant. No default credential.
-    const accessRole=ali && (direct || legacy)?'learner':entryParams.get('access');
+    const url=new URL(location.href),params=url.searchParams;
+    // Legacy grants are bound to the original account. A URL never changes the
+    // permissions of an existing session or chooses a role for a new one.
+    const accessRole=byLink
+      ? (direct || legacy ? (params.get('access')==='mentor'?'mentor':'learner') : null)
+      : params.get('access');
+    const match=location.hash.match(/^#\/(?:ali|tutor|student)\/invite\/([a-zA-Z0-9_-]{20,256})$/);
+    if(match)invite=match[1];
+    if(byLink){
+      params.set('mode','ali');
+      for(const [old,key] of [['tutorView','view'],['studentView','view'],['tutorItem','item'],['studentItem','item']]){
+        if(params.has(old)&&!params.has(key))params.set(key,params.get(old));
+        params.delete(old);
+      }
+      params.delete('access');
+      const room=(direct||shared||legacy)?.[1] || location.hash.match(/^#\/(?:ali|tutor|student)\/w\/([0-9a-f-]{36})$/i)?.[1];
+      url.hash=room?'/ali/w/'+room:'';
+      history.replaceState(null,'',url);
+    }else if(match)history.replaceState(null,'',location.pathname+'?mode=ali');
+    let enterExams=(params.get('view')||params.get('tutorView'))==='exams';
     const accessAccount=accessRole==='learner'?'hocvien':accessRole==='mentor'?'giasu':'';
-    const originalDeepLink=location.hash.match(/^#\/tutor\/w\/([0-9a-f-]{36})$/i)?.[1];
+    const originalDeepLink=location.hash.match(/^#\/(?:ali|tutor|student)\/w\/([0-9a-f-]{36})$/i)?.[1];
     let deepLink=originalDeepLink;
     function label(message) {
       const loading=host.querySelector('main.class-loading[aria-busy=true]');
@@ -9145,7 +9154,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     function login() {
       screen='login';
       const cloudDevice=location.protocol==='https:';
-      if(ali && !shared && !legacy){
+      if(byLink && !shared && !legacy){
         show('Mở ALI','<div data-private-entry><p>Dùng liên kết riêng của bạn trên thiết bị này lần đầu. Lần sau, chỉ cần mở ALI.</p></div>','Không gian riêng');
         return;
       }
@@ -9157,10 +9166,6 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
               ${cloudDevice?'<label class="remember-choice"><input name="remember" type="checkbox" checked> Ghi nhớ trên máy cá nhân</label>':''}
               <button class="primary" type="submit">Vào lớp</button>
             </form>`,'Lớp riêng');
-        }else{
-          show(enterExams?'Làm đề IELTS':'Lớp học 1:1',
-            '<div data-private-entry><p>Mở link riêng để vào thẳng lớp, hoặc mở link chung của lớp và nhập mã 8 số.</p>'+
-            '<div class="actions"><a href="./">Tra cứu trường</a><a href="?mode=tutor&sample=1">Xem lớp mẫu</a></div></div>','Lớp riêng');
         }
         return;
       }
@@ -9183,8 +9188,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     async function signedIn() {
       const at=epoch;
       screen='checking';
-      loading('Đang mở lớp','Gia sư đang chuẩn bị bài giảng…',
-        '<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đổi tài khoản</button>');
+      loading('Đang mở lớp','Đang tải dữ liệu ALI…',
+        '<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đăng xuất</button>');
       const cap=await transport({action:'capabilities'});
       if(at!==epoch)return;
       if(cap.protocol!==1 || !cap.commands) throw Error('Hiện chưa mở được lớp. Vui lòng liên hệ quản trị viên.');
@@ -9192,7 +9197,6 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       session=root.MentorTutoringSession.create({transport,userId:client.getSession().user.id,project:connection.url,storage:localStorage,makeId:uid,notify:()=>{ui?.refresh();updateStatus();}});
       await directory(true);
     }
-    function memberRole(role) {return role==='mentor'?'Gia sư':'Học viên';}
     async function directory(initial=false) {
       const at=++epoch;
       resetUI();session?.clear(false);screen='directory';deepLink=deepLink||'';
@@ -9204,7 +9208,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(!Array.isArray(known))throw Error('Máy chủ trả danh sách không hợp lệ.');
         if(deepLink) {const id=deepLink;deepLink='';if(known.some(w=>w.id===id && !w.archived))return openWorkspace(id);directoryError='Liên kết này không còn quyền truy cập.';}
         const available=known.filter(w=>!w.archived);
-        if(initial && (ali || shared || enterExams || accessAccount) && !directoryError && available.length===1)return openWorkspace(available[0].id);
+        if(initial && (byLink || enterExams || accessAccount) && !directoryError && available.length===1)return openWorkspace(available[0].id);
         directoryView();
         const summaries=await Promise.allSettled(known.filter(w=>w.role==='mentor'&&!w.archived).map(async w=>{
           const row=await transport({action:'load',workspaceId:w.id});
@@ -9238,12 +9242,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const rooms=active.filter(w=>w.title.toLocaleLowerCase('vi').includes(query)&&(!recent||w.role==='mentor'&&(w.loadFailed||Date.parse(w.summary?.lastActivityAt)>=Date.now()-7*86400000)));
       list.innerHTML=rooms.map(w=>{
         const description=classSummary(w);
-        return `<li class="class-card">${active.length===1?'<span class="class-cover" aria-hidden="true"></span>':''}<div class="class-copy"><small>${w.role==='mentor'?'Lớp bạn dạy':'Lớp bạn học'}</small><h2>${esc(w.title)}</h2>${description?'<p>'+esc(description)+'</p>':''}</div><button class="primary" data-entry="open" data-id="${esc(w.id)}" aria-label="Vào lớp ${esc(w.title)}">Vào lớp <span aria-hidden="true">→</span></button></li>`;
+        return `<li class="class-card">${active.length===1?'<span class="class-cover" aria-hidden="true"></span>':''}<div class="class-copy"><h2>${esc(w.title)}</h2>${description?'<p>'+esc(description)+'</p>':''}</div><button class="primary" data-entry="open" data-id="${esc(w.id)}" aria-label="Vào lớp ${esc(w.title)}">Vào lớp <span aria-hidden="true">→</span></button></li>`;
       }).join('')||`<li class="class-empty">${active.length?'Không tìm thấy lớp phù hợp.':'Bạn chưa có lớp đang hoạt động. Hãy mở lời mời của gia sư hoặc tạo lớp mới.'}</li>`;
       if(focused)Array.from(list.querySelectorAll('button')).find(b=>b.dataset.id===focused)?.focus({preventScroll:true});
     }
     function directoryView() {
-      const next=new URL(location.href);if(!enterExams)next.searchParams.delete('tutorView');next.searchParams.delete('tutorItem');next.hash='/tutor';history.replaceState(null,'',next);
+      const next=new URL(location.href);if(!enterExams)next.searchParams.delete('view');next.searchParams.delete('item');next.hash='';history.replaceState(null,'',next);
       const active=known.filter(w=>!w.archived), archived=known.filter(w=>w.archived);
       host.innerHTML=`<div class="studio-landing">${entryHeader()}<main class="class-directory">
         <div class="class-directory-head"><h1 tabindex="-1">Lớp học của tôi</h1><button data-entry="logout">Đăng xuất</button></div>
@@ -9270,7 +9274,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     async function openWorkspace(id) {
       resetUI(); const at=++epoch;screen='opening';
-      loading('Đang mở lớp','Gia sư đang tìm bài giảng…','<button data-entry="directory">Về danh sách lớp</button>');
+      loading('Đang mở lớp','Đang đồng bộ bài làm và ghi chú…','<button data-entry="directory">Về danh sách lớp</button>');
       try {
         if(!await session.select(id) || at!==epoch)return;
       } catch(error) {
@@ -9286,10 +9290,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     function mount() {
       resetUI();screen='workspace';
       const active=session.active(), myEpoch=epoch;
-      const u=new URL(location.href);u.searchParams.delete('access');if(shared)u.searchParams.set('mode','ali');u.hash='/tutor/w/'+active.workspaceId;history.replaceState(null,'',u);
-      host.innerHTML=`<div class="class-notice"><span id="tutor-status" role="status" aria-live="polite"></span>${demoRole?'<button data-entry="role">Đổi vai trong bản mẫu</button>':''}<button data-entry="discard" hidden>Bỏ thay đổi đang chờ</button></div><div id="tutor-shell"></div>`;
+      const u=new URL(location.href);u.searchParams.delete('access');u.searchParams.set('mode','ali');u.hash='/ali/w/'+active.workspaceId;history.replaceState(null,'',u);
+      host.innerHTML=`<div class="class-notice"><span id="tutor-status" role="status" aria-live="polite"></span><button data-entry="discard" hidden>Bỏ thay đổi đang chờ</button></div><div id="tutor-shell"></div>`;
       const opts={snapshot:()=>session.active()?.state,role:()=>session.active()?.role,userId:()=>demoRole?demoMembers[demoRole]:client.getSession()?.user.id,
-        personalHome:!demoRole && (ali || !!shared) && known.filter(w=>!w.archived).length===1,workspaceName:()=>activeTitle,draftStore:session.draftStore(),now:()=>new Date().toISOString(),status:()=>document.getElementById('tutor-status')?.textContent||'',
+        personalHome:!demoRole && byLink && known.filter(w=>!w.archived).length===1,workspaceName:()=>activeTitle,draftStore:session.draftStore(),now:()=>new Date().toISOString(),status:()=>document.getElementById('tutor-status')?.textContent||'',
         command:async(type,payload)=>{try{return await session.command(type,payload);}catch(error){if(epoch===myEpoch)await handleAuth(error);throw error;}finally{if(epoch===myEpoch)updateStatus();}},
         changeWorkspace:()=>demoRole?endDemo():directory(),signOut:()=>logout(),openMembers:()=>members(),openNotebook:demoRole?null:mode=>root.MentorNotebook.open({client,workspace:active.workspaceId,scope:'tutor',mode:mode==='cv-files'?'files':mode,filesOnly:mode==='cv-files',canGrant:active.role==='candidate',
           current:()=>epoch===myEpoch && screen==='workspace' && session?.active()?.workspaceId===active.workspaceId}),downloadFile:downloadFile,exportBackup,importBackup};
@@ -9373,8 +9377,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     function demo() {
-      epoch++;demoRole=sessionStorage.getItem('tutor-demo-role')||'mentor';
-      if(!Object.hasOwn(demoMembers,demoRole))demoRole='mentor';
+      epoch++;demoRole=sessionStorage.getItem('ali-sample-member')||'candidate';
+      if(!Object.hasOwn(demoMembers,demoRole))demoRole='candidate';
       const record=safeRead(demoKey,null)||{revision:0,state:root.MentorTutoringDomain.create('data-ai',demoId,'Asia/Ho_Chi_Minh')};
       record.state.fixture=true;
       const demoTransport=async body=>{
@@ -9390,7 +9394,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       session=root.MentorTutoringSession.create({transport:demoTransport,userId:demoMembers[demoRole],project:'local-example',storage:localStorage,makeId:uid,notify:()=>{ui?.refresh();updateStatus();}});
       return openWorkspace(demoId);
     }
-    function endDemo() {epoch++;resetUI();session?.clear(false);demoRole='';session=null;history.replaceState(null,'',location.pathname+'?mode=tutor#/tutor');login();}
+    function endDemo() {epoch++;resetUI();session?.clear(false);demoRole='';session=null;history.replaceState(null,'',location.pathname+'?mode=ali');login();}
     function members() {
       if(demoRole){updateStatus('Hãy mở lớp thật để mời học viên.');return;}
       if(session.active()?.role!=='mentor')return;
@@ -9418,7 +9422,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const at=++epoch;resetUI();session?.clear(true);session=null;known=[];activeTitle='';deepLink='';invite='';
       localStorage.removeItem(prefix+':remember');localStorage.setItem(prefix+':blocked','1');
       if(byLink){localStorage.removeItem('mentor-cloud-remember-v1');localStorage.removeItem(prefix+':identity');}
-      const exiting=client;client=null;history.replaceState(null,'',location.pathname+'?mode=tutor#/tutor');
+      const exiting=client;client=null;history.replaceState(null,'',location.pathname+'?mode=ali');
       show('Đăng xuất','<p>Đang thu hồi phiên của thiết bị…</p>');
       const result=await exiting?.logout();
       if(at!==epoch)return;
@@ -9466,7 +9470,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           if(form.dataset.address!==address){form.dataset.address=address;form.dataset.request=uid();}
           const result=await transport({action:'invite',workspaceId:session.active().workspaceId,email:address,requestId:form.dataset.request});
           if(at!==epoch)return;
-          const link=new URL(location.pathname,location.origin);link.search='mode=tutor';link.hash='/tutor/invite/'+encodeURIComponent(result.token);
+          const link=new URL(location.pathname,location.origin);link.search='mode=ali';link.hash='/ali/invite/'+encodeURIComponent(result.token);
           document.getElementById('invite-result').innerHTML=`<label>Link mời riêng, hết hạn ${esc(new Date(result.expiresAt).toLocaleDateString('vi-VN'))}<input readonly id="tutor-invite" value="${esc(link.href)}"></label><button data-entry="copy">Sao chép link mời</button>`;
         }
        }catch(error){
@@ -9481,14 +9485,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       try {
         switch(b.dataset.entry){
           case 'demo': {
-            const target=new URL(location.href);
-            if(b.dataset.view)target.searchParams.set('tutorView',b.dataset.view);
-            else target.searchParams.delete('tutorView');
-            target.searchParams.delete('tutorItem');history.replaceState(null,'',target);
+            const target=new URL(location.href);target.searchParams.set('sample','1');
+            if(b.dataset.view)target.searchParams.set('view',b.dataset.view);
+            else target.searchParams.delete('view');
+            target.searchParams.delete('item');history.replaceState(null,'',target);
             await demo();break;
           }
-          case 'role':if(ui?.canLeave && !ui.canLeave())break;session.clear(false);sessionStorage.setItem('tutor-demo-role',demoRole==='mentor'?'candidate':'mentor');await demo();break;
-          case 'login':login();break;
+          case 'login':history.replaceState(null,'',location.pathname+'?mode=ali');login();break;
           case 'retry-auth':if(!client.getSession())await client.restore();await signedIn();break;
           case 'directory':await directory();break;
           case 'new':createForm();break;
@@ -9516,12 +9519,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       else login();
       return;
     }
-    if(ali || shared || invite || originalDeepLink || enterExams || accessAccount)login();else welcome();
-    if(new URLSearchParams(location.search).get('sample')==='1' || location.hash==='#/tutor/w/'+demoId){void demo().catch(error=>label(error.message));}
+    if(params.get('sample')==='preview'){welcome();return;}
+    if(byLink || invite || originalDeepLink || enterExams || accessAccount)login();else welcome();
+    if(params.get('sample')==='1' || originalDeepLink===demoId){void demo().catch(error=>label(error.message));}
     else if((byLink || !accessAccount) && location.protocol==='https:' && safeRead(prefix+':remember','')===connection.url && !safeRead(prefix+':blocked',0) && connection.url){
       const at=epoch;
       client=root.MentorCloud.create({...connection,rememberDevice:true});
-      loading('Đang mở lớp','Đang mở lớp riêng…','<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đổi tài khoản</button>');
+      loading('Đang mở lớp','Đang mở lớp riêng…','<button data-entry="retry-auth">Thử kết nối lại</button> <button data-entry="logout">Đăng xuất</button>');
       void client.restore().then(sessionInfo=>{
         if(at!==epoch)return;
         const expected=localStorage.getItem(prefix+':identity');
@@ -9880,7 +9884,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
     if (!fees && params.get('list')==='new'){ filters.saved='new';limit=Infinity; }
     else if (!params.has('mode')) limit=3;
     document.title=(fees?'Học phí và phí học kỳ':'Trường và chương trình tại Đức')+' · Master Mentor';
-    const links=[['Làm đề IELTS','?mode=tutor&tutorView=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=tutor&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']];
+    const links=[['Làm đề IELTS','?mode=ali&view=exams'],['Trường','?mode=schools'],['Chi phí','?mode=fees'],['Hồ sơ mẫu','?mode=sample#/focus'],['Lớp mẫu','?mode=ali&sample=1'],['Hồ sơ riêng','?mode=master#/schools'],['Hướng dẫn sử dụng','?mode=guide']];
     const link=([label,href],icon='')=>'<a href="'+href+'">'+icon+label+'</a>';
     const header=()=>'<header class="sc-header"><a href="?mode=ali" aria-label="ALI · Mở trang chính">ALI</a><nav aria-label="Khám phá">'+
       links.map(item=>link(item)).join('')+'</nav>'+root.MentorSchoolProfile.toolbar()+'</header>';
