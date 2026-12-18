@@ -9108,11 +9108,20 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const demoKey='tutor:example:2', demoId='d12fd181-08a7-4f74-93de-e2ee2c121a7e';
   const demoMembers={mentor:'99999999-0000-4000-a000-000000000001',candidate:'99999999-0000-4000-a000-000000000002'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const requested=()=>['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
+  const requested=()=>location.hash.startsWith("#/m/") || ['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
   function safeRead(key, fallback) {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   const uid=()=>crypto.randomUUID();
   function field(label,name,value='',type='text',extra='') {
     return `<label class="field">${esc(label)}<input type="${type}" name="${name}" value="${esc(value)}" ${extra}></label>`;
+  }
+  // Master 2027 packs the same 16-byte room UUID and 32-byte personal grant
+  // into a fragment. Never send either to a redirect service.
+  function masterGrant(hash) {
+    if(!/^#\/m\/[A-Za-z0-9_-]{64}$/.test(hash))return null;
+    const bytes=atob(hash.slice(4).replace(/-/g,'+').replace(/_/g,'/'));
+    const hex=Array.from(bytes,c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+    const room=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-');
+    return [null,room,hex.slice(32)];
   }
   function start() {
     const host=document.getElementById('app');
@@ -9122,7 +9131,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const connection=config.connection || {};
     const byLink=config.accessMode==='class-link';
     // Remove the capability from the address bar before rendering, loading the class or copying a route.
-    const entryPath=/^#\/(?:join|open|class)\//;
+    const entryPath=/^#\/(?:join|open|class|m)\//;
     if(byLink)root.addEventListener('hashchange',()=>{
       if(entryPath.test(location.hash))location.reload();
     });
@@ -9131,6 +9140,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const shared=entry && location.hash.match(/^#\/class\/([0-9a-f-]{36})\/([0-9a-f]{64})\/([0-9a-f]{64})$/);
     let direct=entry && location.hash.match(/^#\/open\/([0-9a-f-]{36})\/([0-9a-f]{64})$/);
     const url=new URL(location.href),params=url.searchParams;
+    if(entry && location.hash.startsWith('#/m/')){
+      direct=masterGrant(location.hash);
+      url.search='?mode=ali&view=shared-schools';
+    }
     // Legacy grants are bound to the original account. A URL never changes the
     // permissions of an existing session or chooses a role for a new one.
     const accessRole=byLink
