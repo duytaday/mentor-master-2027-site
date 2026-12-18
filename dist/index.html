@@ -1735,10 +1735,9 @@ input:not([type=checkbox]),select,textarea {background:white;border-color:#9ba8b
 }
 
 .tu-app .attempt-card .attempt-actions .paper-original {order:-1;flex:1 0 100%;color:#173e86;background:#ebf2ff;border:1px solid #c5d6ed}
-.tu-app .paper-tools [data-download-paper] {font-size:.85rem;background:white;color:#224686}
 .tu-app .paper-tools [data-open-paper] {margin-left:auto}
 .tu-app dialog.saved-viewer {box-sizing:border-box;position:fixed;inset:0;margin:auto;width:98vw;height:96vh;height:96dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:16px;overflow:hidden;background:white;color:#152743}
-.tu-app dialog.saved-viewer[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+.tu-app dialog.saved-viewer[open] {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 .tu-app dialog.saved-viewer::backdrop {background:#101e36aa}
 .tu-app .saved-viewer header {position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#f1f6ff;border-bottom:1px solid #cfdbed;line-height:1.3}
 .tu-app .saved-viewer header small {display:block;color:#425778}
@@ -1774,6 +1773,89 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
  .tu-app .class-school-tabs button {flex:1 1 auto;font-size:.87rem;padding-inline:8px}
  .tu-app .class-school-dialog {padding-inline:12px}
  .tu-app .class-school-dialog .sc-facts>div {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Saved attempts stay mounted while the conversation opens. */
+.tu-app .saved-viewer header {grid-column:1/-1}
+.tu-app .saved-viewer header>div {flex:1;min-width:0;overflow-wrap:anywhere}
+.tu-app .saved-viewer header button {flex:none;padding:7px 12px}
+.tu-app .saved-viewer [hidden] {display:none!important}
+.tu-app .saved-viewer iframe {min-width:0}
+.tu-app dialog.saved-viewer[open]:has(.paper-discussion:not([hidden])) {grid-template-columns:minmax(0,1fr) clamp(312px,29vw,390px)}
+.tu-app .paper-discussion {overflow:auto;overscroll-behavior:contain;min-width:0;padding:0 14px 14px;background:#f6f9ff;border-left:1px solid #cedcf1;overflow-wrap:anywhere}
+.tu-app .paper-toolbar {display:flex;align-items:center;gap:8px;position:sticky;top:0;padding:9px 0;background:#f6f9ff;z-index:1}
+.tu-app .paper-toolbar select {flex:1;min-width:0;margin:0;font-weight:700}
+.tu-app .paper-response {font-size:.9rem;margin:0 0 10px;color:#304970}
+.tu-app .paper-chat .attempt-review {margin:0 0 9px;padding:12px;border-radius:12px;background:white;border:1px solid #d4e0f3}
+.tu-app .paper-chat h4 {margin:0 0 4px;font-size:1rem}
+.tu-app .paper-chat textarea {width:100%;min-height:96px;font-size:16px;resize:vertical}
+.tu-app .paper-chat [data-review-status] {font-size:.86rem;margin:5px 0}
+@media(max-width:880px){
+ .tu-app dialog.saved-viewer[open]:has(.paper-discussion:not([hidden])) {grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) min(54dvh,460px)}
+ .tu-app .paper-discussion {border-top:2px solid #b9cdec;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+ .tu-app .saved-viewer header strong {display:block;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+ .tu-app .saved-viewer header button {padding-inline:8px}
+}
+
+.tu-app .class-links .class-bell {display:inline-flex;align-items:center;gap:5px;color:#173f95;background:#eff4ff;border-radius:12px;min-width:44px;justify-content:center}
+.tu-app .class-bell b {border-radius:20px;padding:3px 6px;background:#2047a5;color:white;font-size:.78rem}
+.tu-app .class-bell[aria-current] {border-color:#3158aa}
+.tu-app [data-class-pages] {display:grid;grid-template-columns:minmax(235px,29%) minmax(0,1fr);gap:16px;align-items:start}
+.tu-app [data-class-pages]>:is(div,section) {min-width:0;border:1px solid #d2dff2;border-radius:16px;background:white;padding:16px}
+.tu-app .page-directory>div:first-child,.tu-app .page-sheet>div {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tu-app .page-directory h2 {font-size:1rem;margin:0}
+.tu-app [data-page-list] {display:grid;gap:5px;max-height:54dvh;overflow:auto;margin-top:12px}
+.tu-app [data-page-list] button {display:grid;gap:3px;background:white;color:#193257;text-align:left;overflow-wrap:anywhere;white-space:normal;border:1px solid transparent}
+.tu-app [data-page-list] button[aria-pressed=true] {background:#ecf2ff;border-color:#bfd2f4;color:#183e92}
+.tu-app [data-page-list] small,.tu-app .page-sheet small {font-size:.82rem;color:#455d7f;font-weight:400}
+.tu-app .page-sheet :is(input,textarea) {display:block;width:100%;padding:12px 6px;border:0;border-radius:0;color:#142842;background:white}
+.tu-app .page-sheet input {font-size:1.25rem;font-weight:bold;border-bottom:1px solid #dae3f2}
+.tu-app .page-sheet textarea {font-size:1rem;min-height:42dvh;resize:vertical;line-height:1.75}
+@media(max-width:800px){
+ .tu-app [data-class-pages] {grid-template-columns:minmax(0,1fr)}
+ .tu-app [data-page-list] {max-height:155px}
+ .tu-app .class-bell span {display:none}
+}
+@media(max-width:530px){
+ .tu-app .tu-bar .class-links {max-width:62vw;justify-content:flex-end}
+ .tu-app .class-links .class-bell {gap:2px;padding-inline:4px}
+}
+
+.tu-app .page-warning {margin:0;padding:9px;border-radius:9px;color:#714515;background:#fff3d9;font-size:.89rem}
+.tu-app .lesson-log {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.3rem;align-items:start}
+.tu-app [data-lesson-current] {grid-column:1/-1;min-width:0}
+.tu-app [data-lesson-current]:empty {display:none}
+.tu-app .lesson-calendar,.tu-app .lesson-agenda {min-width:0}
+.tu-app .lesson-agenda h2 {font-size:1.12rem}
+.tu-app .month-bar {display:flex;align-items:center;gap:5px;justify-content:space-between;flex-wrap:wrap}
+.tu-app .month-bar button {padding:5px 10px;min-width:38px;min-height:42px;background:#f2f6ff;color:#194193}
+.tu-app .month-bar button:not(:last-child) {font-size:1.45rem;line-height:1}
+.tu-app .month-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 8px;text-align:center}
+.tu-app .month-days span,.tu-app .lesson-calendar small {color:#42618a;font-size:.83rem;font-weight:600;padding-block:4px}
+.tu-app .month-days button {position:relative;min-width:0;min-height:44px;padding:2px 0 6px;background:white;border:1px solid transparent;color:#193456;font-size:.96rem}
+.tu-app .month-days button:has(i) {font-weight:700;background:#e5f6f3;color:#105c54}
+.tu-app .month-days button i {position:absolute;width:5px;height:5px;border-radius:50%;bottom:4px;left:calc(50% - 2.5px);background:currentColor}
+.tu-app .month-days button:is(:hover,[aria-current=date]) {border-color:#3156b0}
+.tu-app .month-days button[aria-pressed=true] {background:#2249ac;color:white}
+.tu-app .lesson-agenda button[data-lesson-id] {grid-template-columns:minmax(0,1fr);width:100%;overflow-wrap:anywhere;white-space:normal}
+.tu-app .lesson-agenda [role=status] {font-size:.86rem;color:#405976}
+.tu-app [data-lesson-current] textarea:not([name=reviewText]) {min-height:74px}
+@media(max-width:1050px){
+ .tu-app .lesson-log {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:500px){
+ .tu-app .lesson-log {padding:9px}
+ .tu-app .month-days {gap:1px}
+ .tu-app .month-bar strong {font-size:.9rem}
+ .tu-app .month-bar button {padding-inline:5px;min-width:32px;font-size:.85rem}
+}
+
+.tu-app .tu-side button.brand {display:flex;justify-content:flex-start;width:100%;background:transparent;border:0;border-bottom:1px solid #d2deee;border-radius:0}
+.tu-app .tu-side .brand strong,.tu-app .ali-mobile {color:#163983;font-size:1.32rem;font-weight:800;letter-spacing:.06em}
+.tu-app .ali-mobile {display:none;border:0;background:transparent;padding:0 6px}
+@media(max-width:840px){
+ .tu-app .tu-bar .ali-mobile {display:inline-flex;align-items:center;min-height:44px}
+ .tu-app .tu-bar>div:first-child>strong {display:none}
 }
 </style>
 </head>
@@ -5439,7 +5521,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     if(!rows.length)return '';
     const filters=[['all','Tất cả',rows.length],['incorrect','Sai',rows.filter(r=>!r.given || r.correct===false).length],
       ['empty','Bỏ trống',rows.filter(r=>!r.given).length],['flag','Đánh dấu',rows.filter(r=>r.flag).length]];
-    return (exam?'<div class="paper-tools"><strong>Toàn bộ bài làm</strong><button type="button" class="primary" data-open-paper>'+(imported(submission)?'Mở bản gốc':'Mở bài đã lưu')+'</button><button type="button" data-download-paper>Tải bài làm đầy đủ</button></div>'+
+    return (exam?'<div class="paper-tools"><strong>Toàn bộ bài làm</strong><button type="button" class="primary" data-open-paper>'+(imported(submission)?'Mở bản gốc':'Mở bài đã lưu')+'</button></div>'+
       '<div class="paper-tabs" role="group" aria-label="Đến từng phần">'+exam.sections.map((part,i)=>'<button type="button" data-go-part="'+i+'">'+label(exam.skill)+' '+(i+1)+'</button>').join('')+'</div>':'')+
       '<div class="review-filters" role="group" aria-label="Lọc câu trả lời">'+filters.map(([key,title,count])=>
       '<button type="button" data-review-filter="'+key+'" aria-pressed="'+(key==='all')+'"'+(!count?' disabled':'')+'>'+title+' · '+count+'</button>').join('')+
@@ -5467,7 +5549,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       '<main><h1>'+title+'</h1><p>'+esc(submission.receivedAt)+'</p><p style="white-space:pre-line">'+esc(submittedDetail(submission.summary).summary)+'</p>'+
       '<p>'+esc(warning)+'</p>'+paperHTML(exam,rows,true)+'</main></html>';
   }
-  // The isolated preview can execute only the original renderer in a verified,
+  // The original renderer is allowed only for a verified,
   // completed snapshot. No script, answers or storage URL are bundled here.
   const snapshots=new Map([
     ['73d063b3e01460562b765fb12fd2cf1ad057f713357ef0e1564083a79d30ca0f','o2ILicjlvVJONFFSY3enRfVlog/Fp719L+Hnbk2OOm0='],
@@ -5486,15 +5568,123 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     return html.replace(/<head>/i,'<head><meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="no-referrer">')
       .replace(/<\/head>/i,'<style>#new-btn,#reset-btn,#save-btn,#help-btn,#save-status,#toast,#status-message,#load-audio-btn,#load-question-btn,#clear-audio-btn,#clear-question-btn,[data-load-map],input[type=file],a[href^="http"]{display:none!important}</style></head>');
   }
-  function openPaper(host,submission,html,review){
+  // Runs in the isolated document. The port only carries question numbers.
+  function paperActions(){
+    const style=document.createElement('style');
+    style.textContent='button[data-paper-note]{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-height:36px;padding:5px 10px;margin:4px 2px;background:#edf3ff;color:#173f9d;border:1px solid #a7bdee;border-radius:9px;font:600 14px/1.3 system-ui;cursor:pointer;white-space:nowrap}button[data-paper-note]:is(:hover,:focus-visible),button[data-paper-note][data-marked]{background:#2048ac;color:white}';
+    document.head.append(style);
+    window.addEventListener('message',function setup(e){
+      if(e.source!==parent||e.data!=='bind-paper'||!e.ports[0])return;
+      window.removeEventListener('message',setup);
+      const port=e.ports[0];
+      let marked=new Set();
+      function paint(){
+        for(const node of document.querySelectorAll('[id^="q-"],[id^="question-"],li[data-question]')){
+          const key=node.dataset.question||/^(?:q|question)-(\d+)$/.exec(node.id)?.[1];
+          if(!key||!/^\d{1,3}$/.test(key))continue;
+          const box=node.closest('.question')||node;
+          let b=box.querySelector('[data-paper-note="'+key+'"]');
+          if(!b){
+            b=document.createElement('button');
+            b.type='button';
+            b.dataset.paperNote=key;
+            b.onclick=event=>{event.stopPropagation();port.postMessage(Number(key));};
+            box.append(b);
+          }
+          const caption='✎ Ghi chú '+key+(marked.has(key)?' •':'');
+          if(b.textContent!==caption){
+            b.textContent=caption;
+            b.setAttribute('aria-label','Ghi chú câu '+key+(marked.has(key)?', đã ghi':''));
+            b.toggleAttribute('data-marked',marked.has(key));
+          }
+        }
+      }
+      port.onmessage=event=>{
+        if(Array.isArray(event.data)){marked=new Set(event.data.map(String));paint();return;}
+        const id=event.data;
+        if(!Number.isInteger(id))return;
+        document.querySelectorAll('#question-nav button')[id-1]?.click();
+        requestAnimationFrame(()=>document.querySelector('[data-paper-note="'+id+'"]')?.scrollIntoView({block:'center'}));
+      };
+      new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});
+      paint();
+    });
+  }
+  function connectNotes(modal,frame,source,submission,review,bridge){
+    const nonce=crypto.randomUUID().replaceAll('-','');
+    const policy="script-src 'nonce-"+nonce+"'";
+    const doc=source.includes("default-src 'none'; script-src ")?
+      source.replace("default-src 'none'; script-src ","default-src 'none'; "+policy+" "):
+      source.replace("default-src 'none';","default-src 'none'; "+policy+";");
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.srcdoc=doc+'<script nonce="'+nonce+'">('+paperActions.toString()+')()<'+'/script>';
+    const {port1,port2}=new MessageChannel();
+    const discussion=document.createElement('aside');
+    discussion.className='paper-discussion';
+    discussion.hidden=true;
+    discussion.setAttribute('aria-label','Ghi chú chung theo câu');
+    discussion.innerHTML='<div class="paper-toolbar"><select aria-label="Chọn câu để ghi chú">'+
+      review.rows.map(r=>'<option value="'+r.id+'">Câu '+r.id+'</option>').join('')+
+      '</select><button type="button">Thu gọn</button></div><p class="paper-response"></p><div class="paper-chat"></div>';
+    modal.append(discussion);
+    const select=discussion.querySelector('select'),chat=discussion.querySelector('.paper-chat');
+    const toggle=modal.querySelector('[data-paper-toggle]');
+    toggle.hidden=false;
+    const attempt=modal.closest('[data-exam-attempt]');
+    const previous=attempt?.querySelector('.question-notes');
+    const originalRow=previous?.closest('[data-question]');
+    let current;
+    function restore(){
+      if(previous && chat.contains(previous))originalRow.append(previous);
+      chat.replaceChildren();
+    }
+    function show(id,jump=false){
+      const row=review.rows.find(q=>q.id===id);
+      if(!modal.open||!modal.isConnected||!row)return;
+      if(current!==id){
+        restore();
+        current=id;
+        select.value=String(id);
+        discussion.querySelector('.paper-response').textContent='Đã trả lời · '+(row.given||'Bỏ trống')+'   /   Đáp án · '+row.expected;
+        if(originalRow?.dataset.question===String(id))chat.append(previous);
+        else root.MentorNotebook.mountQuestionNotes(chat,bridge,submission.id,id);
+      }
+      discussion.hidden=false;
+      toggle.setAttribute('aria-expanded','true');
+      discussion.scrollTop=0;
+      if(jump)port1.postMessage(id);
+      select.focus({preventScroll:true});
+    }
+    function hide(){
+      discussion.hidden=true;
+      toggle.setAttribute('aria-expanded','false');
+      toggle.focus();
+    }
+    toggle.onclick=()=>discussion.hidden?show(Number(select.value),true):hide();
+    discussion.querySelector('button').onclick=hide;
+    select.onchange=()=>show(Number(select.value),true);
+    port1.onmessage=e=>show(e.data);
+    const marks=()=>{
+      const ids=Array.from(attempt?.querySelectorAll('[data-question-notes][data-marked]')||[],b=>Number(b.dataset.questionNotes));
+      port1.postMessage(ids);
+      for(const o of select.options)o.textContent='Câu '+o.value+(ids.includes(Number(o.value))?' •':'');
+    };
+    modal.addEventListener('paper-marks',marks);
+    frame.addEventListener('load',()=>{
+      frame.contentWindow?.postMessage('bind-paper','*',[port2]);
+      marks();
+    },{once:true});
+    modal.addEventListener('close',()=>{restore();port1.close();},{once:true});
+  }
+  function openPaper(host,submission,html,review,bridge){
     const modal=document.createElement('dialog');
     modal.className='saved-viewer';
     modal.setAttribute('aria-label','Xem bài đã lưu');
-    modal.innerHTML='<header><div><strong>'+esc(submission.requirements?.title)+'</strong><small>Lần '+esc(submission.version)+' · Chỉ xem</small></div>'+
-      '<button type="button" autofocus>Đóng</button></header><p role="status">Đang mở bài đã lưu…</p>';
+    modal.innerHTML='<header><div><strong>'+esc(submission.requirements?.title)+'</strong><small>Lần '+esc(submission.version)+' · Bài đã lưu</small></div>'+
+      '<button type="button" data-paper-toggle aria-expanded="false" hidden>Ghi chú</button><button type="button" autofocus>Đóng</button></header><p role="status">Đang mở bài đã lưu…</p>';
     host.append(modal);
     modal.addEventListener('close',()=>modal.remove(),{once:true});
-    modal.querySelector('button').onclick=()=>modal.close();
+    modal.querySelector('[autofocus]').onclick=()=>modal.close();
     modal.showModal();
     const render=src=>{
       if(!modal.isConnected||!modal.open)return;
@@ -5502,13 +5692,15 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       frame.setAttribute('sandbox',src?'allow-scripts':'');
       frame.referrerPolicy='no-referrer';
       frame.title=src?'Bản gốc đã lưu':'Bản nộp đã lưu';
-      frame.srcdoc=src||exportPaper(submission,review);
+      const source=src||exportPaper(submission,review);
+      if(bridge.reviewNotebook && root.MentorNotebook?.mountQuestionNotes)connectNotes(modal,frame,source,submission,review,bridge);
+      else frame.srcdoc=source;
       if(!src)modal.querySelector('small').textContent+=' · Bản nộp trên web';
       modal.querySelector('[role=status]').replaceWith(frame);
     };
     void originalDocument(html,submission).then(render,()=>render(''));
   }
-  function bindPaper(panel,submission,review,html){
+  function bindPaper(panel,submission,review,html,bridge){
     const area=panel.querySelector('[data-original-rows]');
     const focus=el=>{el.focus({preventScroll:true});el.scrollIntoView({block:'start'});};
     area.querySelectorAll('audio').forEach(player=>{
@@ -5521,14 +5713,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(!b)return;
       if(b.hasAttribute('data-open-paper')){
         area.querySelectorAll('audio').forEach(a=>a.pause());
-        openPaper(panel,submission,html,review);
-      }else if(b.hasAttribute('data-download-paper')){
-        const blob=new Blob([exportPaper(submission,review)],{type:'text/html;charset=utf-8'});
-        const link=document.createElement('a');
-        link.href=URL.createObjectURL(blob);
-        link.download=String(submission.requirements?.title||review.exam.skill).replace(/[^a-zA-Z0-9]+/g,'-').slice(0,80)+'-lan-'+Number(submission.version)+'.html';
-        link.click();
-        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+        openPaper(panel,submission,html,review,bridge);
       }else if(b.hasAttribute('data-go-part')){
         const part=area.querySelector('[data-paper-part="'+b.dataset.goPart+'"]');
         if(part.hidden)area.querySelector('[data-review-filter="all"]').click();
@@ -5556,7 +5741,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const review=reviewData(html,panel.dataset.attemptSkill,submission);
       if(!panel.isConnected)return;
       panel.querySelector('[data-original-rows]').innerHTML=attemptRows(review.rows,review.exam,submission);
-      bindPaper(panel,submission,review,html);
+      bindPaper(panel,submission,review,html,bridge);
       status.textContent=review.warning;
       if(panel.dataset.openPaper==='true')panel.querySelector('[data-open-paper]').click();
     }catch{
@@ -5928,7 +6113,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     'shared-notes': 'Ghi chú chung',
     'cv-files': 'Hồ sơ nộp CV',
     reports: 'Báo cáo tuần',
-    inbox: 'Cập nhật cần xem',
+    inbox: 'Notification',
     search: 'Tìm kiếm',
   };
   const statusNames = {
@@ -6250,7 +6435,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function home() {
       const p = proj(),
-        mine = p.queue[role()],
+        unsubmitted = new Set(p.tasks.filter(t=>t.owner==='candidate' && t.requiresReview && !t.latestSubmission &&
+          ['not-started','active'].includes(t.status)).map(t=>t.id)),
+        mine = tutor() ? p.queue.mentor : p.queue.candidate.filter(q=>q.kind==='task' && unsubmitted.has(q.taskId)),
         fix = p.tasks.filter((t) => t.status === (tutor() ? 'blocked' : 'changes'));
       const progress = p.progress || {},
         caption = progress.unknown
@@ -6287,13 +6474,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '<div class="tu-hero"><div><h2>' +
         E(tutor() ? 'Chờ tôi xử lý' : 'Việc hôm nay') +
         '</h2><p>' +
-        E(mine.length ? mine[0].title + ' · ' + mine[0].label : 'Chưa có bài đang chờ bạn.') +
+        E(mine.length ? mine[0].title + ' · ' + mine[0].label : tutor() ? 'Chưa có bài đang chờ bạn.' : 'Không còn bài tập chưa nộp.') +
         '</p></div>' +
         (mine.length
           ? queueLink(mine[0], 'Mở việc đầu tiên')
           : tutor()
             ? button('edit-plan', 'Chỉnh kế hoạch', '', true)
-            : source('wishes', '', 'Thêm nguyện vọng')) +
+            : '') +
         '</div>' +
         '<div class="class-road-entry">' + source('roadmap', '', 'Xem sơ đồ lộ trình →') + '</div>' +
         '<div class="tu-metrics">' +
@@ -6303,7 +6490,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         metricCard('Nộp đúng hạn', p.onTime.met + ' / ' + p.onTime.total, p.onTime.total ? 'Tính trên các bài đã tới hạn.' : 'Chưa có bài tới hạn để tính.') +
         '</div><div class="studio-dashboard"><div>' +
         section(
-          tutor() ? 'Bước tiếp theo của gia sư' : 'Bước tiếp theo của học viên',
+          tutor() ? 'Bước tiếp theo của gia sư' : 'Bài tập chưa nộp',
           cards(mine.map(queueRow)) || empty('Chưa có hành động đang chờ.'),
         ) +
         (tutor()
@@ -7027,6 +7214,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       );
     }
     function sessionsView() {
+      if(bridge.reviewNotebook && !item)return '<section class="lesson-log" data-lesson-log></section>';
       const p = proj(),
         sessions = array(snap().sessions),
         selected = locate('sessions', item);
@@ -7056,7 +7244,6 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           ...prep.priorities.map((id) => task(id, p)),
         ].filter(Boolean);
       return (
-        (bridge.reviewNotebook?'<section class="lesson-log" data-lesson-log></section><details class="lesson-prep"><summary>Bài nộp, biên bản và công việc liên quan</summary>':'') +
         (tutor()
           ? '<div class="actions">' +
             button('session', 'Ghi buổi học', '', true) +
@@ -7082,7 +7269,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           'Buổi học đã ghi',
           cards(sessions.map((s) => row(s.title, displayDate(s.date), source('sessions', s.id, 'Mở biên bản')))) ||
             empty(tutor()?'Ghi buổi học đầu tiên để lưu lại nội dung trao đổi và giao bài.':'Khi gia sư ghi lại buổi học, bạn sẽ xem được biên bản ở đây.'),
-        ) + (bridge.reviewNotebook?'</details>':'')
+        )
       );
     }
     function libraryView() {
@@ -7789,13 +7976,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const section=container.ownerDocument.createElement('section');
       section.className='question-notes shared-writing';
       section.setAttribute('aria-label','Trao đổi câu '+number);
-      section.innerHTML=[role(),role()==='mentor'?'candidate':'mentor'].map(author=>
-        '<section class="attempt-review" data-note-question="'+E(number)+'" data-attempt-review="'+E(key)+'" data-note-role="'+author+'">'+
-        '<h4>'+(author===role()?'Bạn':'Người cùng lớp')+' · Câu '+E(number)+'</h4><p data-review-status role="status">Đang tải ghi chú…</p><div data-review-controls></div></section>'
-      ).join('');
       row.append(section);
       button.setAttribute('aria-expanded','true');
-      section.querySelectorAll('[data-attempt-review]').forEach(part=>root.MentorNotebook.bindAttemptReview(part,bridge));
+      root.MentorNotebook.mountQuestionNotes(section,bridge,key,number);
     }
     function attachQuestionButtons(attempt){
       if(!attempt?.isConnected || !bridge.reviewNotebook)return;
@@ -7950,7 +8133,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       library: libraryView,
       'shared-schools': () => '<div data-shared-schools></div>',
       'shared-notes': () => bridge.reviewNotebook
-        ? '<div class="shared-writing">'+[role(),role()==='mentor'?'candidate':'mentor'].map(noteRole=>'<section class="attempt-review" data-attempt-review="class-notes" data-note-role="'+noteRole+'" data-learner="'+E(bridge.userId())+'"><h2>'+(noteRole===role()?'Bạn':'Người cùng lớp')+'</h2><p role="status" data-review-status>Đang tải ghi chú…</p><div data-review-controls></div></section>').join('')+'</div>'
+        ? '<div data-class-pages></div>'
         : empty('Ghi chú chung nằm trong lớp riêng.'),
       'cv-files': () => '<section class="cv-library"><h2>Tài liệu ứng tuyển</h2><p>Lưu CV, thư ứng tuyển và minh chứng. Tệp mới chỉ hiển thị với người tải lên.</p>'+button('open-cv-files','Quản lý tệp hồ sơ','',true)+'</section>',
       reports: reportsView,
@@ -8040,8 +8223,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         ['Tra cứu', ['library','search','guide']]
       ];
       const marks = {'shared-schools':'☆','shared-notes':'✎','cv-files':'▥',guide:'?',home:'⌂',plan:'▤',tasks:'☑',exams:'✎',skills:'↗',wishes:'☆',sessions:'◷',library:'▥',reports:'▧',inbox:'▣',search:'⌕',roadmap:'↳'};
+      const unread=array(proj().updates).filter(u=>u.recipient===role() && !u.read && !u.readBy?.includes?.(get('userId'))).length;
+      const notification='<button type="button" class="class-bell" data-tu-view="inbox"'+(view==='inbox'?' aria-current="page"':'')+' aria-label="Notification'+(unread?' · '+unread+' chưa đọc':'')+'">'+
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8M10 20q2 2 4 0"/></svg><span>Notification</span>'+
+        (unread?'<b>'+Math.min(99,unread)+(unread>99?'+':'')+'</b>':'')+'</button>';
       const btns = navGroups.map(([heading, keys]) =>
-        '<div class="studio-navgroup"><p>' + heading + '</p>' + keys.map(k =>
+        '<div class="studio-navgroup"><p>' + heading + '</p>' + keys.filter(k=>k!=='inbox').map(k =>
           '<button data-tu-view="' + k + '"' + (view === k ? ' class="active" aria-current="page"' : '') +
           '><span aria-hidden="true">' + (root.MentorSurfaces?.icon(k,marks[k]) ?? marks[k]) + '</span>' + E(views[k]) + '</button>'
         ).join('') + '</div>'
@@ -8057,7 +8244,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         exams:'Luyện đề, xem kết quả và mang những câu còn vướng vào buổi học.',
         skills:'Theo dõi năng lực qua bằng chứng đã có, không chỉ qua số bài hoàn thành.',
         roadmap:'Xem đích đến và các mốc cần đạt. Mở từng mốc để kiểm tra điều kiện.',
-        sessions:bridge.reviewNotebook?'Mỗi buổi có một ghi chú chung. Ngày và giờ được lưu ngay khi mở ghi chú mới.':'Chuẩn bị câu hỏi trước buổi học và chốt bước tiếp theo sau buổi học.',
+        sessions:bridge.reviewNotebook?'Chọn ngày để xem buổi học, ghi nội dung và bài tập về nhà.':'Chuẩn bị câu hỏi trước buổi học và chốt bước tiếp theo sau buổi học.',
         reports:'Nhìn lại kết quả trong tuần và điều chỉnh kế hoạch tuần tới.',
         wishes:'Nêu mục tiêu hoặc khó khăn để cùng gia sư thống nhất hướng xử lý.',
         inbox:'Đọc những thay đổi mới và mở đúng bài hoặc nội dung cần phản hồi.',
@@ -8095,12 +8282,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           '</h1>' + (viewHelp[view]?'<p class="view-help">'+E(viewHelp[view])+'</p>':'') + '</div></header>' +
           workflow + pages[view]();
       container.innerHTML =
-        '<div class="tu-app"><a class="skip-link" href="#tu-main">Đến nội dung</a><aside class="tu-side"><div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>Master Mentor</strong></div><nav aria-label="Mục trong workspace">' +
+        '<div class="tu-app"><a class="skip-link" href="#tu-main">Đến nội dung</a><aside class="tu-side"><button class="brand" type="button" data-workflow-view="home" aria-label="ALI · Hôm nay"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>ALI</strong></button><nav aria-label="Mục trong workspace">' +
         btns + (bridge.openNotebook?'<div class="studio-navgroup"><p>Sổ tay</p>'+button('open-notes','Ghi chú riêng và chung')+button('open-files','Tài liệu cá nhân')+'</div>':'') +
-        '</nav></aside><div class="tu-workspace"><header class="tu-bar"><div><strong>' +
+        '</nav></aside><div class="tu-workspace"><header class="tu-bar"><div><button type="button" class="ali-mobile" data-workflow-view="home" aria-label="ALI · Hôm nay">ALI</button><strong>' +
         E(get('workspaceName') || 'Workspace học tập') +
         '</strong></div><div class="class-links">' +
-        button('change-workspace', 'Lớp học của tôi') +
+        notification + button('change-workspace', 'Lớp học của tôi') +
         (bridge.openMembers && tutor() ? button('members', 'Thành viên') : '') +
         '</div>' +
         chooser +
@@ -8128,6 +8315,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           .then(()=>attachQuestionButtons(attempt));
         else attachQuestionButtons(attempt);
       });
+      const pagesPanel=container.querySelector('[data-class-pages]');
+      if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindClassPages(pagesPanel,bridge);
       const log=container.querySelector('[data-lesson-log]');
       if(log && bridge.reviewNotebook)root.MentorNotebook.bindLessonLog(log,bridge,snap().timezone||'Asia/Ho_Chi_Minh');
       const schools=container.querySelector('[data-shared-schools]');
@@ -8655,7 +8844,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
     }
     function refresh() {
-      if (!container || !snap() || editor || pendingCommands.size || container.querySelector('[data-attempt-review],[data-shared-schools],[data-lesson-log]')) return;
+      if (!container || !snap() || editor || pendingCommands.size || container.querySelector('[data-attempt-review],[data-shared-schools],[data-lesson-log],[data-class-pages]')) return;
       if (container.querySelector('form')?.contains(container.ownerDocument.activeElement) || container.querySelector('[data-practice-shelf]')?.contains(container.ownerDocument.activeElement)) return;
       render();
     }
@@ -9852,28 +10041,62 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     const roles=[bridge.role(),bridge.role()==='mentor'?'candidate':'mentor'];
     const day=new Intl.DateTimeFormat('vi-VN',{timeZone:zone,day:'2-digit',month:'2-digit',year:'numeric'});
     const clock=new Intl.DateTimeFormat('vi-VN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-    host.innerHTML='<div class="lesson-head"><h2>Ghi chú buổi học</h2>'+
-      '<button type="button" class="primary" data-lesson-create>+ Mở ghi chú mới</button>'+
-      '</div><p role="status">Đang mở sổ buổi học…</p><div data-lesson-current></div><div data-lesson-history></div>';
+    const key=date=>day.format(date).split('/').reverse().join('-');
+    const pretty=date=>date.split('-').reverse().join('/');
+    let picked=key(new Date());
+    host.innerHTML='<div class="lesson-calendar"><div class="month-bar"><button type="button" data-month="-1" aria-label="Tháng trước">‹</button>'+
+      '<strong aria-live="polite"></strong><button type="button" data-month="1" aria-label="Tháng sau">›</button>'+
+      '<button type="button" data-month="0">Hôm nay</button></div><div class="month-days" role="group" aria-label="Chọn ngày học"></div>'+
+      '<small>● Có ghi chú buổi học</small></div><div class="lesson-agenda"><div class="lesson-head"><h2></h2>'+
+      '<button type="button" class="primary" data-lesson-create>+ Thêm buổi</button></div><p role="status">Đang mở lịch…</p>'+
+      '<div data-lesson-history></div></div><div data-lesson-current></div>';
+    const grid=host.querySelector('.month-days');
     const status=host.querySelector('[role=status]'), current=host.querySelector('[data-lesson-current]');
     const history=host.querySelector('[data-lesson-history]'), create=host.querySelector('[data-lesson-create]');
     let items=[], selected='', pending, working=false, version=0, last='';
-    const label=item=>'Buổi '+item.number+' · '+clock.format(item.opened);
+    const label=item=>'Buổi '+item.number+' · Mở '+(item.date!==key(item.opened)?day.format(item.opened)+' ':'')+clock.format(item.opened);
+    const iso=date=>date.toISOString().slice(0,10);
+    host.querySelector('.lesson-calendar').onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b || working || pending)return;
+      const step=Number(b.dataset.month);
+      const [year,month]=picked.split('-').map(Number);
+      picked=b.dataset.day || (step?iso(new Date(Date.UTC(year,month-1+step,1))):key(new Date()));
+      open(null);
+      if(b.dataset.day)grid.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    };
     function render(){
       const days=new Map();
       items.forEach(item=>{
-        const group=day.format(item.opened);
-        if(!days.has(group))days.set(group,[]);
-        const rows=days.get(group);
+        if(!days.has(item.date))days.set(item.date,[]);
+        const rows=days.get(item.date);
         item.number=rows.length+1;
         rows.push(item);
       });
-      const html=[...days.entries()].reverse().map(([date,rows])=>
-        '<section><h3>'+esc(date)+'</h3>'+rows.reverse().map(item=>
-          '<button type="button" data-lesson-id="'+esc(item.id)+'" aria-pressed="'+(item.id===selected)+'">'+
-          '<strong>'+esc(label(item))+'</strong><span>'+esc(item.preview || 'Chưa ghi nội dung')+'</span></button>'
-        ).join('')+'</section>').join('') ||
-        '<p class="tu-empty">Mở ghi chú mới khi bắt đầu buổi học. Ngày và giờ mở sẽ được lưu ngay.</p>';
+      const [year,month]=picked.split('-').map(Number);
+      const start=(new Date(Date.UTC(year,month-1,1)).getUTCDay()+6)%7;
+      const count=new Date(Date.UTC(year,month,0)).getUTCDate(),today=key(new Date());
+      const monthTitle=host.querySelector('.month-bar strong');
+      const caption='Tháng '+month+' · '+year;
+      if(monthTitle.textContent!==caption)monthTitle.textContent=caption;
+      let cells=['T2','T3','T4','T5','T6','T7','CN'].map(d=>'<span>'+d+'</span>').join('')+'<i></i>'.repeat(start);
+      for(let i=1;i<=count;i++){
+        const date=picked.slice(0,8)+String(i).padStart(2,'0');
+        const total=days.get(date)?.length||0;
+        cells+='<button type="button" data-day="'+date+'" aria-pressed="'+(date===picked)+'"'+(date===today?' aria-current="date"':'')+
+          ' aria-label="'+pretty(date)+(total?' · '+total+' buổi':'')+'">'+i+(total?'<i aria-hidden="true"></i>':'')+'</button>';
+      }
+      if(grid.markup!==cells){
+        const focus=document.activeElement?.dataset?.day;
+        grid.innerHTML=cells;grid.markup=cells;
+        if(focus)grid.querySelector('[data-day="'+focus+'"]')?.focus({preventScroll:true});
+      }
+      host.querySelector('.lesson-agenda h2').textContent=pretty(picked);
+      const html=(days.get(picked)||[]).slice().reverse().map(item=>
+        '<button type="button" data-lesson-id="'+esc(item.id)+'" aria-pressed="'+(item.id===selected)+'">'+
+        '<strong>'+esc(label(item))+'</strong><span>'+esc(item.preview || 'Chưa ghi nội dung')+'</span>'+
+        (item.homework?'<small>Bài tập · '+esc(item.homework)+'</small>':'')+'</button>'
+      ).join('')||'<p class="tu-empty">Chưa có buổi học trong ngày này. Chọn “Thêm buổi” để ghi lại nội dung.</p>';
       if(html!==last){
         const focused=host.ownerDocument.activeElement?.dataset?.lessonId;
         history.innerHTML=html;last=html;
@@ -9885,10 +10108,10 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       render();
       if(!item){current.replaceChildren();return;}
       const owner=item.author_id===bridge.userId()?roles[0]:roles[1];
-      current.innerHTML='<div class="lesson-head"><h3 tabindex="-1">'+esc(day.format(item.opened))+' · '+esc(label(item))+'</h3>'+
+      current.innerHTML='<div class="lesson-head"><h3 tabindex="-1">'+esc(pretty(item.date))+' · '+esc(label(item))+'</h3>'+
         '<button type="button" data-lesson-close>Đóng ghi chú</button></div>'+
         '<div class="shared-writing">'+roles.map(role=>
-          '<section class="attempt-review" data-lesson="'+esc(item.context)+'" data-lesson-owner="'+owner+'" data-note-role="'+role+'"><h4>'+
+          '<section class="attempt-review" data-lesson="'+esc(item.context)+'" data-lesson-date="'+item.date+'" data-lesson-owner="'+owner+'" data-note-role="'+role+'"><h4>'+
           (role===bridge.role()?'Bạn':'Người cùng lớp')+'</h4><p data-review-status role="status">Đang tải…</p><div data-review-controls></div></section>'
         ).join('')+'</div>';
       current.querySelectorAll('[data-lesson]').forEach(panel=>bindAttemptReview(panel,bridge));
@@ -9899,9 +10122,10 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       const stamp=note.context.slice(lessonPrefix.length,lessonPrefix.length+24);
       const opened=new Date(stamp);
       if(!Number.isFinite(opened.valueOf()) || note.context!==lessonPrefix+opened.toISOString()+':'+note.id)return null;
-      let preview='';
-      try{preview=String(JSON.parse(note.body).text||'').slice(0,96);}catch{}
-      return {...note,opened,preview};
+      let data={};
+      try{data=JSON.parse(note.body)||{};}catch{}
+      const date=/^\d{4}-\d{2}-\d{2}$/.test(data.date)?data.date:key(opened);
+      return {...note,opened,date,preview:String(data.text||data.extra||'').slice(0,96),homework:String(data.homework||'').slice(0,96)};
     }
     const byTime=(a,b)=>a.opened-b.opened||a.id.localeCompare(b.id);
     async function refresh(){
@@ -9910,6 +10134,17 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
         const list=await listNotes(bridge);
         if(!host.isConnected || seq!==version)return;
         items=list.map(toItem).filter(Boolean).sort(byTime);
+        const replies=new Map(list.filter(n=>n.visibility==='shared' && n.context?.endsWith(':reply')).map(n=>[n.context,n.body]));
+        for(const item of items){
+          const reply=replies.get(item.context+':reply');
+          if(reply){
+            try{
+              const data=JSON.parse(reply);
+              item.preview ||= String(data.text||data.extra||'').slice(0,96);
+              item.homework ||= String(data.homework||'').slice(0,96);
+            }catch{}
+          }
+        }
         render();
         if(!working && !pending)status.textContent='';
       }catch{if(!working && !pending)status.textContent='Chưa tải được các buổi học. Đang thử lại…';}
@@ -9921,7 +10156,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       if(!pending){
         const opened=new Date().toISOString(), id=crypto.randomUUID();
         pending={p_id:id,p_context:lessonPrefix+opened+':'+id,p_visibility:'shared',
-          p_title:'Ghi chú buổi học',p_body:JSON.stringify({text:'',score:null})};
+          p_title:'Ghi chú buổi học',p_body:JSON.stringify({date:picked,text:'',score:null})};
       }
       status.textContent='Đang lưu thời điểm mở buổi học…';
       try{
@@ -9931,7 +10166,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
         if(!item)throw Error('Invalid lesson receipt');
         pending=null;
         items=[...items.filter(n=>n.id!==item.id),item].sort(byTime);
-        create.textContent='+ Mở ghi chú mới';
+        create.textContent='+ Thêm buổi';
         status.textContent='Đã lưu thời điểm mở buổi học.';
         open(item);
         void refresh();
@@ -9985,6 +10220,15 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       }
     }).catch(()=>{}); // Keep the description derived from the exam file.
   }
+  function mountQuestionNotes(section,bridge,key,number){
+    const me=bridge.role();
+    section.innerHTML=[me,me==='mentor'?'candidate':'mentor'].map(author=>
+      '<section class="attempt-review" data-note-question="'+esc(number)+'" data-attempt-review="'+esc(key)+'" data-note-role="'+author+'">'+
+      '<h4>'+(author===me?'Bạn':'Người cùng lớp')+' · Câu '+esc(number)+'</h4><p data-review-status role="status">Đang tải ghi chú…</p><div data-review-controls></div></section>'
+    ).join('');
+    section.querySelectorAll('[data-attempt-review]').forEach(part=>bindAttemptReview(part,bridge));
+  }
+  const writes=new WeakMap();
   function bindAttemptReview(panel, bridge) {
     const quick=panel.dataset.examNote;
     const examTitle=quick?panel.closest('[data-practice-card]').querySelector('h2').textContent:'';
@@ -10010,7 +10254,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       if(!note) return blank;
       try {
         const found=JSON.parse(note.body);
-        return {signedBy:typeof found.signedBy==='string'?found.signedBy:'',text:typeof found.text==='string'?found.text:'',score:subjective?(typeof found.band==='number' && found.band>=0 && found.band<=9 && Number.isInteger(found.band*2)?String(found.band):''):(Number.isInteger(found.score) && found.score>=0 && found.score<=40?String(found.score):'')};
+        return {...(lesson?{homework:String(found.homework||''),extra:String(found.extra||'')}:{}),signedBy:typeof found.signedBy==='string'?found.signedBy:'',text:typeof found.text==='string'?found.text:'',score:subjective?(typeof found.band==='number' && found.band>=0 && found.band<=9 && Number.isInteger(found.band*2)?String(found.band):''):(Number.isInteger(found.score) && found.score>=0 && found.score<=40?String(found.score):'')};
       } catch {return {text:note.body,score:'',signedBy:''};}
     }
     function remember(draft) {
@@ -10031,8 +10275,10 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
         }
         for(const button of area?.querySelectorAll('[data-question-notes]')||[]){
           const id=button.dataset.questionNotes;
+          button.toggleAttribute('data-marked',ids.has(id));
           button.textContent='Ghi chú câu '+id+(ids.has(id)?' · Đã ghi':'');
         }
+        area?.querySelector('dialog.saved-viewer')?.dispatchEvent(new Event('paper-marks'));
       }
       if(canWrite && !loaded) signature=list.find(n=>n.context===signatureContext && n.visibility==='private' && n.author_id===me);
       return list.find(n=>n.context===context && n.visibility==='shared' &&
@@ -10084,10 +10330,20 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       box.applySignature=next=>{signature=next;show();};
       signature?show():edit();
     }
-    const values=()=>({text:field('reviewText').value,score:field('reviewScore')?.value||'',
+    const values=()=>({...(lesson?{date:panel.dataset.lessonDate,homework:field('homework').value,extra:field('extra').value}:{}),text:field('reviewText').value,score:field('reviewScore')?.value||'',
       signedBy:signature?.body || body(record).signedBy || ''});
-    const same=(a,b)=>a.text===b.text && a.score===b.score && (a.signedBy||'')===(b.signedBy||'');
-    async function save() {
+    const same=(a,b)=>a.text===b.text && (a.homework||'')===(b.homework||'') && (a.extra||'')===(b.extra||'') && a.score===b.score && (a.signedBy||'')===(b.signedBy||'');
+    function save(){
+      const pending=persist();
+      if((question||lesson) && !writes.has(bridge))writes.set(bridge,new Map());
+      if((question||lesson) && !queued){
+        const map=writes.get(bridge);
+        map.set(context,pending);
+        pending.finally(()=>{if(map.get(context)===pending)map.delete(context);});
+      }
+      return pending;
+    }
+    async function persist() {
       if(!loaded || !canWrite)return;
       if(saving){queued=true;return;}
       const entry=values();
@@ -10095,7 +10351,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       if(field('reviewScore') && !field('reviewScore').validity.valid){
         status.textContent=subjective?'Nhập band 0 đến 9 theo bước 0.5.':'Nhập số câu đúng từ 0 đến 40.';return;
       }
-      if(same(entry,body(record)) || (!record && !entry.text.trim() && !entry.score)){
+      if(same(entry,body(record)) || (!record && !entry.text.trim() && !entry.score && !entry.homework?.trim() && !entry.extra?.trim())){
         try{store.remove(context);}catch{}
         status.textContent=record?'Đã lưu · '+format(record.updated_at):'Tự lưu khi bạn dừng nhập.';
         return;
@@ -10103,9 +10359,14 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
       saving=true;
       status.textContent='Đang lưu…';
       try {
-        const params={p_id:record?.id||await id(),p_title:title,p_body:JSON.stringify({text:entry.text,...(entry.signedBy?{signedBy:entry.signedBy}:{}),[subjective?'band':'score']:entry.score===''?null:Number(entry.score)})};
+        const params={p_id:record?.id||await id(),p_title:title,p_body:JSON.stringify({text:entry.text,...(lesson?{date:entry.date,homework:entry.homework,extra:entry.extra}:{}),...(entry.signedBy?{signedBy:entry.signedBy}:{}),[subjective?'band':'score']:entry.score===''?null:Number(entry.score)})};
         record=await bridge.reviewNotebook(record?'update':'create',record?
           {...params,p_version:record.revision}:{...params,p_context:context,p_visibility:'shared'});
+        if(question || lesson){
+          const saved=(await bridge.reviewNotebook('list')).find(n=>n.id===record.id && n.context===context && n.author_id===me && n.visibility==='shared');
+          if(!saved || !same(entry,body(saved)))throw Error('Missing note confirmation');
+          record=saved;
+        }
         if(same(entry,values())){
           try{store.remove(context);}catch{}
           status.textContent='Đã lưu · '+format(record.updated_at);
@@ -10138,6 +10399,9 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     }
     async function load(){
       try {
+        if((question||lesson) && canWrite){
+          while(writes.get(bridge)?.has(context))await writes.get(bridge).get(context);
+        }
         record=await find();
         if(!panel.isConnected)return;
         if(!canWrite){
@@ -10152,6 +10416,8 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
           status.textContent=record?'Cập nhật '+format(record.updated_at):'Chưa có ghi chú.';
           pane.innerHTML=((full||subjective) && review.score!==''?'<p><strong>Điểm đã kiểm tra · '+(subjective?'band '+esc(review.score):esc(review.score)+'/40')+'</strong></p>':'')+
             (review.text?'<p class="preline">'+esc(review.text)+'</p>':'')+
+            (review.homework?'<strong>Bài tập về nhà</strong><p class="preline">'+esc(review.homework)+'</p>':'')+
+            (review.extra?'<strong>Thông tin bổ sung</strong><p class="preline">'+esc(review.extra)+'</p>':'')+
             (review.signedBy?'<p class="note-byline">Ký tên · '+esc(review.signedBy)+'</p>':'');
           return;
         }
@@ -10160,13 +10426,17 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
           '<textarea name="reviewText" aria-label="Ghi chú đề · '+esc(examTitle)+'" rows="1" maxlength="600" placeholder="Thêm ghi chú chung…"></textarea>'+
           '<p data-review-conflict class="preline" hidden></p><button type="button" data-review-replace hidden>Dùng bản nháp thay bản trên máy chủ</button><button type="button" data-review-retry hidden>Lưu lại</button>':
           '<label>'+(lesson?'Nội dung buổi học':question?'Ghi chú của bạn cho câu '+question:general?'Ghi chú của bạn':learnerNote?'Câu hỏi hoặc việc bạn muốn trao đổi':'Nhận xét cho lần nộp này')+'<textarea name="reviewText" rows="4" maxlength="'+(lesson?6000:3000)+'" placeholder="'+(lesson?'Hôm nay đã học gì? Việc cần làm tiếp theo…':question?'Ghi lại cách làm hoặc điều cần hỏi…':general?'Việc cần theo dõi trong lớp…':learnerNote?'Bạn muốn trao đổi thêm về câu nào?':'Gợi ý cách sửa hoặc bước tiếp theo…')+'"></textarea></label>'+
+          (lesson?'<label>Bài tập về nhà<textarea name="homework" rows="2" maxlength="2500" placeholder="Việc cần làm và hạn nộp…"></textarea></label>'+
+          '<label>Thông tin bổ sung<textarea name="extra" rows="2" maxlength="1500" placeholder="Tài liệu, lịch hẹn, điều cần hỏi…"></textarea></label>':'')+
           (full?'<label>Số câu đúng đã kiểm tra (trên 40)<input name="reviewScore" type="number" min="0" max="40" step="1"></label>':subjective?'<label>Band đã chấm<input name="reviewScore" type="number" min="0" max="9" step="0.5"></label>':'')+
           '<p data-review-conflict class="preline" hidden></p><button type="button" data-review-replace hidden>Dùng bản nháp thay bản trên máy chủ</button> <button type="button" data-review-retry>Lưu lại</button>';
         field('reviewText').value=entry.text;
+        if(lesson){field('homework').value=entry.homework||'';field('extra').value=entry.extra||'';}
         if(full||subjective)field('reviewScore').value=entry.score;
         loaded=true;
         if(!quick)signatureControls();
-        else field('reviewText').addEventListener('blur',()=>{
+        if(quick || question || lesson)pane.addEventListener('focusout',e=>{
+          if(pane.contains(e.relatedTarget))return;
           if(edited && timer){clearTimeout(timer);timer=null;void save();}
         });
         pane.querySelector('[data-review-retry]').onclick=()=>{clearTimeout(timer);void save();};
@@ -10195,6 +10465,147 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     }
     void load();
     if(quick && !canWrite)return load;
+  }
+  // A new shared version points at the page that was actually opened. Two
+  // simultaneous edits are siblings. Neither can overwrite the other's text.
+  function bindClassPages(panel,bridge){
+    const prefix='class-notes:page:',draftKey='class-notes:pending';
+    const store=bridge.draftStore;
+    panel.innerHTML='<div class="page-directory"><div><h2>Danh sách ghi chú</h2><button type="button" class="primary" data-page-new>+ Tạo mới</button></div>'+
+      '<div data-page-list></div></div><section class="page-sheet"><input aria-label="Tiêu đề ghi chú" maxlength="140" placeholder="Ghi chú không tên">'+
+      '<textarea aria-label="Nội dung ghi chú chung" maxlength="8000" placeholder="Viết ghi chú chung ở đây…"></textarea>'+
+      '<div><small role="status">Đang mở ghi chú…</small><button type="button" hidden>Thử lại</button></div></section>';
+    const title=panel.querySelector('input'),field=panel.querySelector('textarea'),list=panel.querySelector('[data-page-list]');
+    const add=panel.querySelector('[data-page-new]'),retry=panel.querySelector('.page-sheet button'),status=panel.querySelector('[role=status]');
+    let shown,heads=[],change,request,timer,reading=false,ready=false;
+    title.disabled=field.disabled=add.disabled=true;
+    function pages(notes){
+      const rows=[];
+      for(const n of notes){
+        if(n.visibility!=='shared')continue;
+        const old=['class-notes:candidate','class-notes:mentor'].includes(n.context);
+        if(!old && !n.context?.startsWith(prefix))continue;
+        let body;
+        try{body=JSON.parse(n.body);}catch{body={text:n.body};}
+        if(typeof body?.text!=='string')continue;
+        const doc=old?n.id:n.context.slice(prefix.length);
+        rows.push({doc,id:n.id,prev:old?null:body.prev,title:old?(body.signedBy||n.title):n.title,text:body.text,time:n.updated_at});
+      }
+      const parent=new Map(rows.map(n=>[n.id,n.prev]));
+      const replaced=new Set(rows.map(n=>n.doc+'|'+n.prev));
+      heads=rows.filter(n=>!replaced.has(n.doc+'|'+n.id)).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)||b.id.localeCompare(a.id));
+      if(!change && !request){
+        const next=shown?.id?heads.find(h=>{
+          if(h.doc!==shown.doc)return false;
+          let id=h.id;
+          for(let i=0;id && i<rows.length;i++){if(id===shown.id)return true;id=parent.get(id);}
+          return false;
+        }):heads[0];
+        if(next && next.id!==shown?.id)openPage(next);
+        else if(!shown)openPage({doc:crypto.randomUUID(),title:'',text:''});
+      }
+      paintList();
+    }
+    function paintList(){
+      const warning=heads.some(h=>heads.some(x=>x!==h&&x.doc===h.doc))?'<p class="page-warning">Hai người cùng sửa một ghi chú. Mở từng bản song song để đối chiếu và chép các ý cần giữ vào một bản.</p>':'';
+      const markup=warning+heads.map((h,i)=>'<button type="button" data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'">'+
+        '<strong>'+esc(h.title)+'</strong><small>'+esc(format(h.time))+(heads.some(x=>x!==h&&x.doc===h.doc)?' · Bản song song':'')+'</small></button>').join('')||'<p>Ghi chú đầu tiên sẽ hiện ở đây khi bạn viết.</p>';
+      if(list.lastMarkup!==markup){list.innerHTML=markup;list.lastMarkup=markup;}
+    }
+    function openPage(row){
+      shown=row;
+      title.value=row.title;
+      field.value=row.text;
+      status.textContent=row.time?'Đã lưu · '+format(row.time):'Tự lưu khi bạn dừng nhập.';
+    }
+    function keep(){
+      try{store.set(draftKey,change);return true;}catch{return false;}
+    }
+    async function read(){
+      if(reading || request || change)return;
+      reading=true;
+      try{
+        const notes=await listNotes(bridge);
+        if(!panel.isConnected || change || request)return;
+        if(!ready){
+          try{change=store.get(draftKey)||null;}catch{}
+          if(change)openPage({doc:change.p_context.slice(prefix.length),title:change.p_title,text:JSON.parse(change.p_body).text});
+          ready=true;
+          title.disabled=field.disabled=add.disabled=false;
+        }
+        pages(notes);
+        if(change)void save();
+        else if(retry.hidden===false){retry.hidden=true;status.textContent='Đã cập nhật.';}
+      }catch{status.textContent='Chưa tải được ghi chú.';retry.hidden=false;}
+      finally{reading=false;}
+    }
+    function stage(){
+      const name=title.value.trim()||'Ghi chú '+new Date().toLocaleDateString('vi-VN');
+      change={p_id:crypto.randomUUID(),p_visibility:'shared',p_context:prefix+shown.doc,p_title:name,
+        p_body:JSON.stringify({text:field.value,prev:shown.id||null})};
+      status.textContent=keep()?'Đang chờ tự lưu…':'Chưa giữ được bản nháp trên máy. Hãy đợi xác nhận.';
+      clearTimeout(timer);
+      timer=setTimeout(save,800);
+    }
+    async function save(){
+      clearTimeout(timer);
+      if(request)return request;
+      if(!change)return true;
+      retry.hidden=true;
+      status.textContent='Đang lưu…';
+      request=(async()=>{
+        try{
+          while(change){
+            const entry=change;
+            await bridge.reviewNotebook('create',entry);
+            const notes=await bridge.reviewNotebook('list');
+            const row=notes.find(n=>n.id===entry.p_id && n.visibility==='shared' && n.context===entry.p_context && n.body===entry.p_body && n.title===entry.p_title);
+            if(!row)throw Error('Missing page confirmation');
+            shown={...shown,id:row.id,time:row.updated_at,title:row.title,text:JSON.parse(row.body).text};
+            if(change===entry){
+              change=null;
+              if(!title.value.trim())title.value=row.title;
+              try{if(store.get(draftKey)?.p_id===entry.p_id)store.remove(draftKey);}catch{}
+              status.textContent='Đã lưu · '+format(row.updated_at);
+            }else{
+              change.p_body=JSON.stringify({text:field.value,prev:row.id});
+              keep();
+            }
+            pages(notes);
+          }
+          return true;
+        }catch{
+          status.textContent='Chưa lưu được. Kiểm tra kết nối và thử lại.';
+          retry.hidden=false;
+          return false;
+        }finally{request=null;}
+      })();
+      return request;
+    }
+    title.oninput=field.oninput=stage;
+    title.onblur=field.onblur=()=>{if(change)void save();};
+    retry.onclick=()=>change?save():read();
+    list.onclick=async event=>{
+      const b=event.target.closest('button');
+      const page=b && heads[Number(b.dataset.index)];
+      if(!page || page.id===shown.id || !await save())return;
+      openPage(page);paintList();field.focus();
+    };
+    add.onclick=async()=>{
+      if(add.disabled)return;
+      add.disabled=true;
+      try{
+        if(!await save())return;
+        openPage({doc:crypto.randomUUID(),title:'',text:''});
+        stage();title.focus();
+        await save();
+      }finally{add.disabled=false;}
+    };
+    void read();
+    const tick=setInterval(()=>{
+      if(!panel.isConnected){clearInterval(tick);return;}
+      if(!document.hidden)void read();
+    },5000);
   }
   function bindSharedSchools(panel, bridge) {
     const choices=root.MentorSchoolCatalog.choices();
@@ -10321,7 +10732,7 @@ root.MentorSchoolProfile={toolbar,notice,controls,entry,current,valid,create,set
     void load();
     const timer=setInterval(()=>{if(!panel.isConnected){clearInterval(timer);return;}if(!saving && !document.hidden)void load();},6000);
   }
-  root.MentorNotebook={bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
+  root.MentorNotebook={bindClassPages,mountQuestionNotes,bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
 })(window);
 </script>
 <script>(function(){
