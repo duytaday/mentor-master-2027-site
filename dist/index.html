@@ -1899,8 +1899,7 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .tu-app .notice-copy small {display:block;font-size:.8rem;margin-top:3px;color:var(--notice-mild)}
 .tu-app .notice-row[data-unread=true] small {color:var(--notice-active);font-weight:650}
 .tu-app .notice-row[data-unread=false] {color:var(--notice-mild)}
-.tu-app .notice-row [data-notice-read] {padding:0;min-width:44px;min-height:44px;border-radius:50%}
-.tu-app [data-notice-read] i {width:11px;height:11px;background:#2274eb;border-radius:50%}
+.tu-app .notice-row[data-unread=true] .notice-open::after {content:'';flex:none;margin-left:auto;width:11px;height:11px;background:#2274eb;border-radius:50%}
 .tu-app .notice-panel button:focus-visible {outline-offset:-3px}
 @media(prefers-color-scheme:dark){
  .tu-app #class-notifications {background:#242629;border-color:#424549;--notice-ink:#f0f2f5;--notice-mild:#c4cad2;--notice-active:#80beff;--notice-light:#233f5e;--notice-hover:#383b40;color-scheme:dark}
@@ -7490,10 +7489,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const text='<span class="notice-icon">'+(root.MentorSurfaces?.icon(icon,'•')||'•')+'</span>'+
         '<span class="notice-copy"><strong>'+E(u.title||u.label||label)+'</strong>'+
         (detail?'<span>'+E(detail)+'</span>':'')+'<small title="'+E(displayDate(stamp))+'">'+E(elapsed(stamp))+'</small></span>';
-      const open=(target,key)=>'<button type="button" class="notice-open" data-tu-view="'+E(target)+'" data-id="'+E(key)+'">'+text+'</button>';
+      const open=(target,key)=>'<button type="button" class="notice-open"'+(unread?' aria-description="Chưa đọc"':'')+' data-tu-view="'+E(target)+'" data-id="'+E(key)+'">'+text+'</button>';
       return '<article class="notice-row" data-notice="'+E(u.id)+'" data-unread="'+unread+'">'+
-        (findSource(id,open)||'<div class="notice-open">'+text+'</div>')+
-        (unread?'<button type="button" data-notice-read title="Đánh dấu đã đọc" aria-label="Đánh dấu đã đọc · '+E(label)+'"><i></i></button>':'')+'</article>';
+        (findSource(id,open)||open(['plan','wishes','reports','sessions','skills'].includes(icon)?icon:'tasks',''))+'</article>';
     }
     function noticeList(only,compact){
       const all=notifications().filter(u=>!only||isUnread(u));
@@ -8798,7 +8796,6 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           'feedback.confirm',
           { pointId: id, submissionId: task(locate('points', id)?.taskId)?.latestSubmission?.id },
         ],
-        'read-update': ['update.read', { updateId: id }],
         'withdraw-wish': ['wish.withdraw', { wishId: id, version: w?.versions.length }],
         'ack-plan': ['plan.ack', { revisionId: state.activeRevision, action: 'seen' }],
       };
@@ -8823,10 +8820,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           return;
         }
         const notice=b.closest('[data-notice]');
-        if(notice && notice.dataset.unread==='true'){
-          void readNotice(notice.dataset.notice);
-          if(b.hasAttribute('data-notice-read'))return;
-        }
+        if(notice && notice.dataset.unread==='true')void readNotice(notice.dataset.notice);
         if(b.hasAttribute('data-clear-exams')){
           practiceSkill='all';practiceTopic='';practiceResult='';applySkill();
           container.querySelector('[data-skill-filter="all"]').focus({preventScroll:true});
