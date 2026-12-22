@@ -712,7 +712,8 @@ dialog::backdrop {background:#192e236b}
 .learning-workflow button[aria-current=page] {background:#fff;color:#173b86;border-color:#bed0e6}
 
 .exam-question-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.exam-question-heading button {min-height:44px}
+.exam-question-heading button {display:grid;place-items:center;min-height:44px;min-width:44px;padding:0}
+.exam-question-heading button[aria-pressed=true] svg {fill:currentColor}
 .exam-question-heading [aria-pressed=true] {background:#fff0bf;color:#593800;border-color:#946c15}
 
 .tutor-entry{max-width:48rem;margin:0 auto;padding:clamp(1rem,4vw,3rem);min-height:100svh;color:var(--ink)}
@@ -1776,6 +1777,21 @@ body:has(dialog.saved-viewer[open]) {overflow:hidden}
 .tu-app [data-class-programme] h3 {margin:2px 0}
 .tu-app [data-class-programme] .tu-link {padding:0;line-height:1.4;text-align:left;font-weight:700;font-size:1.06rem;white-space:normal}
 .tu-app [data-class-programme] small {color:#445e7c;margin-bottom:8px}
+.tu-app [data-class-catalogue] .sc-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr));align-items:start;gap:18px}
+.tu-app .sc-grid [data-class-programme] {padding:16px;box-shadow:0 4px 12px #15345009}
+.tu-app .sc-campus {position:relative;width:calc(100% + 32px);margin:-16px -16px 12px;height:clamp(132px,12vw,174px);background:#e8eff9;border-radius:13px 13px 0 0}
+.tu-app .sc-campus-photo {width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.tu-app .sc-campus-logo {position:absolute;bottom:10px;left:12px;width:120px;height:52px;object-fit:contain;background:#fff;border-radius:8px;padding:7px;box-shadow:0 2px 9px #102a4e30}
+.tu-app [data-class-programme="P043"] .sc-campus-logo,.tu-app [data-class-programme="P044"] .sc-campus-logo {background:#203960}
+.tu-app .sc-grid .sc-entry {width:100%;padding:0;margin:0 0 12px;border-radius:10px;background:#f4f7fd;border:1px solid #dae4f3;font-size:.89rem;line-height:1.5}
+.tu-app .sc-entry>summary {padding:10px 12px;cursor:pointer;color:#1b4191}
+.tu-app .sc-entry>summary span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-weight:400;color:#344c68}
+.tu-app .sc-entry[open]>summary span {display:none}
+.tu-app .sc-entry>:not(summary) {margin:4px 12px 12px}
+.tu-app .sc-entry dt {font-weight:700}
+.tu-app .sc-entry dd {margin:0 0 10px}
+.tu-app .sc-grid .sc-entry small {padding:0;font-size:.8rem}
+.tu-app .sc-entry a {overflow-wrap:anywhere}
 .tu-app [data-class-save] {margin-top:auto;background:#ebf2ff;border-color:#bdd0ef;color:#183e87;font-weight:600}
 .tu-app .class-school-dialog {width:min(880px,96vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;border:none;border-radius:14px;padding:0 18px 20px;color:#172842}
 .tu-app .class-school-dialog::backdrop {background:#0e213998}
@@ -1818,6 +1834,7 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .tu-app [data-class-pages]>:is(div,section) {min-width:0;border:1px solid #d2dff2;border-radius:16px;background:white;padding:16px}
 .tu-app .page-directory>div:first-child,.tu-app .page-sheet>div {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .tu-app .page-directory h2 {font-size:1rem;margin:0}
+.tu-app .page-directory [data-page-new] {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;font-size:1.5rem;line-height:1}
 .tu-app [data-page-list] {display:grid;gap:5px;max-height:54dvh;overflow:auto;margin-top:12px}
 .tu-app [data-page-list] button {display:grid;gap:3px;background:white;color:#193257;text-align:left;overflow-wrap:anywhere;white-space:normal;border:1px solid transparent}
 .tu-app [data-page-list] button[aria-pressed=true] {background:#ecf2ff;border-color:#bfd2f4;color:#183e92}
@@ -5314,9 +5331,23 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const hex=Array.from(bytes.slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
     return hex.replace(/^(........)(....)(....)(....)(.*)$/,'$1-$2-$3-$4-$5');
   }
+  // Reuse the notebook listing. Never fetch individual answers just to order the shelf.
+  async function lastEdit(bridge,key,rows,accept){
+    if(bridge.role()!=='candidate')return 0;
+    let local;
+    try{local=bridge.draftStore?.get(key);}catch{}
+    const time=accept(local)?local._sync?.editedAt||0:0;
+    if(!rows.length || local?._sync?.dirty)return time;
+    try{
+      const id=await rowId(bridge,key);
+      const row=rows.find(r=>r.id===id && r.context===context+id && r.author_id===bridge.userId() && r.visibility==='private');
+      if(row)return accept(JSON.parse(row.body))?Date.parse(row.updated_at)||time:0;
+    }catch{}
+    return time;
+  }
   function create(bridge,key,panel,accept,restore){
     const store=bridge.draftStore,api=bridge.role()==='candidate'&&bridge.answerDrafts;
-    let id,base=null,value,dirty=false,closed=false,finished=false,timer,writing,conflict,localOK=true,readFailed=false;
+    let id,base=null,value,editedAt=0,dirty=false,closed=false,finished=false,timer,writing,conflict,localOK=true,readFailed=false;
     let jobs=pending.get(bridge);
     if(!jobs){jobs=new Map();pending.set(bridge,jobs);}
     const text=document.createElement('span'),retry=document.createElement('button');
@@ -5335,7 +5366,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const read=()=>{try{return store.get(key);}catch{return null;}};
     function local(){
       try{
-        store.set(key,{...value,_sync:{base,dirty}});
+        store.set(key,{...value,_sync:{base,dirty,editedAt}});
         localOK=true;
       }catch{localOK=false;}
     }
@@ -5345,7 +5376,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(!row)return {revision:0,data:null};
       if(row.visibility!=='private'||row.author_id!==bridge.userId()||row.context!==context+id)throw Error('Invalid draft');
       const data=JSON.parse(row.body);
-      return {revision:row.revision,data:accept(data)?data:null};
+      return {revision:row.revision,data:accept(data)?data:null,editedAt:Date.parse(row.updated_at)};
     }
     function blocked(row){
       conflict=row;
@@ -5413,7 +5444,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function edit(data){
       if(closed || same(value,data))return;
-      value=copy(data);dirty=true;
+      value=copy(data);dirty=true;editedAt=Date.now();
       local();
       if(conflict)return;
       if(!api){show(localOK?'Đã lưu nháp trên máy · Chưa nộp':'Chưa lưu được. Giữ trang này mở.');return;}
@@ -5438,7 +5469,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const saved=read();
       if(saved && accept(saved)){
         const {_sync,...data}=saved;
-        base=_sync?.base??null;dirty=_sync?.dirty??true;value=data;
+        base=_sync?.base??null;dirty=_sync?.dirty??true;value=data;editedAt=_sync?.editedAt||0;
       }
       if(api){
         show('Đang tìm bản nháp…');
@@ -5446,7 +5477,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           const row=await fetchRow();
           if(closed)return;
           if(!dirty || same(value,row.data) || !row.data){
-            if(row.data){value=row.data;dirty=false;}
+            if(row.data){value=row.data;dirty=false;editedAt=row.editedAt||editedAt;}
             base=row.revision;
             if(value)local();
           }else if(row.revision!==base)blocked(row);
@@ -5472,7 +5503,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     return {load,edit,close,flush,canSubmit:()=>!conflict};
   }
-  root.MentorAnswerDrafts={create};
+  root.MentorAnswerDrafts={create,lastEdit};
 })(globalThis);
 </script>
 <script>(function (root) {
@@ -5944,13 +5975,20 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   }
   function listHTML(bridge,otherSkills=[],controls='') {
     const exams=catalog(bridge.snapshot(),true).filter(e=>e.history.length || !['archived','waived'].includes(e.task.disposition));
-    const entries=[...exams,...otherSkills].sort((a,b)=>Number(!!a.history.length)-Number(!!b.history.length));
-    const cards=entries.map(({task,skill,history,body})=>{
+    // Submission versions are local to each task. Compare receipt times across tasks.
+    const entries=[...exams,...otherSkills].map(entry=>{
+      const lastSubmitted=entry.history.reduce((latest,s)=>{
+        const time=Date.parse(s.receivedAt||s.at);
+        return Number.isFinite(time)?Math.max(latest,time):latest;
+      },-Infinity);
+      return {...entry,lastSubmitted};
+    }).sort((a,b)=>b.lastSubmitted-a.lastSubmitted || Number(!!b.history.length)-Number(!!a.history.length));
+    const cards=entries.map(({task,skill,history,body,lastSubmitted})=>{
       const newest=history.slice().sort((a,b)=>(Number(b.version)-Number(a.version)) ||
         (Date.parse(b.receivedAt||b.at)-Date.parse(a.receivedAt||a.at)));
       const latest=!body && newest.length?scoredAttempt(newest[0].summary):null;
       const status=!history.length?'Chưa làm':latest?latest.correct+'/'+latest.total:'Đã nộp';
-      const header='<article class="exam-card" data-practice-card data-skill="'+skill+'" data-attempts="'+history.length+
+      const header='<article class="exam-card" data-practice-card="'+esc(task.id)+'" data-submitted="'+(Number.isFinite(lastSubmitted)?lastSubmitted:0)+'" data-skill="'+skill+'" data-attempts="'+history.length+
         '" data-latest="'+(latest?.total===40?latest.correct:'')+'"'+(body?'':' data-exam-task="'+esc(task.id)+'"')+'>'+
         '<p class="exam-label">'+skill+'<span>'+status+'</span></p><h2>'+esc(task.title)+'</h2>';
       const notes=bridge.reviewNotebook?'<div class="exam-jot">'+[bridge.role(),bridge.role()==='mentor'?'candidate':'mentor'].map(role=>
@@ -5975,6 +6013,33 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         (historyHTML?'<h3>Bài đã nộp</h3><ul>'+historyHTML+'</ul>':'')+'</article>';
     }).join('');
     return (exams.length?progressHTML(exams):'')+controls+'<div class="exam-cards" data-exam-grid>'+cards+'</div>';
+  }
+  function validExamDraft(saved,entry,state){
+    return saved?.source===entry.file.url && saved.answers && saved.attempt &&
+      !state.submissions.some(s=>s.id===saved.attempt);
+  }
+  async function orderDrafts(shelf,bridge,notes){
+    if(!shelf.isConnected || bridge.role()!=='candidate')return;
+    const grid=shelf.querySelector('[data-exam-grid]'),state=bridge.snapshot();
+    const exams=catalog(state);
+    const rows=notes.filter(n=>n.context?.startsWith('answer-draft:'));
+    const ordered=await Promise.all(Array.from(grid.children,async card=>{
+      const id=card.dataset.practiceCard,entry=exams.find(e=>e.task.id===id);
+      const task=state.plan.tasks.find(t=>t.id===id);
+      const previous=state.submissions.filter(s=>s.taskId===id).at(-1)?.id||null;
+      const edited=await root.MentorAnswerDrafts.lastEdit(bridge,(entry?'ielts-exam:':'editor-submit-')+id,rows,
+        draft=>entry?validExamDraft(draft,entry,state):draft?.ctx?.taskId===id &&
+          draft.ctx.previousId===previous && draft.ctx.requirementsVersion===task?.requirementsVersion &&
+          !!draft.values?.summary?.trim());
+      const draftTime=edited||Number(card.dataset.lastDraft||0);
+      return {card,edited:draftTime,time:Math.max(draftTime,Number(card.dataset.submitted))};
+    }));
+    if(!shelf.isConnected)return;
+    ordered.sort((a,b)=>b.time-a.time).forEach(({card,edited},index)=>{
+      if(edited)card.dataset.lastDraft=String(edited);
+      if(edited && card.dataset.attempts==='0')card.querySelector('.exam-label span').textContent='Đang làm';
+      if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+    });
   }
   const topicCache=new WeakMap();
   async function fillTopics(container,bridge){
@@ -6027,7 +6092,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
     }));
   }
-  function open(bridge,id) {
+  function open(bridge,id,onReturn) {
     const entry=catalog(bridge.snapshot()).find(e=>e.task.id===id);
     if(!entry||bridge.role()!=='candidate')return ()=>{};
     const dialog=document.createElement('dialog');
@@ -6042,7 +6107,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const audio=body.querySelector('audio');
       if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
     }
-    const close=()=>{autosave?.close();releaseAudio();exam=null;draft=null;if(dialog.open)dialog.close();dialog.remove();};
+    const close=()=>{if(!dialog.isConnected)return;autosave?.close();releaseAudio();exam=null;draft=null;if(dialog.open)dialog.close();dialog.remove();onReturn?.(finished);};
     function persist(){autosave.edit(draft);}
     function draw() {
       releaseAudio();const part=exam.sections[draft.part];
@@ -6055,7 +6120,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           const control=q.options.length?'<select'+attrs+'><option value="">Chọn đáp án</option>'+q.options.map(o=>'<option value="'+esc(o.value)+'"'+(o.value===value?' selected':'')+'>'+esc(o.value===o.text?o.value:o.value+' — '+o.text)+'</option>').join('')+'</select>':
             '<input'+attrs+' maxlength="120" autocomplete="off" spellcheck="false" value="'+esc(value)+'">';
           return '<div class="exam-question"><div class="exam-question-heading"><label for="'+field+'">Câu '+q.id+'</label>'+
-            '<button type="button" data-exam-flag="'+q.id+'" aria-label="Cờ · Đánh dấu câu '+q.id+'" aria-pressed="'+draft.flags.includes(q.id)+'">Cờ</button></div>'+
+            '<button type="button" data-exam-flag="'+q.id+'" aria-label="Đánh dấu câu '+q.id+'" aria-pressed="'+draft.flags.includes(q.id)+'">'+
+            '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0Z"/></svg></button></div>'+
             '<p id="'+field+'-prompt">'+esc(q.prompt)+'</p>'+control+'</div>';
         }).join('')+'</section>').join('');
       const media=entry.skill==='Listening'?'<audio controls preload="metadata" aria-label="Âm thanh Part '+(draft.part+1)+'"></audio>':'';
@@ -6153,8 +6219,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(!dialog.isConnected)return;
         exam=readExam(await blob.text(),entry.skill);
         if(!dialog.isConnected)return;
-        const accept=saved=>saved?.source===entry.file.url && saved.answers && saved.attempt &&
-          !bridge.snapshot().submissions.some(s=>s.id===saved.attempt);
+        const accept=saved=>validExamDraft(saved,entry,bridge.snapshot());
         autosave=root.MentorAnswerDrafts.create(bridge,key,dialog.querySelector('[data-answer-save]'),accept,saved=>{draft=saved;});
         await autosave.load();
         if(!dialog.isConnected)return;
@@ -6166,7 +6231,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,grade,gradeAction,catalog,listHTML,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
+  const api={readExam,grade,gradeAction,catalog,listHTML,orderDrafts,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -7387,7 +7452,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       );
     }
     function sessionsView() {
-      if(bridge.reviewNotebook && !item)return '<section class="lesson-log" data-lesson-log></section>';
+      if(bridge.reviewNotebook && (!item||item.startsWith('lesson/')))return '<section class="lesson-log" data-lesson-log></section>';
       const p = proj(),
         sessions = array(snap().sessions),
         selected = locate('sessions', item);
@@ -7583,10 +7648,49 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         )
       );
     }
-    function notifications(){
-      return array(proj().updates).filter(u=>u.recipient===role()).reverse();
+    const readKey='activity-read-v1';
+    const seen=new Set(array(saved(readKey)));
+    let notesFeed=[],loadSequence=0,focusNotice=null;
+    function refreshActivity(){
+      if(!container||!snap())return;
+      syncBell();
+      container.querySelectorAll('#tu-main .notice-panel,#class-notifications:popover-open').forEach(updateFeed);
     }
-    function isUnread(u){return !u.read && !u.readBy?.includes?.(get('userId'));}
+    if(bridge.reviewNotebook){
+      const sourceBridge=bridge;
+      bridge={...bridge,reviewNotebook:async(action,params)=>{
+        const seq=action==='list'?++loadSequence:null,at=epoch;
+        const result=await sourceBridge.reviewNotebook(action,params);
+        if(!container||epoch!==at)return result;
+        if(action==='list' && seq===loadSequence){
+          notesFeed=root.MentorNotebook.activityNotes(result);
+          refreshActivity();
+        }else if(action!=='list' && result?.visibility==='shared'){
+          void root.MentorNotebook.listNotes(bridge).catch(()=>{});
+        }
+        return result;
+      }};
+    }
+    function loadActivity(){
+      if(bridge.reviewNotebook)void root.MentorNotebook.listNotes(bridge).catch(()=>{});
+    }
+    function notifications(){
+      const updates=array(proj().updates).map(u=>u.recipient===role()?u:{...u,local:true});
+      const work=array(snap().work).filter(w=>w.id&&w.at).map(w=>({
+        id:'work/'+w.id,local:true,at:w.at,sourceId:w.taskId,kind:'work',
+        title:({start:'Đã bắt đầu bài tập',complete:'Đã hoàn thành bài tập',check:'Cập nhật tiến độ'})[w.action]
+      }));
+      const extra={
+        'session.priorities':['Cập nhật ưu tiên buổi học','sessions'],
+        'plan.ack':['Đã xem kế hoạch','plan'],
+        'milestone.confirm':['Xác nhận mục tiêu','roadmap']
+      };
+      const recorded=new Set(updates.map(u=>u.commandId));
+      const activity=array(snap().audit).filter(e=>Object.hasOwn(extra,e.type)&&!recorded.has(e.id))
+        .map(e=>({id:'activity/'+e.id,kind:'work',title:extra[e.type][0],target:extra[e.type][1],key:'',at:e.at,local:true}));
+      return [...updates.reverse(),...work,...activity,...notesFeed].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+    }
+    function isUnread(u){return u.local?!seen.has(u.id):!u.read && !u.readBy?.includes?.(get('userId'));}
     function elapsed(stamp){
       const minutes=Math.floor((Date.parse(clock())-Date.parse(stamp))/60000);
       if(!Number.isFinite(minutes))return '';
@@ -7597,6 +7701,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       return displayDate(stamp);
     }
     const eventLabels={
+      note:['Ghi chú mới','notes'],work:['Hoạt động học tập','tasks'],
       assignment:['Bài mới giao','tasks'],submission:['Bài nộp mới','exams'],review:['Phản hồi mới','notes'],
       wish:['Nguyện vọng mới','wishes'],'wish-decision':['Phản hồi nguyện vọng','wishes'],
       plan:['Kế hoạch đã công bố','plan'],proposal:['Đề xuất mới','plan'],'proposal-response':['Phản hồi đề xuất','plan'],
@@ -7607,16 +7712,16 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     };
     function notificationItem(u){
       const [label,icon]=eventLabels[u.kind]||['Cập nhật trong lớp','inbox'];
-      const id=u.sourceId||u.entityId,stamp=u.at||u.createdAt;
+      const id=u.sourceId||u.entityId||(u.target==='tasks'?u.key.slice('submission/'.length):u.key),stamp=u.at||u.createdAt;
       const submission=locate('submissions',id)||locate('submissions',locate('reviews',id)?.submissionId);
-      const detail=task(id)?.title||submission?.requirements?.title||locate('sessions',id)?.title||locate('wishes',id)?.title;
+      const detail=u.detail||task(id)?.title||(submission && submission.requirements?.title+' · Lần '+submission.version)||locate('sessions',id)?.title||locate('wishes',id)?.title;
       const unread=isUnread(u);
       const text='<span class="notice-icon">'+(root.MentorSurfaces?.icon(icon,'•')||'•')+'</span>'+
         '<span class="notice-copy"><strong>'+E(u.title||u.label||label)+'</strong>'+
         (detail?'<span>'+E(detail)+'</span>':'')+'<small title="'+E(displayDate(stamp))+'">'+E(elapsed(stamp))+'</small></span>';
       const open=(target,key)=>'<button type="button" class="notice-open"'+(unread?' aria-description="Chưa đọc"':'')+' data-tu-view="'+E(target)+'" data-id="'+E(key)+'">'+text+'</button>';
       return '<article class="notice-row" data-notice="'+E(u.id)+'" data-unread="'+unread+'">'+
-        (findSource(id,open)||open(['plan','wishes','reports','sessions','skills'].includes(icon)?icon:'tasks',''))+'</article>';
+        (u.target?open(u.target,u.key):findSource(id,open)||open(['plan','wishes','reports','sessions','skills'].includes(icon)?icon:'tasks',''))+'</article>';
     }
     function noticeList(only,compact){
       const all=notifications().filter(u=>!only||isUnread(u));
@@ -7652,7 +7757,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const start=epoch;
       marking.add(id);
       try{
-        await bridge.command('update.read',{updateId:id});
+        if(notifications().some(u=>u.local && u.id===id)){
+          seen.add(id);
+          remember(readKey,[...seen].slice(-1000));
+        }else await bridge.command('update.read',{updateId:id});
         if(start!==epoch||!container)return;
         syncBell();
         container.querySelectorAll('.notice-panel').forEach(p=>{
@@ -8519,6 +8627,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const pop=container.querySelector('#class-notifications');
       pop.addEventListener('beforetoggle',event=>{
         if(event.newState!=='open')return;
+        loadActivity();
         const rect=container.querySelector('.class-bell').getBoundingClientRect();
         pop.style.top=Math.max(8,rect.bottom+7)+'px';
         pop.style.setProperty('--notice-right',(root.innerWidth-rect.right)+'px');
@@ -8537,21 +8646,39 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         applySkill();
       });
       container.querySelectorAll('[data-attempt-review]').forEach(panel=>root.MentorNotebook.bindAttemptReview(panel,bridge));
+      const fromNotice=focusNotice;
+      focusNotice=null;
+      if(fromNotice?.target==='exams'){
+        const card=[...shelf?.querySelectorAll('[data-practice-card]')||[]].find(c=>c.dataset.practiceCard===fromNotice.key);
+        if(card)requestAnimationFrame(()=>{if(card.isConnected)card.scrollIntoView({block:'center'});});
+      }
+      if(fromNotice?.focus==='sheet'||fromNotice?.focus==='grade'){
+        const panel=container.querySelector(fromNotice.focus==='sheet'?'.submission-notes':'.attempt-grade');
+        if(panel)panel.open=true;
+      }
       if(bridge.readExam)container.querySelectorAll('[data-exam-attempt]').forEach(attempt=>{
         const panel=attempt.querySelector('[data-attempt-original]');
         const submission=snap().submissions.find(s=>s.id===attempt.dataset.examAttempt);
         if(panel && submission && view==='tasks' && item==='paper/'+submission.id && !editor)panel.dataset.openPaper='true';
-        if(panel && submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission)
-          .then(()=>attachQuestionButtons(attempt));
-        else attachQuestionButtons(attempt);
+        const ready=()=>{
+          attachQuestionButtons(attempt);
+          if(!attempt.isConnected||!/^\d+$/.test(fromNotice?.focus))return;
+          const button=attempt.querySelector('[data-question-notes="'+fromNotice.focus+'"]');
+          if(button){questionNotes(button);button.focus();button.scrollIntoView({block:'center'});}
+        };
+        if(panel && submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission).then(ready);
+        else ready();
       });
       container.querySelectorAll('[data-submission-page]').forEach(panel=>root.MentorNotebook.bindClassPages(panel,bridge));
       const pagesPanel=container.querySelector('[data-class-pages]');
-      if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindClassPages(pagesPanel,bridge);
+      if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindClassPages(pagesPanel,bridge,item);
       const log=container.querySelector('[data-lesson-log]');
-      if(log && bridge.reviewNotebook)root.MentorNotebook.bindLessonLog(log,bridge,snap().timezone||'Asia/Ho_Chi_Minh');
+      if(log && bridge.reviewNotebook)root.MentorNotebook.bindLessonLog(log,bridge,snap().timezone||'Asia/Ho_Chi_Minh',item.slice(7));
       const schools=container.querySelector('[data-shared-schools]');
-      if(schools && bridge.reviewNotebook)root.MentorNotebook.bindSharedSchools(schools,bridge);
+      if(schools && bridge.reviewNotebook){
+        root.MentorNotebook.bindSharedSchools(schools,bridge);
+        if(item==='saved')schools.querySelector('[data-show-saved]')?.click();
+      }
       if (
         !editor &&
         active &&
@@ -8948,6 +9075,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           return;
         }
         const notice=b.closest('[data-notice]');
+        if(notice){
+          focusNotice=notifications().find(n=>n.id===notice.dataset.notice);
+          if(focusNotice?.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';}
+        }
         if(notice && notice.dataset.unread==='true')void readNotice(notice.dataset.notice);
         if(b.hasAttribute('data-clear-exams')){
           practiceSkill='all';practiceTopic='';practiceResult='';applySkill();
@@ -8992,7 +9123,16 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           panel.querySelector('.review-count').textContent=mode==='incorrect'?(count?'Câu sai · '+numbers.join(', '):'Không có câu được chấm sai.'):'Đang hiện '+count+' câu';
           return;
         }
-        if(b.hasAttribute('data-exam-start') && bridge.readExam){closeExam?.();closeExam=root.MentorClassExams.open(bridge,b.dataset.examStart);return;}
+        if(b.hasAttribute('data-exam-start') && bridge.readExam){
+          closeExam?.();
+          const shelf=b.closest('[data-practice-shelf]');
+          closeExam=root.MentorClassExams.open(bridge,b.dataset.examStart,finished=>{
+            if(!shelf?.isConnected || !container || view!=='exams')return;
+            if(finished)render();
+            else void root.MentorClassExams.orderDrafts(shelf,bridge,[]);
+          });
+          return;
+        }
         if (b.hasAttribute('data-tu-download')) {await bridge.downloadFile?.(b.dataset.tuDownload,b.dataset.fileTitle);return;}
         if (b.dataset.tuView || b.dataset.workflowView) navigate(b.dataset.tuView || b.dataset.workflowView, b.dataset.id || '');
         else if (b.dataset.tuAction) await act(b.dataset.tuAction, b.dataset.id || '');
@@ -9061,6 +9201,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       container.addEventListener('submit', onSubmit);
       container.addEventListener('change', onChange);
       render();
+      loadActivity();
       // Resolve a direct link only once, against the cards available to this member.
       if (view === 'exams' && item && bridge.readExam) {
         const card = Array.from(container.querySelectorAll('[data-exam-task]'))
@@ -9085,6 +9226,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function refresh() {
       if(container && snap()){
+        loadActivity();
         syncBell();
         const pop=container.querySelector('#class-notifications:popover-open');
         if(pop)updateFeed(pop);
@@ -9823,6 +9965,7 @@ function bookmarkIds(){
 root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,valid,create,set};
 })(window);
 </script>
+<script type="application/json" id="campus-images">{"ali.de.hd":{"key":"hildesheim","photoUrl":"https://commons.wikimedia.org/wiki/File:Hauptcampus_Universit%C3%A4t_Hildesheim.jpg","author":"FriedrichFrisch","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Hildesheim_logo.svg","logoAuthor":"","logoLicense":"public","photo":"hildesheim-photo.webp","logo":"hildesheim-logo.webp"},"ali.de.bh":{"key":"bht","photoUrl":"https://commons.wikimedia.org/wiki/File:Wedding_L%C3%BCtticher_Stra%C3%9Fe_Beuth_Hochschule.jpg","author":"Fridolin freudenfett","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Logo_Berliner_Hochschule_f%C3%BCr_Technik_%282021%29.svg","logoAuthor":"Berliner Hochschule für Technik","logoLicense":"public","photo":"bht-photo.webp","logo":"bht-logo.webp"},"ali.de.ml":{"key":"aalen","photoUrl":"https://commons.wikimedia.org/wiki/File:HochschuleAalenHauptgebaeude.jpg","author":"Clemenspool","license":"zero","logoUrl":"https://commons.wikimedia.org/wiki/File:HS-Aalen-Logo-rgb_RZ.svg","logoAuthor":"","logoLicense":"public","photo":"aalen-photo.webp","logo":"aalen-logo.webp"},"ali.de.wh":{"key":"whz","photoUrl":"https://commons.wikimedia.org/wiki/File:Wests%C3%A4chsische_Hochschule_Zwickau%2C_Campus_Innenstadt.jpg","author":"Bild-Bar-de","license":"by","logoUrl":"https://commons.wikimedia.org/wiki/File:WHZ_Logo_dt.png","logoAuthor":"WHZ1","logoLicense":"by-sa","photo":"whz-photo.webp","logo":"whz-logo.webp"},"U001":{"key":"u001","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:W%C3%BCrzburg%2C_Sanderring_2-001.jpg","author":"Tilman2007","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Julius-Maximilians-Universit%C3%A4t_W%C3%BCrzburg_logo.svg","author":"","license":"","href":""},"photo":"u001-photo.webp","logo":"u001-logo.webp"},"U002":{"key":"u002","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Fh_wuerzburg_hauptgebaeude.jpg","author":"Fachhochschule Wuerzburg-Schweinfurt","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Thws-logo_English.png","author":"Technische Hochschule Würzburg Schweinfurt","license":"Public domain","href":""},"photo":"u002-photo.webp","logo":"u002-logo.webp"},"U003":{"key":"u003","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Ansicht_des_Campus_Hochschule_Hof%2C_Alfons-Goppel-Platz_20210815_HOF03592.jpg","author":"PantheraLeo1359531","license":"CC BY 4.0","href":"https://creativecommons.org/licenses/by/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Hochschule_Hof.svg","author":"HAW Hof","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u003-photo.webp","logo":"u003-logo.webp"},"U004":{"key":"u004","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Schloss-Erlangen02.JPG","author":"Selby","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Friedrich-Alexander-Universit%C3%A4t_Erlangen-N%C3%BCrnberg_Logo_07.2022.svg","author":"Friedrich-Alexander-Universität Erlangen-Nürnberg","license":"Public domain","href":""},"photo":"u004-photo.webp","logo":"u004-logo.webp"},"U005":{"key":"u005","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni_Bamberg%2C_An_der_Weberei_5%2C_Bild_1.jpg","author":"Bernd Deschauer","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Otto-Friedrich-Universit%C3%A4t_Bamberg_logo.svg","author":"","license":"","href":""},"photo":"u005-photo.webp","logo":"u005-logo.webp"},"U006":{"key":"u006","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus-drohnenaufnahme.jpg","author":"Olga Gassan BT","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Bayreuth.svg","author":"","license":"Public domain","href":""},"photo":"u006-photo.webp","logo":"u006-logo.webp"},"U007":{"key":"u007","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Germany_Nuernberg_Georg-Simon-Ohm-Fachhochschule.jpg","author":"Habakuk","license":"CC BY-SA 2.0 de","href":"https://creativecommons.org/licenses/by-sa/2.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Th_N%C3%BCrnberg.png","author":"TH Nürnberg","license":"Public domain","href":""},"photo":"u007-photo.webp","logo":"u007-logo.webp"},"U008":{"key":"u008","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HS-Coburg_(Campus).jpg","author":"Muetzelm","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Hochschule_Coburg.svg","author":"Hochschule Coburg","license":"Public domain","href":""},"photo":"u008-photo.webp","logo":"u008-logo.webp"},"U009":{"key":"u009","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Geb%C3%A4ude_50.jpg","author":"HochschuleAnsbach","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Hochschule_Ansbach.svg","author":"","license":"Public domain","href":""},"photo":"u009-photo.webp","logo":"u009-logo.webp"},"U010":{"key":"u010","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Amberg-Weiden%2C_Geb%C3%A4ude_der_Fakult%C3%A4t_f%C3%BCr_Maschinenbau_Umwelttechnik.jpg","author":"Thomas Kniess","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:RZ_OTH_AW_Logo_Zweizeiler_CMYK.jpg","author":"OTH Amberg-Weiden","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"photo":"u010-photo.webp","logo":"u010-logo.webp"},"U011":{"key":"u011","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:UTN_Haupteingang.jpg","author":"MaxEmanuel","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:UTN_Logo_mit_Slogan_deutsch.png","author":"Strichpunkt Agentur für visuelle Kommunikation GmbH","license":"CC BY 4.0","href":"https://creativecommons.org/licenses/by/4.0"},"photo":"u011-photo.webp","logo":"u011-logo.webp"},"U012":{"key":"u012","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:FH-Aschaffenburg-11.jpg","author":"O. Stapf (Credibility at de.wikipedia)","license":"CC BY-SA 2.5","href":"https://creativecommons.org/licenses/by-sa/2.5"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_Aschaffenburg_Logo.svg","author":"","license":"","href":""},"photo":"u012-photo.webp","logo":"u012-logo.webp"},"U013":{"key":"u013","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Ostenstr_28_Eichst%C3%A4tt_-KU_Kollegiengeb%C3%A4ude_A_Hauptbau_(1).jpg","author":"WaldiWuff","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:KU_Eichst%C3%A4tt-Ingolstadt_Logo.svg","author":"Kommunikation KU","license":"Public domain","href":""},"photo":"u013-photo.webp","logo":"u013-logo.webp"},"U014":{"key":"u014","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:UP_NKN.jpg","author":"Kurt Seebauer","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Uni_Passau-Logo.svg","author":"","license":"","href":""},"photo":"u014-photo.webp","logo":"u014-logo.webp"},"U015":{"key":"u015","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:FH-Deggendorf-Campus.JPG","author":"Technische Hochschule Deggendorf","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Technische_Hochschule_Deggendorf_logo.png","author":"Technische Hochschule Deggendorf","license":"Public domain","href":""},"photo":"u015-photo.webp","logo":"u015-logo.webp"},"U016":{"key":"u016","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_OTH_Regensburg_Mitch_Rue.jpg","author":"KOM OTH Regensburg","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:OTH_Logo_1lineB_pos_bg.jpg","author":"Simone Grebler","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u016-photo.webp","logo":"u016-logo.webp"},"U017":{"key":"u017","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni-regensburg1.jpg","author":"Michael.chlistalla","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Regensburg_logo.svg","author":"Josef Mittlmeier http://blog.uni-r.de/2008/06/22/bauarbeiter-des-monats/","license":"Public domain","href":""},"photo":"u017-photo.webp","logo":"u017-logo.webp"},"U018":{"key":"u018","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Technische_Hochschule_Ingolstadt.jpg","author":"Chrisi1964","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Technische_Hochschule_Ingolstadt_logo.svg","author":"","license":"","href":""},"photo":"u018-photo.webp","logo":"u018-logo.webp"},"U019":{"key":"u019","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:CampusNest.jpg","author":"Hochschule Landshut","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_der_Hochschule_f%C3%BCr_angewandte_Wissenschaften_Landshut.svg","author":"Hochschule für angewandte Wissenschaften Landshut","license":"Public domain","href":""},"photo":"u019-photo.webp","logo":"u019-logo.webp"},"U020":{"key":"u020","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Technische_Hochschule_Rosenheim_S-Bau_mit_Logo.jpg","author":"HK-THRO","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_TH_Rosenheim_2019.svg","author":"AnnaOberlechner","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"photo":"u020-photo.webp","logo":"u020-logo.webp"},"U021":{"key":"u021","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Luftbild_uni_augsburg.jpg","author":"Fotostelle der Universität Augsburg","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Unia_logo_2026.svg","author":"","license":"Public domain","href":""},"photo":"u021-photo.webp","logo":"u021-logo.webp"},"U022":{"key":"u022","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hsa_gebaeude_k2.jpg","author":"ReclaM","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Technische_Hochschule_Augsburg_2025_logo.svg","author":"","license":"","href":""},"photo":"u022-photo.webp","logo":"u022-logo.webp"},"U023":{"key":"u023","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Kempten_-_2012_(6).jpg","author":"Alofok","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Hochschule_Kempten.svg","author":"","license":"Public domain","href":""},"photo":"u023-photo.webp","logo":"u023-logo.webp"},"U024":{"key":"u024","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Roter_W%C3%BCrfel.jpg","author":"HochschuleMünchen","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_f%C3%BCr_angewandte_Wissenschaften_M%C3%BCnchen_logo.svg","author":"","license":"","href":""},"photo":"u024-photo.webp","logo":"u024-logo.webp"},"U025":{"key":"u025","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_-_TU_M%C3%BCnchen_(Luftbild).jpg","author":"Maximilian Dörrbecker (Chumwa)","license":"CC BY-SA 2.5","href":"https://creativecommons.org/licenses/by-sa/2.5"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_of_the_Technical_University_of_Munich.svg","author":"TUM ccc","license":"Public domain","href":""},"photo":"u025-photo.webp","logo":"u025-logo.webp"},"U026":{"key":"u026","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:M%C3%BCnchen%2C_Geschwister-Scholl-Platz-1.jpg","author":"Rufus46","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:LMU_Muenchen_Logo.svg","author":"Ludwig-Maximilians-Universität München","license":"Public domain","href":""},"photo":"u026-photo.webp","logo":"u026-logo.webp"},"U027":{"key":"u027","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Neu-Ulm_2024_Luftaufnahme.jpg","author":"Matthias Sch","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HNU-Logo.png","author":"Hochschule Neu-Ulm","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u027-photo.webp","logo":"u027-logo.webp"},"U028":{"key":"u028","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Heilbronn_mit_Know_Cube.jpg","author":"Wolfgang Wehl","license":"Public domain","href":""},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_HHN.png","author":"Hochschule Heilbronn","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u028-photo.webp","logo":"u028-logo.webp"},"U029":{"key":"u029","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Neues_Geb%C3%A4ude_HFT.JPG","author":"Hochschule für Technik Stuttgart","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo-HFT-Stuttgart.svg","author":"HfT Stuttgart","license":"CC BY 4.0","href":"https://creativecommons.org/licenses/by/4.0"},"photo":"u029-photo.webp","logo":"u029-logo.webp"},"U030":{"key":"u030","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HZE_Hochschule_Esslingen.jpg","author":"Erickubitschek","license":"CC BY 3.0","href":"https://creativecommons.org/licenses/by/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HochschuleEsslingen_Logo_4c_DE.svg","author":"Hochschule Esslingen","license":"Public domain","href":""},"photo":"u030-photo.webp","logo":"u030-logo.webp"},"U031":{"key":"u031","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_HS_Mannheim.jpg","author":"Alexander Gruel","license":"Public domain","href":""},"logoCredit":{"url":"https://www.hs-mannheim.de/","author":"","license":"","href":""},"photo":"u031-photo.webp","logo":"u031-logo.webp"},"U032":{"key":"u032","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Portal-HKA-verhuellt2021.jpg","author":"HsKAgoem","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HKA_Logo_Gesamt-v_RGB.png","author":"CAPITALE","license":"Public domain","href":""},"photo":"u032-photo.webp","logo":"u032-logo.webp"},"U033":{"key":"u033","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_Uni_Karlsruhe.jpg","author":"Foto: Frederik Ramm, Nachbearbeitungen: Fredstober","license":"Copyrighted free use","href":""},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_KIT.svg","author":"","license":"Public domain","href":""},"photo":"u033-photo.webp","logo":"u033-logo.webp"},"U034":{"key":"u034","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HochschuleAalenHauptgebaeude.jpg","author":"Clemenspool","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HS-Aalen-Logo-rgb_RZ.svg","author":"","license":"Public domain","href":""},"photo":"u034-photo.webp","logo":"u034-logo.webp"},"U035":{"key":"u035","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Reutlingen_Texoversum_VorneRechts_(1).jpg","author":"Windharp","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:HS_Reutlingen_Logo.svg","author":"","license":"","href":""},"photo":"u035-photo.webp","logo":"u035-logo.webp"},"U036":{"key":"u036","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Albstadt-Sigmaringen_Standort_Albstadt.jpg","author":"Hochschule Albstadt-Sigmaringen, PR-Referat at de.wikipedia","license":"CC BY-SA 3.0 de","href":"https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hsas_logo.svg","author":"","license":"","href":""},"photo":"u036-photo.webp","logo":"u036-logo.webp"},"U037":{"key":"u037","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:University_of_Applied_Sciences_Furtwangen_Germany.jpg","author":"User:MichaelDiederich","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_Furtwangen_HFU_logo.svg","author":"","license":"","href":""},"photo":"u037-photo.webp","logo":"u037-logo.webp"},"U038":{"key":"u038","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:%22Hochschule_Konstanz%22_am_Rhein.jpg","author":"JoachimKohler-HB","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_Konstanz_Technik%2C_Wirtschaft_und_Gestaltung_logo.svg","author":"","license":"","href":""},"photo":"u038-photo.webp","logo":"u038-logo.webp"},"U039":{"key":"u039","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Luftaufnahme_HS-Offenburg.jpg","author":"Peter Heck","license":"CC SA 1.0","href":"https://creativecommons.org/licenses/sa/1.0/"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HSO_Logo_Quer_RGB_positiv.svg","author":"Strohundso","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u039-photo.webp","logo":"u039-logo.webp"},"U040":{"key":"u040","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uniulmnord.jpg","author":"JuergenL","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://www.uni-ulm.de/","author":"","license":"","href":""},"photo":"u040-photo.webp","logo":"u040-logo.webp"},"U041":{"key":"u041","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni_T%C3%BCbingen_Neue_Aula_Sommer.jpg","author":"Prissantenbär","license":"Public domain","href":""},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:UniversitaetTuebingen_WortBildMarke.png","author":"","license":"","href":""},"photo":"u041-photo.webp","logo":"u041-logo.webp"},"U042":{"key":"u042","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Kollegiengeb%C3%A4ude_I_der_Albert-Ludwigs-Universit%C3%A4t_Freiburg_mit_Inschrift_Dem_ewigen_Deutschtum.jpg","author":"Andreas Schwarzkopf","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Albert-Ludwigs-Universit%C3%A4t_Freiburg_2026_logo.svg","author":"","license":"","href":""},"photo":"u042-photo.webp","logo":"u042-logo.webp"},"U043":{"key":"u043","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Panorama_V57_Mensa_Vaihingen_Universit%C3%A4t_Stuttgart.jpg","author":"Julian Herzog (Website)","license":"CC BY 4.0","href":"https://creativecommons.org/licenses/by/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni_stuttgart_logo.svg","author":"Universität Stuttgart","license":"Public domain","href":""},"photo":"u043-photo.webp","logo":"u043-logo.webp"},"U044":{"key":"u044","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hswgt_hauptgebaeude.jpg","author":"Vitalis Eichwald","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:RWU_Logo_cmyk.svg","author":"Hochschule Ravensburg-Weingarten (Design: BRANDCODE München)","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"photo":"u044-photo.webp","logo":"u044-logo.webp"},"U045":{"key":"u045","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Geb%C3%A4ude_T1.jpg","author":"Besserwisser123","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HS_PF_Logo_Grau.jpg","author":"Hspforzheim","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u045-photo.webp","logo":"u045-logo.webp"},"U046":{"key":"u046","photoCredit":{"url":"https://www.cas.dhbw.de/","author":"","license":"","href":""},"logoCredit":{"url":"https://www.cas.dhbw.de/","author":"","license":"","href":""},"photo":"u046-photo.webp","logo":"u046-logo.webp"},"U047":{"key":"u047","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Heidelberg_Universit%C3%A4tsbibliothek_2003.jpg","author":"Jan Beckendorf","license":"CC BY-SA 2.0","href":"https://creativecommons.org/licenses/by-sa/2.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Ruprecht-Karls-Universit%C3%A4t_Heidelberg_Logo.svg","author":"Original: Tou-x Vector: Lệ Xuân","license":"Public domain","href":""},"photo":"u047-photo.webp","logo":"u047-logo.webp"},"U048":{"key":"u048","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Mannheim_Haupteingang.jpg","author":"Pancho Suenderhauf (Bernd Oliver Sünderhauf)","license":"CC BY-SA 2.0 de","href":"https://creativecommons.org/licenses/by-sa/2.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni_Mannheim_Siegel.svg","author":"Universität Mannheim","license":"Public domain","href":""},"photo":"u048-photo.webp","logo":"u048-logo.webp"},"U049":{"key":"u049","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4ts_Konstanz_20210405.jpg","author":"JoachimKohler-HB","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universitat_Konstanz_logo.svg","author":"http://www.corporate-design.uni-konstanz.de/","license":"Public domain","href":""},"photo":"u049-photo.webp","logo":"u049-logo.webp"},"U050":{"key":"u050","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_Prittwitzstrasse_Hochschule_Ulm.JPG","author":"Philipp Niemöller/Hochschule Ulm","license":"CC BY-SA 3.0 de","href":"https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Technische_Hochschule_Ulm.svg","author":"","license":"Public domain","href":""},"photo":"u050-photo.webp","logo":"u050-logo.webp"},"U051":{"key":"u051","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Haupteingang_Hochschule_Mittweida_Htwm.jpg","author":"Christian Ploetner","license":"Copyrighted free use","href":""},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo-hsmw.svg","author":"Hochschule Mittweida","license":"Public domain","href":""},"photo":"u051-photo.webp","logo":"u051-logo.webp"},"U052":{"key":"u052","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Technische_Universit%C3%A4t_Chemnitz%3B_Symbolbild%3B.jpg","author":"Lupus in Saxonia","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:TU_Chemnitz_Logo_gruen.svg","author":"MattJoon","license":"Public domain","href":""},"photo":"u052-photo.webp","logo":"u052-logo.webp"},"U053":{"key":"u053","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:TU_Dresden_Campus_2024_Luftbild_Toni_Klemm_2500px.jpg","author":"Toniklemm","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_TU_Dresden_2025.svg","author":"TU Dresden, Agentur 3pc","license":"Public domain","href":""},"photo":"u053-photo.webp","logo":"u053-logo.webp"},"U054":{"key":"u054","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_f%C3%BCr_Technik_und_Wirtschaft_(HTW)_Dresden_-_Zentralgeb%C3%A4ude%2C_Campus_Friedrich_List_Platz.jpg","author":"HTW Dresden (Fotograf: Peter Sebb)","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_HTWD.svg","author":"HTWDD|Hochschule für Technik und Wirtschaft Dresden","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u054-photo.webp","logo":"u054-logo.webp"},"U055":{"key":"u055","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Wests%C3%A4chsische_Hochschule_Zwickau%2C_Campus_Innenstadt.jpg","author":"Bild-Bar-de","license":"CC BY 4.0","href":"https://creativecommons.org/licenses/by/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:WHZ_Logo_dt.png","author":"WHZ1","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u055-photo.webp","logo":"u055-logo.webp"},"U056":{"key":"u056","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Stammhaus_der_Hochschule_Zittau-G%C3%B6rlitz_am_Standort_in_Zittau.jpg","author":"HSZG-RÖ","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://www.hszg.de/","author":"","license":"","href":""},"photo":"u056-photo.webp","logo":"u056-logo.webp"},"U057":{"key":"u057","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_TU_Bergakademie_Freiberg-Karl-Kegel-Bau.jpg","author":"Andreas Hiekel | Bergakademie","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:TUBAF_Logo.svg","author":"Bergakademie","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u057-photo.webp","logo":"u057-logo.webp"},"U058":{"key":"u058","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Unileipzig593.JPG","author":"MaryG90","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Leipzig_logo.svg","author":"","license":"Public domain","href":""},"photo":"u058-photo.webp","logo":"u058-logo.webp"},"U059":{"key":"u059","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HTWK_Leipzig.jpg","author":"Trainspotter","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0/"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:HTWK-Logo.svg","author":"","license":"","href":""},"photo":"u059-photo.webp","logo":"u059-logo.webp"},"U060":{"key":"u060","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Fachhochschule_Heidelberg.jpg","author":"Stephan Gerner at de.wikipedia","license":"CC BY-SA 2.0 de","href":"https://creativecommons.org/licenses/by-sa/2.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:SRH_Logo_sRGB_Orange_150dpi.png","author":"SRH","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u060-photo.webp","logo":"u060-logo.webp"},"U061":{"key":"u061","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_Fresenius_Heidelberg_Web.jpg","author":"Sumoa","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_Fresenius_2026_logo.svg","author":"","license":"","href":""},"photo":"u061-photo.webp","logo":"u061-logo.webp"},"U062":{"key":"u062","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:IU_Internationale_Hochschule_Cologne_3.jpg","author":"Czalex","license":"CC0","href":"https://creativecommons.org/publicdomain/zero/1.0/deed.en"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:IU_Internationale_Hochschule_logo.svg","author":"","license":"","href":""},"photo":"u062-photo.webp","logo":"u062-logo.webp"},"U063":{"key":"u063","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Gebaeude_Darmstadt.jpg","author":"Jutta Dingeldein","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Logo_WBH.png","author":"","license":"","href":""},"photo":"u063-photo.webp","logo":"u063-logo.webp"},"U064":{"key":"u064","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_der_Bayerischen_Wirtschaft_in_M%C3%BCnchen_Riem.jpg","author":"HDBW","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Hochschule_der_Bayerischen_Wirtschaft_logo.svg","author":"","license":"","href":""},"photo":"u064-photo.webp","logo":"u064-logo.webp"},"U065":{"key":"u065","photoCredit":{"url":"https://uni-munich.de/mudt-campus/","author":"","license":"","href":""},"logoCredit":{"url":"https://uni-munich.de/mudt-campus/","author":"","license":"","href":""},"photo":"u065-photo.webp","logo":"u065-logo.webp"},"U066":{"key":"u066","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hochschule_der_Medien_Stuttgart4.jpg","author":"Silesia711","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:HdM_Logo.svg","author":"Hochschule der Medien Stuttgart","license":"Public domain","href":""},"photo":"u066-photo.webp","logo":"u066-logo.webp"},"U067":{"key":"u067","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Siegen_Haardter_Berg.jpg","author":"PresseUniSiegen","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Universit%C3%A4t_Siegen.svg","author":"PresseUniSiegen","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u067-photo.webp","logo":"u067-logo.webp"},"U068":{"key":"u068","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Auditorium_G%C3%B6ttingen.jpg","author":"Daniel Schwen","license":"CC BY-SA 2.5","href":"https://creativecommons.org/licenses/by-sa/2.5"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Logo_Uni_G%C3%B6ttingen.svg","author":"Universität Göttingen","license":"Public domain","href":""},"photo":"u068-photo.webp","logo":"u068-logo.webp"},"U069":{"key":"u069","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Hauptcampus_Universit%C3%A4t_Hildesheim.jpg","author":"FriedrichFrisch","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Hildesheim_logo.svg","author":"","license":"Public domain","href":""},"photo":"u069-photo.webp","logo":"u069-logo.webp"},"U070":{"key":"u070","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Koblenz-Landau_Campus_Koblenz_2011.jpg","author":"Holger Weinandt","license":"CC BY-SA 3.0 de","href":"https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:UK_Logo_CMYK.png","author":"Cschneid","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"photo":"u070-photo.webp","logo":"u070-logo.webp"},"U071":{"key":"u071","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Haupteingang_Geb%C3%A4ude_Q_2017_Fr%C3%BChling.jpg","author":"Upbpresse","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Universit%C3%A4t_Paderborn_logo.svg","author":"","license":"","href":""},"photo":"u071-photo.webp","logo":"u071-logo.webp"},"U072":{"key":"u072","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Bonn.jpg","author":"Thomas Wolf (Der Wolf im Wald) / www.foto-tw.de","license":"CC BY-SA 2.5","href":"https://creativecommons.org/licenses/by-sa/2.5"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Bonn.svg","author":"","license":"Public domain","href":""},"photo":"u072-photo.webp","logo":"u072-logo.webp"},"U073":{"key":"u073","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Neues_Palais_Sanssouci.jpg","author":"Arne Müseler / arne-mueseler.com","license":"CC BY-SA 3.0 de","href":"https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Potsdam_logo.svg","author":"University of Potsdam","license":"Public domain","href":""},"photo":"u073-photo.webp","logo":"u073-logo.webp"},"U074":{"key":"u074","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Marburg_asv2022-02_img02_Old_University.jpg","author":"A.Savin","license":"FAL","href":"https://artlibre.org/licence/lal/en"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Uni_Marburg_Logo.svg","author":"uni marburg","license":"Public domain","href":""},"photo":"u074-photo.webp","logo":"u074-logo.webp"},"U075":{"key":"u075","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Bielefeld_Luftaufnahme_Juni_2022.jpg","author":"LukeLER","license":"CC BY-SA 4.0","href":"https://creativecommons.org/licenses/by-sa/4.0"},"logoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Bielefeld_Logo.svg","author":"Universität Bielefeld","license":"Public domain","href":""},"photo":"u075-photo.webp","logo":"u075-logo.webp"},"U076":{"key":"u076","photoCredit":{"url":"https://commons.wikimedia.org/wiki/File:Campus_der_Universitaet_des_Saarlandes.jpg","author":"Kondephy","license":"CC BY-SA 3.0","href":"https://creativecommons.org/licenses/by-sa/3.0"},"logoCredit":{"url":"https://de.wikipedia.org/wiki/Datei:Logo-Universit%C3%A4t_des_Saarlandes.svg","author":"","license":"","href":""},"photo":"u076-photo.webp","logo":"u076-logo.webp"}}</script>
 <script>(function (root) {
   'use strict';
   const labels = {
@@ -9853,6 +9996,17 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
     }).filter(Boolean).join(' · ');
   }
   function fact(p,key) {
+    // The imported record for IU's on-campus AI route lacks admissions fields.
+    if(p.id==='P085'){
+      const iu={
+        entryEcts:'Cử nhân 180 ECTS tại cơ sở được nhà nước công nhận.',
+        subjectRequirements:'Khoa học máy tính hoặc ngành liên quan đến máy tính.',
+        grade:'IU yêu cầu điểm tối thiểu nhưng chưa nêu ngưỡng cụ thể trên trang ngành.',
+        english:'IELTS Academic 6.5, TOEFL iBT tại trung tâm 90 hoặc Cambridge B2 First 176 trở lên.',
+        selection:'Ứng viên quốc tế cần phỏng vấn trực tuyến 15 phút. Hồ sơ dùng tiếng Anh hoặc Đức, nếu khác cần bản dịch.'
+      };
+      if(iu[key])return {text:iu[key],urls:p.sourceUrls.slice(0,1),stamp:'Đối chiếu 22/12/2026'};
+    }
     const checked = p.review?.facts?.[key];
     if (checked) return {text:checked.text, urls:checked.sourceUrls, stamp:'Đối chiếu '+date(p.review.checkedAt)};
     if (p[key]) return {text:p[key], urls:p.sourceUrls, stamp:'Khảo sát '+date(p.legacyCheckedAt)};
@@ -9861,7 +10015,35 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
   function factHTML(p,key,showSources) {
     const item = fact(p,key);
     return '<p>'+esc(item.text)+'</p>'+(item.stamp ? '<small>'+esc(item.stamp)+'</small>' : '')+
-      (showSources && item.urls.length ? '<details><summary>Nguồn '+(p.review?.facts?.[key]?'của thông tin này':'khảo sát chương trình')+'</summary><div>'+links(item.urls)+'</div></details>' : '');
+      (showSources && item.urls.length ? '<details><summary>Nguồn '+(item.stamp.startsWith('Đối chiếu')?'của thông tin này':'khảo sát chương trình')+'</summary><div>'+links(item.urls)+'</div></details>' : '');
+  }
+  const campusData=document.getElementById('campus-images');
+  let campusImages;
+  function schoolImage(p){
+    campusImages ||= JSON.parse(campusData?.textContent||'{}');
+    const media=campusImages[p.universityId];
+    if(!media)return '';
+    return '<div class="sc-campus"><img loading="lazy" decoding="async" class="sc-campus-photo" alt="Khuôn viên '+esc(p.institution)+'" src="'+esc(media.photo)+'">'+
+      '<img loading="lazy" decoding="async" class="sc-campus-logo" alt="Logo '+esc(p.institution)+'" src="'+esc(media.logo)+'"></div>';
+  }
+  function schoolCredits(p){
+    const media=campusImages?.[p.universityId];
+    if(!media)return '';
+    const link=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+    return '<details class="sc-credits"><summary>Nguồn ảnh và logo</summary>'+['photo','logo'].map(type=>{
+      const item=media[type+'Credit'];
+      return '<p>'+link(item.url,type==='photo'?'Ảnh trường':'Logo')+' · '+esc(item.author||p.institution)+
+        (item.license?' · '+(item.href?link(item.href,item.license):esc(item.license)):'')+'</p>';
+    }).join('')+'<small>Ảnh thu nhỏ và chuyển sang WebP. Hình minh họa cơ sở của trường, ngành có thể học tại cơ sở khác.</small></details>';
+  }
+  function prerequisites(p){
+    const keys=['entryEcts','subjectRequirements','grade','english','german','experience','selection'];
+    const fields=keys.filter(k=>fact(p,k).stamp);
+    const preview=fact(p,fields[0]).text;
+    return '<details class="sc-entry"><summary><strong>Điều kiện đầu vào</strong><span>'+esc(preview)+'</span></summary>'+
+      '<dl>'+fields.map(k=>'<dt>'+esc(labels[k])+'</dt><dd>'+factHTML(p,k,false)+'</dd>').join('')+'</dl>'+
+      '<p>Kiểm tra lại điều kiện của kỳ dự tuyển. Các mục còn thiếu cần xác nhận với trường.</p>'+
+      '<div>'+links(p.sourceUrls)+'</div>'+schoolCredits(p)+'</details>';
   }
   const href = (id,privateView) => privateView ? (id ? '#/atlas/'+id : '#/schools') : (id ? '#'+id : '#');
   function nav(id,label,privateView) {
@@ -9934,7 +10116,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
       (review?'<p>'+esc(review.programmeStatus)+'</p>':'<p>Dữ liệu khảo sát ngày '+date(p.legacyCheckedAt)+'. Hãy mở nguồn của trường để kiểm tra kỳ bạn muốn nộp.</p>')+
       (review?.cautions?.length?'<details class="sc-caution" open><summary>Điểm cần xác nhận với trường</summary><ul>'+review.cautions.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
       (privateView?privateTools(p):root.MentorSchoolProfile.notice()+root.MentorSchoolProfile.controls(p.id))+
-      '<h2>Điều kiện và nguồn tham khảo</h2><dl class="sc-facts">'+Object.entries(labels).filter(([k])=>p[k]||review?.facts?.[k]||['entryEcts','english','deadline','tuition'].includes(k)).map(([k,title])=>
+      '<h2>Điều kiện và nguồn tham khảo</h2><dl class="sc-facts">'+Object.entries(labels).filter(([k])=>fact(p,k).stamp||['entryEcts','english','deadline','tuition'].includes(k)).map(([k,title])=>
         '<div><dt>'+esc(title)+'</dt><dd>'+factHTML(p,k,true)+'</dd></div>').join('')+'</dl>'+
       (review?.admissionCase?'<p><strong>Hồ sơ trúng tuyển đã xác minh</strong> · '+esc(review.admissionCase.text)+'</p>':'');
   }
@@ -10096,9 +10278,9 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
         (!f.route||(p.review?.entryRoute180||'unknown')===f.route));
       clear.hidden=!controls.some(c=>c.value);
       count.textContent=rows.length?new Set(rows.map(p=>p.universityId)).size+' trường · '+rows.length+' chương trình':'Không có kết quả phù hợp.';
-      grid.innerHTML=rows.map(p=>'<article data-class-programme="'+esc(p.id)+'"><p class="sc-place">'+esc([p.city,p.state].filter(Boolean).join(' · '))+'</p>'+
+      grid.innerHTML=rows.map(p=>'<article data-class-programme="'+esc(p.id)+'">'+schoolImage(p)+'<p class="sc-place">'+esc([p.city,p.state].filter(Boolean).join(' · '))+'</p>'+
         '<h3><button type="button" class="tu-link" data-class-details="'+esc(p.id)+'">'+esc(p.name)+'</button></h3><p>'+esc(p.institution)+'</p>'+
-        '<small>'+esc(p.id)+' · '+(p.review?'Đã đối chiếu một phần':'Dữ liệu khảo sát')+'</small>'+(local.has(p.id)?'<small class="device-mark">Đã lưu trên máy</small>':'')+add(p)+'</article>').join('');
+        '<small>'+esc(p.id)+' · '+(p.review||p.id==='P085'?'Đã đối chiếu một phần':'Dữ liệu khảo sát')+'</small>'+prerequisites(p)+(local.has(p.id)?'<small class="device-mark">Đã lưu trên máy</small>':'')+add(p)+'</article>').join('');
     }
     controls.forEach(c=>c.addEventListener(c.tagName==='SELECT'?'change':'input',draw));
     clear.onclick=()=>{controls.forEach(c=>c.value='');draw();controls[0].focus();};
@@ -10132,7 +10314,6 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
   wire();
 })(window);
 </script>
-<script type="application/json" id="campus-images">{"ali.de.hd":{"key":"hildesheim","photoUrl":"https://commons.wikimedia.org/wiki/File:Hauptcampus_Universit%C3%A4t_Hildesheim.jpg","author":"FriedrichFrisch","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Universit%C3%A4t_Hildesheim_logo.svg","logoAuthor":"","logoLicense":"public","photo":"hildesheim-photo.webp","logo":"hildesheim-logo.webp"},"ali.de.bh":{"key":"bht","photoUrl":"https://commons.wikimedia.org/wiki/File:Wedding_L%C3%BCtticher_Stra%C3%9Fe_Beuth_Hochschule.jpg","author":"Fridolin freudenfett","license":"by-sa","logoUrl":"https://commons.wikimedia.org/wiki/File:Logo_Berliner_Hochschule_f%C3%BCr_Technik_%282021%29.svg","logoAuthor":"Berliner Hochschule für Technik","logoLicense":"public","photo":"bht-photo.webp","logo":"bht-logo.webp"},"ali.de.ml":{"key":"aalen","photoUrl":"https://commons.wikimedia.org/wiki/File:HochschuleAalenHauptgebaeude.jpg","author":"Clemenspool","license":"zero","logoUrl":"https://commons.wikimedia.org/wiki/File:HS-Aalen-Logo-rgb_RZ.svg","logoAuthor":"","logoLicense":"public","photo":"aalen-photo.webp","logo":"aalen-logo.webp"},"ali.de.wh":{"key":"whz","photoUrl":"https://commons.wikimedia.org/wiki/File:Wests%C3%A4chsische_Hochschule_Zwickau%2C_Campus_Innenstadt.jpg","author":"Bild-Bar-de","license":"by","logoUrl":"https://commons.wikimedia.org/wiki/File:WHZ_Logo_dt.png","logoAuthor":"WHZ1","logoLicense":"by-sa","photo":"whz-photo.webp","logo":"whz-logo.webp"}}</script>
 <script>(function(root){
 'use strict';
 // Original city illustrations from ALI Master 2027. Only static palette and geometry.
@@ -10669,7 +10850,7 @@ root.MentorSchoolPlan={mount};
     header();status('Đang mở…');dialog.showModal();void load();
     timer=setInterval(()=>{if(!live())close();else if(!document.hidden && !editor && !working)void load(true);},5000);
   }
-  function bindLessonLog(host,bridge,zone){
+  function bindLessonLog(host,bridge,zone,requested=''){
     const roles=[bridge.role(),bridge.role()==='mentor'?'candidate':'mentor'];
     const day=new Intl.DateTimeFormat('vi-VN',{timeZone:zone,day:'2-digit',month:'2-digit',year:'numeric'});
     const clock=new Intl.DateTimeFormat('vi-VN',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -10777,7 +10958,9 @@ root.MentorSchoolPlan={mount};
             }catch{}
           }
         }
-        render();
+        const target=items.find(row=>row.id===requested);
+        requested='';
+        if(target){picked=target.date;open(target);}else render();
         if(!working && !pending)status.textContent='';
       }catch{if(!working && !pending)status.textContent='Chưa tải được các buổi học. Đang thử lại…';}
     }
@@ -10862,8 +11045,9 @@ root.MentorSchoolPlan={mount};
       if(load)peers.push(load);
     }
     if(peers.length)setTimeout(refreshPeers,5000);
-    void listNotes(bridge).then(list=>{
+    void listNotes(bridge).catch(()=>[]).then(list=>{
       if(!shelf.isConnected)return;
+      void root.MentorClassExams.orderDrafts(shelf,bridge,list);
       showGrades(shelf,list);
       const entry=list.find(n=>n.visibility==='shared'&&n.context===briefsContext);
       if(!entry)return;
@@ -11126,12 +11310,12 @@ root.MentorSchoolPlan={mount};
   }
   // A new shared version points at the page that was actually opened. Two
   // simultaneous edits are siblings. Neither can overwrite the other's text.
-  function bindClassPages(panel,bridge){
+  function bindClassPages(panel,bridge,requested=''){
     const attempt=panel.dataset.submissionPage;
     const prefix=attempt?attemptContext+'sheet:':'class-notes:page:';
     const draftKey=attempt?prefix+attempt+':pending':'class-notes:pending';
     const store=bridge.draftStore;
-    panel.innerHTML='<div class="page-directory"><div><h2>Danh sách ghi chú</h2><button type="button" class="primary" data-page-new>+ Tạo mới</button></div>'+
+    panel.innerHTML='<div class="page-directory"><div><h2>Danh sách ghi chú</h2><button type="button" class="primary" data-page-new aria-label="Tạo ghi chú mới" title="Tạo ghi chú mới">+</button></div>'+
       '<div data-page-list></div></div><section class="page-sheet"><input aria-label="Tiêu đề ghi chú" maxlength="140" placeholder="Ghi chú không tên">'+
       '<textarea aria-label="Nội dung ghi chú chung" maxlength="8000" placeholder="Viết ghi chú chung ở đây…"></textarea>'+
       '<div><small role="status">Đang mở ghi chú…</small><button type="button" hidden>Thử lại</button></div></section>';
@@ -11181,7 +11365,7 @@ root.MentorSchoolPlan={mount};
           let id=h.id;
           for(let i=0;id && i<rows.length;i++){if(id===shown.id)return true;id=parent.get(id);}
           return false;
-        }):heads[0];
+        }):heads.find(h=>h.id===requested)||heads[0];
         if(next && next.id!==shown?.id)openPage(next);
         else if(!shown)openPage(initialPage(notes));
       }
@@ -11434,7 +11618,40 @@ root.MentorSchoolPlan={mount};
     void load();
     const timer=setInterval(()=>{if(!panel.isConnected){clearInterval(timer);return;}if(!saving && !document.hidden)void load();},6000);
   }
-  root.MentorNotebook={bindClassPages,mountQuestionNotes,bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
+  // Only published, shared items belong in the class feed. Never include the note body.
+  function activityNotes(rows){
+    const latest=new Map();
+    for(const row of rows){
+      if(row.visibility!=='shared'||!row.id||!Number.isFinite(Date.parse(row.updated_at)))continue;
+      const ctx=row.context||'';
+      let group=ctx,target='shared-notes',key=row.id,title,detail='',focus='';
+      if(ctx.startsWith('class-notes:page:')||['class-notes:candidate','class-notes:mentor'].includes(ctx)){
+        title='Ghi chú chung';detail=row.title;
+      }else if(ctx.startsWith(lessonPrefix)){
+        group=ctx.replace(/:reply$/,'');target='sessions';key='lesson/'+group.split(':').at(-1);
+        title='Ghi chú buổi học';
+        try{detail=JSON.parse(row.body).date||'';}catch{}
+      }else if(ctx.startsWith(examPrefix)){
+        target='exams';key=ctx.slice(examPrefix.length).replace(/^(candidate|mentor):/,'');
+        title='Ghi chú đề IELTS';
+      }else if(ctx.startsWith(attemptContext)){
+        const part=ctx.slice(attemptContext.length).replace(/^learner:/,'');
+        const question=/^question:(\d+):/.exec(part);
+        focus=question?question[1]:ctx.startsWith(gradePrefix)?'grade':'sheet';
+        title=question?'Ghi chú câu '+question[1]:ctx.startsWith(gradePrefix)?'Đã chấm điểm':'Ghi chú bài làm';
+        const id=part.replace(/^(?:sheet:|grade:|question:\d+:)/,'');
+        target='tasks';key='submission/'+id;
+      }else if(ctx===schoolContext){
+        group=ctx+':'+row.id;title='Cập nhật trường';detail=row.title;target='shared-schools';key='saved';
+      }else continue;
+      const at=row.updated_at,prior=latest.get(group);
+      if(!prior || Date.parse(at)>Date.parse(prior.at))latest.set(group,{
+        id:'note/'+row.id+'/'+row.revision,kind:'note',title,detail,at,target,key,focus,local:true
+      });
+    }
+    return [...latest.values()];
+  }
+  root.MentorNotebook={activityNotes,listNotes,bindClassPages,mountQuestionNotes,bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
 })(window);
 </script>
 <script>(function(){
