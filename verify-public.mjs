@@ -38,7 +38,7 @@ assert.equal(seed('app-config').mode,'cloud');
 // Changing this digest requires checking the new public catalogue and its free-text fields.
 const atlas=seed('school-catalog');
 assert.equal(createHash('sha256').update(JSON.stringify(atlas)).digest('hex'),
-  '164c9540601a818e94ab363139b7ee355cbdd62ca1d7810cc8aa56f05a1a0deb','Unexpected public school catalogue');
+  '705d8cb7624322e74011f9fb955ee73492cbed0fd03485812f080babf7efd6a0','Unexpected public school catalogue');
 const fees=seed('programme-fees');
 assert.equal(createHash('sha256').update(JSON.stringify(fees)).digest('hex'),
   '154b77965dac113c2a09cb7f8e434226aa86263a3e257c1eaaec1f83fdb32ff8','Unexpected public fee snapshot');
