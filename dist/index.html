@@ -1838,6 +1838,12 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .tu-app [data-class-pages]>:is(div,section) {min-width:0;border:1px solid #d2dff2;border-radius:16px;background:white;padding:16px}
 .tu-app .page-directory>div:first-child,.tu-app .page-sheet>div {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .tu-app .page-directory h2 {font-size:1rem;margin:0}
+.tu-app .page-tools {display:flex;align-items:center;gap:6px;margin-left:auto}
+.tu-app .page-tools [data-page-find] {display:grid;place-items:center;width:44px;height:44px;padding:0;color:#1c4398}
+.tu-app .page-tools [aria-expanded=true] {background:#eaf1ff;border-color:#7e9ae0}
+#class-note-search:not([hidden]) {margin-top:12px}
+#class-note-search input {width:100%;min-width:0;min-height:44px;font-size:1rem}
+#class-note-search small {color:#455d7f}
 .tu-app .page-directory [data-page-new] {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;font-size:1.5rem;line-height:1}
 .tu-app [data-page-list] {display:grid;gap:5px;max-height:54dvh;overflow:auto;margin-top:12px}
 .tu-app [data-page-list] button {display:grid;gap:3px;background:white;color:#193257;text-align:left;overflow-wrap:anywhere;white-space:normal;border:1px solid transparent}
@@ -11365,6 +11371,8 @@ root.MentorSchoolPlan={mount};
     const title=panel.querySelector('input'),field=panel.querySelector('textarea'),list=panel.querySelector('[data-page-list]');
     const add=panel.querySelector('[data-page-new]'),retry=panel.querySelector('.page-sheet button'),status=panel.querySelector('[role=status]');
     let shown,heads=[],change,request,timer,reading=false,ready=false;
+    let search,results;
+    const fold=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/\s+/g,' ').trim();
     title.disabled=field.disabled=add.disabled=true;
     if(attempt){
       panel.querySelector('.page-directory').firstElementChild.remove();
@@ -11372,6 +11380,26 @@ root.MentorSchoolPlan={mount};
       field.setAttribute('aria-label','Note');
       field.placeholder='Viết ghi chú…';
       field.rows=5;
+    }else{
+      const tools=document.createElement('div');
+      tools.className='page-tools';
+      tools.innerHTML='<button type="button" data-page-find aria-label="Tìm ghi chú" title="Tìm ghi chú" aria-expanded="false" aria-controls="class-note-search">'+
+        '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>';
+      const toggle=tools.firstElementChild;
+      add.before(tools);tools.append(add);
+      list.insertAdjacentHTML('beforebegin','<div id="class-note-search" hidden><input type="search" aria-label="Tìm theo tiêu đề hoặc nội dung" placeholder="Tìm trong ghi chú…" autocomplete="off"><small aria-live="polite"></small></div>');
+      const box=list.previousElementSibling;
+      search=box.querySelector('input');results=box.querySelector('small');
+      toggle.onclick=()=>{
+        box.hidden=!box.hidden;
+        toggle.setAttribute('aria-expanded',String(!box.hidden));
+        search.value='';paintList();
+        (box.hidden?toggle:search).focus();
+      };
+      search.oninput=paintList;
+      search.onkeydown=e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle.click();}
+      };
     }
     function initialPage(notes){
       if(!attempt)return {doc:crypto.randomUUID(),title:'',text:''};
@@ -11417,8 +11445,13 @@ root.MentorSchoolPlan={mount};
     function paintList(){
       if(attempt){list.parentElement.hidden=heads.length<2;if(heads.length<2)return;}
       const warning=heads.some(h=>heads.some(x=>x!==h&&x.doc===h.doc))?'<p class="page-warning">Hai người cùng sửa một ghi chú. Mở từng bản song song để đối chiếu và chép các ý cần giữ vào một bản.</p>':'';
-      const markup=warning+heads.map((h,i)=>'<button type="button" data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'">'+
-        '<strong>'+esc(h.title)+'</strong><small>'+esc(format(h.time))+(heads.some(x=>x!==h&&x.doc===h.doc)?' · Bản song song':'')+'</small></button>').join('')||'<p>Ghi chú đầu tiên sẽ hiện ở đây khi bạn viết.</p>';
+      const query=fold(search?.value);
+      const items=heads.map((h,i)=>({h,i})).filter(({h})=>!query||fold(h.title).includes(query)||fold(h.text).includes(query));
+      const count=query?items.length+' kết quả':'';
+      if(results && results.textContent!==count)results.textContent=count;
+      const markup=warning+(items.map(({h,i})=>'<button type="button" data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'">'+
+        '<strong>'+esc(h.title)+'</strong><small>'+esc(format(h.time))+(heads.some(x=>x!==h&&x.doc===h.doc)?' · Bản song song':'')+'</small></button>').join('')||
+        (query?'<p>Không tìm thấy ghi chú phù hợp.</p>':'<p>Ghi chú đầu tiên sẽ hiện ở đây khi bạn viết.</p>'));
       if(list.lastMarkup!==markup){list.innerHTML=markup;list.lastMarkup=markup;}
     }
     function openPage(row){
@@ -11506,6 +11539,7 @@ root.MentorSchoolPlan={mount};
       add.disabled=true;
       try{
         if(!await save())return;
+        if(search)search.value='';
         openPage({doc:crypto.randomUUID(),title:'',text:''});
         stage();title.focus();
         await save();
