@@ -1961,18 +1961,18 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
 .sc-entry:not(.tu-app *) dt{font-weight:700}
 .sc-entry:not(.tu-app *) dd{margin:0 0 .75em}
 
-.tu-app .tu-side nav .ali-nav-row,.tu-app .tu-side nav .studio-navgroup>p{display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:center}
-.tu-app .tu-side nav .studio-navgroup>p{margin-right:0;margin-bottom:1px}
-.tu-app .tu-side nav .ali-grip{display:grid;place-items:center;width:100%;height:36px;min-height:36px;min-width:0;border:none;padding:0;color:#8596ad;cursor:grab;touch-action:none;user-select:none}
-.tu-app .tu-side nav .ali-grip:is(:hover,:focus-visible){color:#2048ae;background:#edf3ff}
+.tu-app .tu-side nav .ali-nav-row>button{width:100%}
+.tu-app .tu-side nav .studio-navgroup>p{display:flex;align-items:center;min-height:36px;margin:1rem 0 1px;padding:0 10px;cursor:grab;border-radius:8px}
+.tu-side nav .studio-navgroup{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tu-side nav .studio-navgroup>p:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .tu-app .tu-side nav .ali-nav-reset{font-size:.83rem;color:#28529d}
 .tu-app .tu-side nav .ali-nav-reset[hidden]{display:none}
-.tu-side nav .ali-moving{background:#edf3ff;border-radius:8px;cursor:grabbing}
+.tu-side nav .ali-moving{background:#edf3ff;border-radius:8px;outline:2px solid #89abf2;outline-offset:-1px}
+.tu-app .tu-side nav .ali-moving :is(p,button){cursor:grabbing}
 .tu-side nav .ali-before{box-shadow:0 -3px #2659d3}
 .tu-side nav .ali-after{box-shadow:0 3px #2659d3}
 @media(pointer:coarse){
-  .tu-app .tu-side nav .ali-nav-row,.tu-app .tu-side nav .studio-navgroup>p{grid-template-columns:minmax(0,1fr) 40px}
-  .tu-app .tu-side nav .ali-grip{height:44px}
+  .tu-app .tu-side nav .studio-navgroup>p{min-height:44px}
 }
 
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
@@ -8611,22 +8611,18 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const list=()=>Array.from(nav.querySelectorAll('.studio-navgroup'));
       const children=g=>Array.from(g.querySelectorAll('.ali-nav-row'));
       const order=()=>list().map(g=>[g.dataset.group,children(g).map(r=>r.dataset.row)]);
-      function grip(target,label){
-        const h=document.createElement('button');
-        h.type='button';
-        h.className='ali-grip';
-        h.title='Kéo hoặc dùng phím ↑ ↓ để di chuyển '+label;
-        h.setAttribute('aria-label','Di chuyển '+label);
-        h.innerHTML='<svg aria-hidden="true" width="14" height="18" viewBox="0 0 14 18" fill="currentColor">'+
-          [3,9,15].map(y=>'<circle cx="4" cy="'+y+'" r="1.6"/><circle cx="10" cy="'+y+'" r="1.6"/>').join('')+'</svg>';
-        target.append(h);
+      const handle='.studio-navgroup>p,.ali-nav-row>button';
+      function movable(control,label){
+        control.title='Nhấn giữ rồi kéo hoặc dùng phím ↑ ↓ để di chuyển '+label;
+        control.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
       }
       for(const g of list()){
         const heading=g.querySelector('p');
         const buttons=Array.from(g.querySelectorAll('button'));
         g.dataset.group=buttons[0].dataset.tuView||buttons[0].dataset.tuAction;
         groups.set(g.dataset.group,g);
-        grip(heading,'nhóm '+heading.textContent);
+        heading.tabIndex=0;
+        movable(heading,'nhóm '+heading.textContent);
         for(const button of buttons){
           const row=document.createElement('div');
           row.className='ali-nav-row';
@@ -8634,7 +8630,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           rows.set(row.dataset.row,row);
           button.replaceWith(row);
           row.append(button);
-          grip(row,button.textContent.trim());
+          movable(button,button.textContent.trim());
         }
       }
       const defaults=order();
@@ -8683,14 +8679,15 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         catch{status.textContent='Không thể lưu thứ tự trên máy.';}
       }
       reset.onclick=()=>{apply(defaults);persist();side.scrollTop=0;};
-      let drag,frame,mark;
+      let drag,frame,mark,hold,blockClick=false;
       function clear(){
+        clearTimeout(hold);
         cancelAnimationFrame(frame);
         mark?.classList.remove('ali-before','ali-after');
         drag?.node.classList.remove('ali-moving');
-        const id=drag?.id;
+        const current=drag;
         drag=mark=null;
-        if(id!=null&&nav.hasPointerCapture(id))nav.releasePointerCapture(id);
+        if(current?.h.hasPointerCapture(current.id))current.h.releasePointerCapture(current.id);
       }
       function target(){
         if(!drag||!nav.isConnected)return clear();
@@ -8715,23 +8712,52 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         cancelAnimationFrame(frame);
         if(dy)frame=requestAnimationFrame(target);
       }
+      // A normal tap navigates. Once a hold starts, dropping must never open a page.
+      nav.addEventListener('click',e=>{
+        if(blockClick&&e.detail!==0){
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        blockClick=false;
+      },true);
       nav.onpointerdown=e=>{
-        const h=e.target.closest('.ali-grip');
-        if(!h||e.button!==0||drag)return;
-        e.preventDefault();
-        h.focus({preventScroll:true});
+        if(!e.isPrimary){clear();return;}
+        if(e.button!==0||drag)return;
+        blockClick=false;
+        const h=e.target.closest(handle);
+        if(!h)return;
         const node=h.closest('.ali-nav-row,.studio-navgroup');
-        drag={id:e.pointerId,node,h,y:e.clientY,start:e.clientY};
-        nav.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,node,h,x:e.clientX,start:e.clientY};
+        h.setPointerCapture(e.pointerId);
+        hold=setTimeout(()=>{
+          if(!nav.isConnected)return clear();
+          blockClick=drag.active=true;
+          node.classList.add('ali-moving');
+          h.focus({preventScroll:true});
+        },350);
+      };
+      // Allow native scrolling until the press has been held still.
+      nav.addEventListener('touchmove',e=>{
+        if(drag?.active&&e.cancelable)e.preventDefault();
+      },{passive:false});
+      nav.oncontextmenu=e=>{
+        if(drag?.active)e.preventDefault();
       };
       nav.onpointermove=e=>{
         if(e.pointerId!==drag?.id)return;
+        if(!drag.active){
+          if(Math.hypot(e.clientX-drag.x,e.clientY-drag.start)>8){
+            blockClick=true;
+            clear();
+          }
+          return;
+        }
         drag.y=e.clientY;
-        if(!mark&&Math.abs(drag.y-drag.start)<4)return;
-        drag.node.classList.add('ali-moving');
-        target();
+        if(mark||Math.abs(drag.y-drag.start)>=4)target();
       };
-      nav.onpointercancel=nav.onlostpointercapture=clear;
+      nav.onpointercancel=nav.onlostpointercapture=e=>{
+        if(e.pointerId===drag?.id)clear();
+      };
       nav.onpointerup=e=>{
         if(e.pointerId!==drag?.id)return;
         const {node,h,parent,before}=drag;
@@ -8743,7 +8769,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       };
       nav.onkeydown=e=>{
         if(e.key==='Escape'&&drag){clear();return;}
-        const h=e.target.closest('.ali-grip');
+        const h=e.target.closest(handle);
         if(!h||drag||!['ArrowUp','ArrowDown'].includes(e.key))return;
         e.preventDefault();
         const node=h.closest('.ali-nav-row,.studio-navgroup'), up=e.key==='ArrowUp';
