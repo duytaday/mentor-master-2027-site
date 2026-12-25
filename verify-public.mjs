@@ -4,8 +4,11 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'dist');
-// Only these exact, reviewed campus images can accompany the HTML.
-const images={
+// Only these exact, reviewed interface assets and campus images can accompany the HTML.
+const assets={
+  "interface-help.json": "60e7075a018bfb822f9700fc6a5d3fe0b0b489cbaacbc1f2d4389d7f8dbdad95",
+  "studio-books.webp": "842f10dd28eaa524b89a62956ce098e28fd13a389deaa7d53a1b40c1e0e2ecb3",
+  "tutor-loading.webp": "b1cfed99ef8e4e11102597caadc4634eb9ac2392e7bf6757b15b3eb13001c286",
   "aalen-logo.webp": "731c046e684d2f02fd696010b443e298ffa5ea043a6804a08b60ce153e44e987",
   "aalen-photo.webp": "c4e7189f05d53a62cad8af2f4716e12442dae03bd47228a5d533c8c8e9678cdd",
   "bht-logo.webp": "0f5b022a37836fe73699d2bdb6976e80b12529e2a96f7856a0a88bc3ec602f8a",
@@ -25,10 +28,10 @@ const manifest=schoolAssets.map(name=>{
 assert.equal(createHash('sha256').update(JSON.stringify(manifest)).digest('hex'),
   '6079058776d4650bc2bab3c4e3fd1a0743b96ad240f2863618e44364ab152ec0','Unexpected school photos or logos');
 assert(names.includes('index.html'),'Missing public index');
-assert(names.every(n=>['index.html','.nojekyll'].includes(n)||Object.hasOwn(images,n)||schoolAssets.includes(n)),'Unreviewed file in public dist');
+assert(names.every(n=>['index.html','.nojekyll'].includes(n)||Object.hasOwn(assets,n)||schoolAssets.includes(n)),'Unreviewed file in public dist');
 for(const n of names)assert(fs.lstatSync(path.join(dir,n)).isFile(),'Cannot publish directories or symlinks');
-for(const [name,hash] of Object.entries(images)){
-  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(dir,name))).digest('hex'),hash,'Unexpected campus image '+name);
+for(const [name,hash] of Object.entries(assets)){
+  assert.equal(createHash('sha256').update(fs.readFileSync(path.join(dir,name))).digest('hex'),hash,'Unexpected asset '+name);
 }
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const seed=id=>{const found=html.match(new RegExp('<script[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)<\\/script>','i'));assert(found,'Missing seed boundary');return JSON.parse(found[1])};
