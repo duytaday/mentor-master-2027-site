@@ -1975,6 +1975,60 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
   .tu-app .tu-side nav .studio-navgroup>p{min-height:44px}
 }
 
+/* A single writing surface. The list stays mounted so mobile Back keeps its scroll. */
+.tu-app.desk-open .tu-side,.tu-app.desk-open .tu-bar,.tu-app.desk-open .phone-dock,.tu-app.desk-open .tu-live:empty{display:none}
+.tu-app.desk-open,.desk-open .tu-workspace,.desk-open #tu-main{display:block;width:100%;max-width:none;margin:0;padding:0;min-height:0}
+.desk-open [data-class-pages]{position:fixed;inset:0;z-index:15;display:grid;grid-template-columns:clamp(268px,26vw,360px) minmax(0,1fr);gap:0;height:100dvh;align-items:stretch;background:#fff}
+.desk-open [data-class-pages]>:is(div,section){display:flex;flex-direction:column;min-height:0;min-width:0;border:0;border-radius:0;background:#fff;padding:0}
+.desk-open [data-class-pages]>.page-directory{background:#f6f8fc;border-right:1px solid #d4dfef;padding:8px 14px 16px}
+.desk-open [data-class-pages] [hidden]{display:none!important}
+body:has(.desk-open){overflow:hidden}
+.desk-open [data-class-pages] button{color:#344d6e;background:transparent;box-shadow:none;border:0;padding:0 10px;min-height:44px;font-size:.92rem;font-weight:550}
+.desk-open [data-class-pages] button:hover{background:#e8eef9;color:#183f9d}
+.desk-open [data-class-pages] button:focus-visible{outline:2px solid #2858bb;outline-offset:-2px}
+.desk-open .page-directory header,.desk-open .page-sheet header,.desk-open [data-who]{display:flex;align-items:center;gap:7px}
+.desk-open .page-directory header{margin:4px 3px 8px 10px}
+.desk-open .page-directory h1{margin:0 auto 0 0;padding:0;border:none;font-size:1.45rem;letter-spacing:-.035em}
+.desk-open [data-class-pages] .desk-back{align-self:flex-start;color:#506484;font-size:.88rem}
+.desk-open [data-class-pages] [data-page-new]{color:white;background:#2149ab;font-size:1.65rem;border-radius:11px}
+.desk-open [data-class-pages] [data-page-new]:hover{background:#15367e}
+.desk-open .desk-tabs{display:flex;gap:16px;margin:0 8px;border-bottom:1px solid #d4dfef}
+.desk-open [data-class-pages] .desk-tabs button{border-radius:0;padding:0 6px;border-bottom:3px solid transparent}
+.desk-open [data-class-pages] .desk-tabs button[aria-pressed=true]{color:#1846b5;border-color:#2149b4;font-weight:700}
+.desk-open [data-page-list]{display:block;max-height:none;overflow:auto;overscroll-behavior:contain}
+.desk-open [data-class-pages] [data-page-list] button{display:grid;gap:5px;width:100%;text-align:left;justify-items:start;padding:12px;margin:2px 0;border-radius:10px;white-space:normal}
+.desk-open [data-class-pages] [data-page-list] [aria-pressed=true]{background:#e3ecff;color:#1c46ad}
+.desk-open [data-page-list] strong{font-weight:500;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.desk-open [data-page-list] [aria-pressed=true] strong{font-weight:700}
+.desk-open [data-page-list] p{margin:12px;color:#506482;font-size:.94rem}
+.desk-open .page-sheet header{position:relative;padding:9px 16px;border-bottom:1px solid #d6dfed;flex-wrap:wrap;min-height:62px}
+.desk-open [data-class-pages] .page-sheet header button{min-width:44px;display:grid;place-items:center}
+.desk-open [data-class-pages] .page-sheet header :is([hidden],[data-list-back]){display:none}
+.desk-open [data-who]{padding-left:16px;border-left:1px solid #ccd7e7;font-size:.9rem}
+.desk-open [role=status]{margin-left:auto}
+.desk-open .page-sheet .failed{color:#a34012}
+.desk-open .page-sheet .desk-info,.desk-open .page-sheet .desk-conflict{display:block;padding:10px clamp(18px,4vw,52px) 0;overflow-wrap:anywhere}
+.desk-open .page-sheet .desk-conflict{background:#fff5db;color:#794008;font-size:.9rem}
+.desk-open [data-class-pages] [data-source],.desk-open [data-class-pages] [data-resolve]{text-align:left;padding:0;color:#1649ac}
+.desk-open .page-sheet .desk-menu{display:block;position:absolute;right:10px;top:95%;background:white;border:1px solid #d6dfed;border-radius:12px;padding:6px;box-shadow:0 8px 24px #17365f20;z-index:2}
+.desk-open [data-class-pages] .page-sheet textarea{flex:1;min-height:0;max-height:none;padding:24px clamp(20px,4vw,52px);font-size:16px;line-height:1.7;resize:none;border-radius:0;background:white;outline-offset:-3px}
+.desk-open [data-class-pages] textarea:focus-visible{outline:2px solid #7195db}
+.desk-open [data-class-pages].folded{grid-template-columns:1fr}
+.desk-open [data-class-pages].folded>.page-directory{display:none}
+.tu-app .ask-lesson,.tu-app [data-agenda] button{color:#1649ac;background:#ecf3ff;border:none;margin:6px 4px;white-space:normal;text-align:left}
+.tu-app .ask-lesson[aria-pressed=true]{background:#e2f6ef;color:#11614c}
+.tu-app [data-agenda][hidden]{display:none}
+@media(max-width:700px){
+  .desk-open [data-class-pages]{grid-template-columns:1fr}
+  .desk-open [data-class-pages].writing>.page-directory,.desk-open [data-class-pages]:not(.writing)>.page-sheet,.desk-open [data-class-pages] .page-sheet header [data-toggle-list]{display:none}
+  .desk-open [data-class-pages]:not(.writing)>.page-directory{display:flex}
+  .desk-open [data-class-pages] .page-sheet header [data-list-back]{display:block;color:#1744ae}
+  .desk-open .page-sheet header{padding:4px 10px;gap:2px}
+  .desk-open .page-sheet [data-who]{order:5;border:none;border-top:1px solid #e3eaf4;padding:12px 10px 8px;width:100%}
+  .desk-open [data-class-pages] .page-sheet textarea{padding:14px 20px max(24px,env(safe-area-inset-bottom))}
+  .desk-open .page-directory header{margin-top:0}
+}
+
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
 .school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere;--ink:#183365;--line:#d4e0f2}
 .school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:#edf2ff;border-radius:16px;overflow:hidden;isolation:isolate}
@@ -6407,7 +6461,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     sessions: 'Buổi học',
     library: 'Tài liệu lớp',
     'shared-schools': 'Trường du học',
-    'shared-notes': 'Ghi chú chung',
+    'shared-notes': 'Ghi chú',
     'cv-files': 'Hồ sơ nộp CV',
     reports: 'Báo cáo tuần',
     inbox: 'Notification',
@@ -7511,7 +7565,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       );
     }
     function sessionsView() {
-      if(bridge.reviewNotebook && (!item||item.startsWith('lesson/')))return '<section class="lesson-log" data-lesson-log></section>';
+      if(bridge.reviewNotebook && (!item||item.startsWith('lesson/')))return '<section class="tu-section" data-agenda hidden></section><section class="lesson-log" data-lesson-log></section>';
       const p = proj(),
         sessions = array(snap().sessions),
         selected = locate('sessions', item);
@@ -8389,7 +8443,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         (score ? '<div class="attempt-score"><strong>'+score.correct+'/'+score.total+'</strong><span>Điểm bài làm'+(band?' · Band ước tính '+band:'')+'</span></div>' : '') +
         (previous?'<div class="prior-attempt">'+'<button type="button" data-attempt-note="'+E(previous.id)+'">Xem ghi chú lần '+E(previous.version)+'</button>'+'<small>Điểm và ghi chú được lưu riêng cho từng lần.</small></div>':'')+
         '<div data-checked-score data-grade-label="'+E(s.id)+'" hidden></div>'+grading+
-        '<details class="submission-notes"'+(score?'':' open')+'><summary>Note</summary>'+
+        '<details class="submission-notes"'+(score?'':' open')+'><summary>Ghi chú</summary>'+
         '<div data-submission-page="'+E(s.id)+'"></div></details></section>';
     }
     function submissionBody(s, compact=false) {
@@ -8492,7 +8546,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             source('tasks',t.id,'Mở đề và các lần nộp')+
             (t.resources?.length?'<ul>'+t.resources.map(file=>'<li>'+external(file)+'</li>').join('')+'</ul>':'')+
             (attempts.length?'<ul>'+attempts.map(attempt=>'<li>Lần '+E(attempt.version)+' '+button('inspect-submission','Xem bài làm',attempt.id)+
-              (bridge.reviewNotebook?root.MentorClassExams.gradeAction(attempt)+'<button type="button" data-attempt-note="'+E(attempt.id)+'">Note</button>':'')+'</li>').join('')+'</ul>':'');
+              (bridge.reviewNotebook?root.MentorClassExams.gradeAction(attempt)+'<button type="button" data-attempt-note="'+E(attempt.id)+'">Ghi chú</button>':'')+'</li>').join('')+'</ul>':'');
           return {task:t,skill,history:attempts,body};
         });
       });
@@ -8811,7 +8865,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       ).join('');
       const chooser =
         '<div class="tu-mobile-menu"><label for="tu-section-select">Mục đang mở</label><select id="tu-section-select" data-tu-select>' +
-        navGroups.map(([group,keys])=>'<optgroup label="'+E(group)+'">'+options(keys.map(k=>[k,views[k]]),view)+'</optgroup>').join('') + (bridge.openNotebook?'<option value="open-notes">Ghi chú riêng và chung</option><option value="open-files">Tài liệu cá nhân</option>':'') +
+        navGroups.map(([group,keys])=>'<optgroup label="'+E(group)+'">'+options(keys.map(k=>[k,views[k]]),view)+'</optgroup>').join('') + (bridge.openNotebook?'<option value="open-files">Tài liệu cá nhân</option>':'') +
         '</select></div>';
       const viewHelp = {
         home:'Chọn việc cần làm tiếp theo, xem phản hồi mới và chuẩn bị buổi học.',
@@ -8832,13 +8886,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         guide:'Chọn hướng dẫn phù hợp với vai trò và việc bạn đang làm.'
       };
       const shortcuts = bridge.reviewNotebook
-        ? [['shared-schools','Trường du học'],['exams','IELTS'],['shared-notes','Ghi chú chung'],['cv-files','Hồ sơ nộp CV']]
+        ? [['shared-schools','Trường du học'],['exams','IELTS'],['shared-notes','Ghi chú'],['cv-files','Hồ sơ nộp CV']]
         : [['plan','Kế hoạch'],['tasks','Thực hành & phản hồi'],['skills','Tiến độ']];
       const workflow = '<nav class="learning-workflow" aria-label="Quy trình học">' +
         shortcuts.map(([key,title]) =>
           '<button type="button" data-workflow-view="'+key+'"'+(view===key?' aria-current="page"':'')+'>'+title+'</button>'
         ).join('')+'</nav>';
-      const body = editor
+      const desk=view==='shared-notes' && bridge.reviewNotebook && !editor;
+      const body = desk ? pages[view]() : editor
         ? '<section class="tu-editor">' +
           button('close-editor', 'Quay lại') +
           '<h1 data-tu-heading tabindex="-1">' +
@@ -8859,7 +8914,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           workflow + pages[view]();
       container.innerHTML =
         '<div class="tu-app"><a class="skip-link" href="#tu-main">Đến nội dung</a><aside class="tu-side"><button class="brand" type="button" data-workflow-view="home" aria-label="ALI · Hôm nay"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i></span><strong>ALI</strong></button><nav aria-label="Mục trong workspace">' +
-        btns + (bridge.openNotebook?'<div class="studio-navgroup"><p>Sổ tay</p>'+button('open-notes','Ghi chú riêng và chung')+button('open-files','Tài liệu cá nhân')+'</div>':'') +
+        btns + (bridge.openNotebook?'<div class="studio-navgroup"><p>Sổ tay</p>'+button('open-files','Tài liệu cá nhân')+'</div>':'') +
         '</nav></aside><div class="tu-workspace"><header class="tu-bar"><div><button type="button" class="ali-mobile" data-workflow-view="home" aria-label="ALI · Hôm nay">ALI</button><strong>' +
         E(get('workspaceName') || 'Workspace học tập') +
         '</strong></div><div class="class-links">' +
@@ -8872,6 +8927,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '</div>' +
         body +
         '</main></div></div>';
+      if(desk)container.querySelector('.tu-app').classList.add('desk-open');
       arrangeSidebar(container.querySelector('.tu-side nav'));
       const pop=container.querySelector('#class-notifications');
       pop.addEventListener('beforetoggle',event=>{
@@ -8899,11 +8955,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       focusNotice=null;
       if(fromNotice?.target==='exams'){
         const card=[...shelf?.querySelectorAll('[data-practice-card]')||[]].find(c=>c.dataset.practiceCard===fromNotice.key);
-        if(card)requestAnimationFrame(()=>{if(card.isConnected)card.scrollIntoView({block:'center'});});
+        if(card)requestAnimationFrame(()=>{if(card.isConnected){card.scrollIntoView({block:'center'});if(fromNotice.focus==='card')card.querySelector('textarea')?.focus({preventScroll:true});}});
       }
       if(fromNotice?.focus==='sheet'||fromNotice?.focus==='grade'){
         const panel=container.querySelector(fromNotice.focus==='sheet'?'.submission-notes':'.attempt-grade');
-        if(panel)panel.open=true;
+        if(panel){panel.open=true;requestAnimationFrame(()=>panel.scrollIntoView({block:'center'}));}
       }
       if(bridge.readExam)container.querySelectorAll('[data-exam-attempt]').forEach(attempt=>{
         const panel=attempt.querySelector('[data-attempt-original]');
@@ -8913,14 +8969,21 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           attachQuestionButtons(attempt);
           if(!attempt.isConnected||!/^\d+$/.test(fromNotice?.focus))return;
           const button=attempt.querySelector('[data-question-notes="'+fromNotice.focus+'"]');
-          if(button){questionNotes(button);button.focus();button.scrollIntoView({block:'center'});}
+          if(button){if(button.closest('[hidden]'))attempt.querySelector('[data-review-filter=all]')?.click();questionNotes(button);button.focus();button.scrollIntoView({block:'center'});}
         };
         if(panel && submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission).then(ready);
         else ready();
       });
       container.querySelectorAll('[data-submission-page]').forEach(panel=>root.MentorNotebook.bindClassPages(panel,bridge));
       const pagesPanel=container.querySelector('[data-class-pages]');
-      if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindClassPages(pagesPanel,bridge,item);
+      const goToSource=origin=>{
+        focusNotice=origin;
+        if(origin.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';}
+        navigate(origin.target,origin.key);
+      };
+      if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindDesk(pagesPanel,bridge,item,goToSource,()=>navigate(deskBack.view,deskBack.item));
+      const agenda=container.querySelector('[data-agenda]');
+      if(agenda)root.MentorNotebook.bindAgenda(agenda,bridge,goToSource);
       const log=container.querySelector('[data-lesson-log]');
       if(log && bridge.reviewNotebook)root.MentorNotebook.bindLessonLog(log,bridge,snap().timezone||'Asia/Ho_Chi_Minh',item.slice(7));
       const schools=container.querySelector('[data-shared-schools]');
@@ -8939,7 +9002,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           ?.focus({ preventScroll: true });
       }
     }
+    let deskBack={view:'home',item:''};
     function navigate(v, id = '', syncUrl = true) {
+      if(v==='shared-notes'&&view!==v)deskBack={view,item};
       if (!pages[v]) return;
       cacheInputs();
       editor?.autosave?.close();
@@ -8950,11 +9015,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       error = false;
       if (syncUrl && root.location && root.history) {
         const url = new URL(root.location.href);
+        if(bridge.shorten){url.hash='';url.searchParams.set('mode','ali');}
         url.searchParams.set('view', v);
         if (id) url.searchParams.set('item', id);
         else url.searchParams.delete('item');
         root.history.replaceState(root.history.state, '', url);
       }
+      if(syncUrl)bridge.shorten?.(view,item);
       render();
       container?.querySelector('[data-tu-heading]')?.focus({ preventScroll: true });
       root.scrollTo?.({ top: 0, behavior: 'instant' });
@@ -9277,7 +9344,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         return;
       }
       if(a==='open-cv-files'){bridge.openNotebook?.('cv-files');return;}
-      if(a==='open-notes'||a==='open-files'){bridge.openNotebook?.(a==='open-files'?'files':'private');return;}
+      if(a==='open-files'){bridge.openNotebook?.('files');return;}
       const bridgeActions = {
         'change-workspace': 'changeWorkspace',
         logout: 'signOut',
@@ -9422,7 +9489,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(ev.target.hasAttribute('data-filter-topic')){practiceTopic=ev.target.value;applySkill();return;}
         if (ev.target.hasAttribute('data-tu-select')) {
           const dest=ev.target.value;
-          if(dest==='open-notes'||dest==='open-files'){ev.target.value=view;bridge.openNotebook?.(dest==='open-files'?'files':'private');}
+          if(dest==='open-files'){ev.target.value=view;bridge.openNotebook?.('files');}
           else navigate(dest);
         }
         else if (ev.target.hasAttribute('data-tu-check')) {
@@ -9456,6 +9523,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       container.addEventListener('change', onChange);
       render();
       loadActivity();
+      bridge.shorten?.(view,item);
       // Resolve a direct link only once, against the cards available to this member.
       if (view === 'exams' && item && bridge.readExam) {
         const card = Array.from(container.querySelectorAll('[data-exam-task]'))
@@ -9530,7 +9598,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const demoKey='tutor:example:2', demoId='d12fd181-08a7-4f74-93de-e2ee2c121a7e';
   const demoMembers={mentor:'99999999-0000-4000-a000-000000000001',candidate:'99999999-0000-4000-a000-000000000002'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const requested=()=>location.hash.startsWith("#/m/") || ['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
+  const shortcuts={'#/m':'shared-schools','#/n':'shared-notes','#/a':'home','#/i':'exams','#/s':'sessions'};
+  const requested=()=>Object.hasOwn(shortcuts,location.hash)||location.hash.startsWith("#/m/") || ['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
   function safeRead(key, fallback) {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   const uid=()=>crypto.randomUUID();
   function field(label,name,value='',type='text',extra='') {
@@ -9556,13 +9625,15 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     // Remove the capability from the address bar before rendering, loading the class or copying a route.
     const entryPath=/^#\/(?:join|open|class|m)\//;
     if(byLink)root.addEventListener('hashchange',()=>{
-      if(entryPath.test(location.hash))location.reload();
+      if(entryPath.test(location.hash)||Object.hasOwn(shortcuts,location.hash))location.reload();
     });
+    const shortView=byLink && shortcuts[location.hash];
     const entry=byLink && entryPath.test(location.hash);
     const legacy=entry && location.hash.match(/^#\/join\/([0-9a-f-]{36})\/([0-9a-f]{64})$/);
     const shared=entry && location.hash.match(/^#\/class\/([0-9a-f-]{36})\/([0-9a-f]{64})\/([0-9a-f]{64})$/);
     let direct=entry && location.hash.match(/^#\/open\/([0-9a-f-]{36})\/([0-9a-f]{64})$/);
     const url=new URL(location.href),params=url.searchParams;
+    if(shortView)url.search='?mode=ali&view='+shortView;
     if(entry && location.hash.startsWith('#/m/')){
       direct=masterGrant(location.hash);
       url.search='?mode=ali&view=shared-schools';
@@ -9828,7 +9899,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const opts={snapshot:()=>session.active()?.state,role:()=>session.active()?.role,userId:()=>demoRole?demoMembers[demoRole]:client.getSession()?.user.id,
         personalHome:!demoRole && byLink && known.filter(w=>!w.archived).length===1,workspaceName:()=>activeTitle,draftStore:session.draftStore(),now:()=>new Date().toISOString(),status:()=>document.getElementById('tutor-status')?.textContent||'',
         command:async(type,payload)=>{try{return await session.command(type,payload);}catch(error){if(epoch===myEpoch)await handleAuth(error);throw error;}finally{if(epoch===myEpoch)updateStatus();}},
-        changeWorkspace:()=>demoRole?endDemo():directory(),signOut:()=>logout(),openMembers:()=>members(),openNotebook:demoRole?null:mode=>root.MentorNotebook.open({client,workspace:active.workspaceId,scope:'tutor',mode:mode==='cv-files'?'files':mode,filesOnly:mode==='cv-files',canGrant:active.role==='candidate',
+        changeWorkspace:()=>demoRole?endDemo():directory(),signOut:()=>logout(),openMembers:()=>members(),openNotebook:demoRole?null:mode=>root.MentorNotebook.open({client,workspace:active.workspaceId,scope:'tutor',mode:mode==='cv-files'?'files':mode,filesOnly:mode==='cv-files'||mode==='files',canGrant:active.role==='candidate',
           current:()=>epoch===myEpoch && screen==='workspace' && session?.active()?.workspaceId===active.workspaceId}),downloadFile:downloadFile,exportBackup,importBackup};
       if(!demoRole){
         const room=session, id=active.workspaceId;
@@ -9867,6 +9938,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           }
         };
       }
+      if(byLink&&opts.personalHome)opts.shorten=(view,item)=>{
+        if(item)return;
+        const hash=Object.keys(shortcuts).find(k=>shortcuts[k]===view);
+        if(hash)history.replaceState(history.state,'',location.pathname+hash);
+      };
       ui=root.MentorTutoringUI.create(opts);ui.mount(document.getElementById('tutor-shell'));updateStatus();
       if(demoRole)return;
       const room=session, id=active.workspaceId;
@@ -10977,7 +11053,7 @@ root.MentorSchoolPlan={mount};
         if(uploadForm)pane.querySelector('[data-nb-upload]').replaceWith(uploadForm);
         return;
       }
-      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith('answer-draft:') && n.context!==signatureContext && n.context!==briefsContext && !n.context?.startsWith(examPrefix) && !n.context?.startsWith(lessonPrefix) && !n.context?.startsWith(attemptContext) && !n.context?.startsWith('class-notes:') && n.context!==schoolContext && !n.context?.startsWith('school-plan:') && (!context||n.context===context));
+      const visible=entries.filter(n=>n.visibility===tab && !n.context?.startsWith('answer-draft:') && n.context!==signatureContext && n.context!==briefsContext && !n.context?.startsWith(examPrefix) && !n.context?.startsWith(lessonPrefix) && !n.context?.startsWith(attemptContext) && !n.context?.startsWith('class-notes:') && n.context!==schoolContext && !n.context?.startsWith(askPrefix) && !n.context?.startsWith('school-plan:') && (!context||n.context===context));
       pane.innerHTML='<p>'+(tab==='private'?'Chỉ bạn đọc được những ghi chú này.':'Hai thành viên cùng đọc được các ghi chú này.')+
         ' Tác giả có thể xóa trong 24 giờ đầu.</p><button class="primary" data-nb="new">Viết ghi chú</button>'+
         (visible.length?'<ul class="nb-list">'+visible.map(n=>{
@@ -11326,7 +11402,7 @@ root.MentorSchoolPlan={mount};
     const me=bridge.role();
     section.innerHTML=[me,me==='mentor'?'candidate':'mentor'].map(author=>
       '<section class="attempt-review" data-note-question="'+esc(number)+'" data-attempt-review="'+esc(key)+'" data-note-role="'+author+'">'+
-      '<h4>'+(author===me?'Bạn':'Người cùng lớp')+' · Câu '+esc(number)+'</h4><p data-review-status role="status">Đang tải ghi chú…</p><div data-review-controls></div></section>'
+      '<h4>'+(author===me?'Bạn và mentor':'Người cùng lớp')+' · Câu '+esc(number)+'</h4><p data-review-status role="status">Đang tải ghi chú…</p><div data-review-controls></div></section>'
     ).join('');
     section.querySelectorAll('[data-attempt-review]').forEach(part=>bindAttemptReview(part,bridge));
   }
@@ -11539,6 +11615,43 @@ root.MentorSchoolPlan={mount};
         if(lesson){field('homework').value=entry.homework||'';field('extra').value=entry.extra||'';}
         if(full||subjective)field('reviewScore').value=entry.score;
         loaded=true;
+        if(question){
+          const pin=document.createElement('button');
+          pin.type='button';pin.className='ask-lesson';pin.disabled=true;
+          pane.append(pin);
+          const key=askPrefix+context;
+          const getPin=notes=>notes.find(n=>n.context===key&&n.author_id===me&&n.visibility==='shared');
+          let savedPin;
+          function refreshPin(row){
+            savedPin=row;
+            pin.disabled=false;
+            pin.setAttribute('aria-pressed',String(row?.body==='1'));
+            pin.textContent=row?.body==='1'?'✓ Đã thêm vào buổi tới':'+ Hỏi trong buổi học';
+            pin.title=row?.body==='1'?'Bỏ khỏi buổi tới':'Ghim liên kết đến câu này';
+          }
+          pin.textContent='Đang kiểm tra…';
+          listNotes(bridge).then(notes=>refreshPin(getPin(notes))).catch(()=>refreshPin(null));
+          pin.onclick=async()=>{
+            pin.disabled=true;
+            try{
+              clearTimeout(timer);
+              const removing=savedPin?.body==='1';
+              if(!removing){
+                if(!values().text.trim()){status.textContent='Hãy viết ghi chú trước khi thêm câu hỏi.';field('reviewText').focus();return;}
+                while(writes.get(bridge)?.has(context))await writes.get(bridge).get(context);
+                await save();
+                if(!record||!same(values(),body(record))){status.textContent='Chưa đồng bộ ghi chú. Hãy lưu lại trước.';return;}
+              }
+              const params={p_id:savedPin?.id||await id(key),p_title:'Câu hỏi buổi tới',p_body:removing?'0':'1'};
+              await bridge.reviewNotebook(savedPin?'update':'create',savedPin?
+                {...params,p_version:savedPin.revision}:{...params,p_context:key,p_visibility:'shared'});
+              const confirmed=getPin(await bridge.reviewNotebook('list'));
+              if(confirmed?.body!==params.p_body)throw Error();
+              refreshPin(confirmed);
+            }catch{status.textContent='Chưa cập nhật buổi học. Hãy thử lại.';}
+            finally{pin.disabled=false;}
+          };
+        }
         if(!quick && !grading && !question)signatureControls();
         if(quick || question || lesson || grading)pane.addEventListener('focusout',e=>{
           if(pane.contains(e.relatedTarget))return;
@@ -11571,57 +11684,303 @@ root.MentorSchoolPlan={mount};
     void load();
     if(quick && !canWrite)return load;
   }
+  // Only human-written notebook entries belong in the desk. Keep internal records out.
+  const parseEntry=n=>{try{return JSON.parse(n.body)||{};}catch{return {text:n.body};}};
+  const askPrefix='lesson-question:';
+  function originFor(bridge,n){
+    if(n.visibility!=='shared')return;
+    const ctx=n.context||'', state=bridge.snapshot?.();
+    if(!state)return;
+    const exam=/^exam-card:(?:candidate|mentor):(.+)$/.exec(ctx);
+    const match=/^submission-review:(?:learner:)?(?:(sheet):|question:(\d+):)?([^:]+)$/.exec(ctx);
+    if(!exam && !match)return;
+    const sub=match && state.submissions?.find(s=>s.id===match[3]);
+    if(match&&!sub)return;
+    const id=exam?exam[1]:sub.taskId;
+    const task=state.plan?.tasks?.find(t=>t.id===id);
+    const name=sub?.requirements?.title||task?.title;
+    if(!name)return;
+    const q=match?.[2];
+    return {target:exam?'exams':'tasks',key:exam?id:'submission/'+sub.id,focus:exam?'card':q||'sheet',
+      label:name+(sub?' · Lần '+sub.version:'')+(q?' · Câu '+q:'')};
+  }
+  function bindAgenda(panel,bridge,go){
+    let previous='';
+    async function refresh(){
+      try{
+        const notes=await listNotes(bridge);
+        if(!panel.isConnected)return;
+        const unique=new Map();
+        for(const n of notes){
+          if(n.visibility!=='shared'||!n.context?.startsWith(askPrefix)||n.body!=='1')continue;
+          const ctx=n.context.slice(askPrefix.length);
+          const source=notes.find(x=>x.context===ctx&&x.visibility==='shared'&&x.author_id===n.author_id);
+          const origin=source&&originFor(bridge,source);
+          if(!origin||!/^\d+$/.test(origin.focus)||!parseEntry(source).text?.trim())continue;
+          unique.set(origin.key+'/'+origin.focus,origin);
+        }
+        const links=[...unique.values()];
+        const key=JSON.stringify(links);
+        if(key===previous)return;
+        previous=key;
+        panel.hidden=!links.length;
+        panel.innerHTML='<h2>Câu hỏi cho buổi tới</h2>'+links.map((o,i)=>'<button type="button" data-ask-go="'+i+'">'+esc(o.label)+' ↗</button>').join('');
+        panel.onclick=e=>{const o=links[e.target.closest('button')?.dataset.askGo];if(o)go(o);};
+      }catch{ /* The calendar is still usable when notes cannot load. */ }
+    }
+    void refresh();
+    const tick=setInterval(()=>{if(!panel.isConnected)clearInterval(tick);else if(!document.hidden)void refresh();},6000);
+  }
+  function bindDesk(panel,bridge,requested,go,back){
+    const me=bridge.userId(),store=bridge.draftStore, prefix='class-notes:page:';
+    const fold=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+    const svg=path=>'<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+    const lock=svg('<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>');
+    const people=svg('<circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6"/>');
+    const magnify=svg('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
+    const panelIcon=svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16"/>');
+    panel.innerHTML='<div class="page-directory"><button class="desk-back" type="button">‹ &nbsp; Lớp học</button>'+
+      '<header><h1 data-tu-heading tabindex="-1">Ghi chú</h1><button data-page-find aria-label="Tìm ghi chú" aria-controls="class-note-search" aria-expanded="false">'+magnify+'</button>'+
+      '<button type="button" class="primary" data-page-new aria-label="Tạo ghi chú mới">+</button></header>'+
+      '<div class="desk-tabs" role="group" aria-label="Phạm vi ghi chú"><button data-scope="private">Riêng</button><button data-scope="shared">Chung</button></div>'+
+      '<div id="class-note-search" hidden><input type="search" aria-label="Tìm theo tiêu đề hoặc nội dung" placeholder="Tìm ghi chú hoặc tên đề…"><small aria-live="polite"></small></div>'+
+      '<div data-page-list></div></div>'+
+      '<section class="page-sheet"><header><button data-toggle-list title="Thu gọn danh sách" aria-label="Thu gọn danh sách">'+panelIcon+'</button>'+
+      '<button data-list-back></button><strong data-who></strong><small role="status">Đang mở…</small><button data-retry hidden>Thử lại</button>'+
+      '<button data-more aria-label="Tùy chọn ghi chú" aria-expanded="false">•••</button><div class="desk-menu" hidden><button data-copy>Chép nội dung</button><button data-reload>Đồng bộ lại</button></div></header>'+
+      '<div class="desk-info" hidden></div><div class="desk-conflict" hidden></div>'+
+      '<textarea disabled aria-label="Nội dung ghi chú" maxlength="8000" placeholder="Viết ghi chú ở đây…"></textarea></section>';
+    const $=s=>panel.querySelector(s),field=$('textarea'),list=$('[data-page-list]'),add=$('[data-page-new]'),status=$('[role=status]'),retry=$('[data-retry]');
+    const search=$('#class-note-search input'),finder=$('[data-page-find]'),box=$('#class-note-search'),info=$('.desk-info'),conflict=$('.desk-conflict');
+    let scope=requested==='private'?'private':'shared',shown,heads=[],pending,busy,readId=0,timer,ready=false,selected=false;
+    const draftKey=()=>scope==='shared'?'class-notes:pending':'class-notes:private:pending';
+    const tabs=[...panel.querySelectorAll('[data-scope]')];
+    const firstLine=text=>Array.from(text.split(/\r?\n/).map(s=>s.trim()).find(Boolean)||'Chưa đặt tên').slice(0,140).join('');
+    const label=()=>scope==='private'?'Riêng':'Chung';
+    function setStatus(text,failed=false){status.textContent=text;retry.hidden=!failed;status.classList.toggle('failed',failed);}
+    function visibility(){
+      tabs.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.scope===scope)));
+      $('[data-who]').innerHTML=scope==='private'?lock+'Chỉ mình tôi':people+'Bạn và mentor';
+      $('[data-list-back]').textContent='‹ '+label();
+      field.placeholder=scope==='private'?'Viết ghi chú riêng…':'Viết ghi chú chung…';
+    }
+    function collect(notes){
+      const rows=[];
+      for(const n of notes){
+        if(n.visibility!==scope||(scope==='private'&&n.author_id!==me))continue;
+        const ctx=n.context||'',page=ctx.startsWith(prefix),old=['class-notes:mentor','class-notes:candidate'].includes(ctx);
+        const origin=originFor(bridge,n);
+        if(ctx&&!page&&!old&&!origin)continue;
+        const body=ctx?parseEntry(n):{text:n.body};
+        if(typeof body.text!=='string'||(origin&&!body.text.trim()))continue;
+        const title=origin?origin.label:old?body.signedBy||n.title:n.title;
+        const doc=page?ctx.slice(prefix.length):origin?ctx.replace('submission-review:sheet:','submission-review:'):n.id;
+        rows.push({id:n.id,doc,title,text:body.text,time:n.updated_at,origin,fixed:!body.autoTitle,sheet:ctx.startsWith(attemptContext+'sheet:'),
+          parents:page||ctx.startsWith('submission-review:sheet:')?[body.prev,...(Array.isArray(body.resolves)?body.resolves:[])].filter(Boolean):[]});
+      }
+      const parents=new Set(rows.flatMap(n=>n.parents.map(p=>n.doc+'|'+p)));
+      // A full submission sheet supersedes the older two author-specific panes.
+      const sheets=new Set(notes.filter(n=>n.visibility==='shared'&&n.context?.startsWith(attemptContext+'sheet:')).map(n=>n.context.slice((attemptContext+'sheet:').length)));
+      const current=rows.filter(n=>!n.origin||n.origin.focus!=='sheet'||!sheets.has(n.origin.key.slice('submission/'.length))||n.parents.length||n.sheet);
+      heads=current.filter(n=>!parents.has(n.doc+'|'+n.id)).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)||b.id.localeCompare(a.id));
+      const versions=new Map(rows.map(n=>[n.id,n]));
+      function follows(n,id){
+        const queue=[n],seen=new Set();
+        while(queue.length){
+          const item=queue.pop();
+          if(!item||item.doc!==n.doc||seen.has(item.id))continue;
+          if(item.id===id)return true;
+          seen.add(item.id);
+          for(const p of item.parents)queue.push(versions.get(p));
+        }
+        return false;
+      }
+      if(!pending&&!busy){
+        const next=shown?.id?heads.find(n=>n.doc===shown.doc&&follows(n,shown.id)):
+          !selected&&(heads.find(n=>follows(n,requested))||heads.find(n=>!n.origin)||heads[0]);
+        if(next&&(!shown||next.id!==shown.id||shown.text!==next.text))open(next);
+        else if(!shown)open(blank());
+      }
+      paint();
+    }
+    function paint(){
+      const query=fold(search.value), peers=h=>heads.filter(x=>x.doc===h.doc&&x.id!==h.id);
+      const items=heads.map((h,i)=>({h,i})).filter(({h})=>!query||fold(h.title+' '+h.text).includes(query));
+      const html=items.map(({h,i})=>'<button data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'"><strong>'+esc(h.title)+'</strong><small>'+
+        esc(format(h.time))+(peers(h).length?' · Bản song song':'')+(h.origin?' · IELTS':'')+'</small></button>').join('')||
+        '<p>'+(query?'Không tìm thấy ghi chú phù hợp.':'Bấm + để viết ghi chú '+label().toLowerCase()+'.')+'</p>';
+      if(list.lastMarkup!==html){const top=list.scrollTop;list.innerHTML=html;list.lastMarkup=html;list.scrollTop=top;}
+      $('#class-note-search small').textContent=query?items.length+' kết quả':'';
+      conflict.hidden=!shown?.id||!!shown.origin||!peers(shown).length;
+      if(!conflict.hidden)conflict.innerHTML='Có bản song song. Đối chiếu các bản trước khi chọn. <button data-resolve>Giữ bản đang mở</button>';
+    }
+    function blank(){return {doc:crypto.randomUUID(),text:'',title:'',fixed:false};}
+    function open(row){
+      shown=row;
+      field.readOnly=!!row.origin;
+      field.value=row.text;
+      field.scrollTop=0;
+      info.hidden=!row.origin&&!row.fixed;
+      info.innerHTML=row.origin?'<button data-source>'+esc(row.title)+' ↗</button>':row.fixed?'<strong>'+esc(row.title)+'</strong>':'';
+      setStatus(row.id?'Đã lưu':'Tự lưu khi viết');
+      status.title=row.time?format(row.time):'';
+    }
+    function retain(){
+      try{store.set(draftKey(),pending);return true;}catch{return false;}
+    }
+    function release(entry){
+      try{if(store.get(draftKey())?.p_id===entry.p_id)store.remove(draftKey());}catch{}
+    }
+    function stage(resolves=[]){
+      if(!shown||shown.origin||!ready)return;
+      ++readId;
+      clearTimeout(timer);
+      if(!field.value.trim()&&!shown.id&&!busy){
+        if(pending)release(pending);
+        pending=null;setStatus('Tự lưu khi viết');return;
+      }
+      pending={p_id:crypto.randomUUID(),p_visibility:scope,p_context:prefix+shown.doc,
+        p_title:shown.fixed||!field.value.trim()?shown.title:firstLine(field.value),
+        p_body:JSON.stringify({text:field.value,prev:shown.id||null,autoTitle:!shown.fixed,resolves})};
+      setStatus(retain()?'Đang lưu…':'Chưa giữ được bản nháp trên máy');
+      timer=setTimeout(save,700);
+    }
+    function save(){
+      clearTimeout(timer);
+      if(busy)return busy;
+      if(!pending)return true;
+      busy=(async()=>{
+        try{
+          while(pending){
+            const p=pending;
+            if(p.p_visibility!==scope||!p.p_context.startsWith(prefix))throw Error();
+            await bridge.reviewNotebook('create',p);
+            const notes=await bridge.reviewNotebook('list');
+            const row=notes.find(n=>n.id===p.p_id&&n.author_id===me&&n.visibility===scope&&n.context===p.p_context&&n.body===p.p_body&&n.title===p.p_title);
+            if(!row)throw Error('Unconfirmed revision');
+            shown={...shown,id:row.id,title:row.title,time:row.updated_at,text:parseEntry(row).text};
+            if(p===pending){pending=null;release(p);setStatus('Đã lưu');status.title=format(row.updated_at);}
+            else{pending.p_body=JSON.stringify({...JSON.parse(pending.p_body),prev:row.id});retain();}
+            collect(notes);
+          }
+          return true;
+        }catch{setStatus('Chưa đồng bộ',true);return false;}
+      })().finally(()=>{busy=null;});
+      return busy;
+    }
+    async function read(){
+      if(pending||busy)return;
+      const id=++readId;
+      try{
+        const notes=await listNotes(bridge);
+        if(id!==readId||!panel.isConnected||pending||busy)return;
+        if(!ready){ready=true;add.disabled=field.disabled=false;}
+        collect(notes);
+        if(!retry.hidden)setStatus(shown?.id?'Đã lưu':'Tự lưu khi viết');
+      }catch{if(id===readId&&!pending)setStatus('Chưa đồng bộ',true);}
+    }
+    function writeMode(){
+      panel.classList.add('writing');panel.classList.remove('folded');
+      field.focus({preventScroll:true});
+    }
+    function showList(){
+      panel.classList.remove('writing','folded');
+      $('[data-toggle-list]').title='Thu gọn danh sách';
+      $('[data-toggle-list]').setAttribute('aria-label','Thu gọn danh sách');
+    }
+    function switchTo(next){
+      ++readId;scope=next;shown=null;heads=[];selected=ready=false;add.disabled=field.disabled=true;
+      field.value=search.value='';info.hidden=conflict.hidden=true;list.innerHTML='';list.lastMarkup='';
+      setStatus('Đang mở…');visibility();showList();
+      let draft;
+      try{draft=store.get(draftKey());}catch{}
+      if(draft?.p_visibility===scope&&draft.p_context?.startsWith(prefix)){
+        try{
+          const body=JSON.parse(draft.p_body);
+          if(typeof body.text==='string'){
+            pending=draft;ready=true;field.disabled=add.disabled=false;
+            open({doc:draft.p_context.slice(prefix.length),id:body.prev,title:draft.p_title,text:body.text,fixed:!body.autoTitle});
+            panel.classList.add('writing');
+            void save();return;
+          }
+        }catch{ /* The server copy remains available. */ }
+      }
+      void read();
+    }
+    async function afterSave(fn){
+      if(!pending&&!busy){fn();return;}
+      if(await save()&&!pending&&panel.isConnected)fn();
+      else if(panel.isConnected)writeMode();
+    }
+    tabs.forEach(t=>t.onclick=()=>{if(t.dataset.scope!==scope)void afterSave(()=>switchTo(t.dataset.scope));});
+    field.oninput=()=>{selected=true;stage();};
+    field.onblur=()=>{if(pending)void save();};
+    retry.onclick=()=>pending?save():read();
+    add.onclick=()=>afterSave(()=>{selected=true;search.value='';open(blank());paint();writeMode();});
+    list.onclick=e=>{
+      const row=heads[e.target.closest('button')?.dataset.index];
+      if(row)void afterSave(()=>{selected=true;open(heads.find(h=>h.doc===row.doc&&h.id===row.id)||heads.find(h=>h.doc===row.doc)||row);paint();writeMode();});
+    };
+    info.onclick=e=>{if(e.target.closest('[data-source]')&&shown.origin)go(shown.origin);};
+    conflict.onclick=e=>{
+      if(!e.target.closest('[data-resolve]'))return;
+      const ids=heads.filter(h=>h.doc===shown.doc).map(h=>h.id);
+      if(confirm('Dùng nội dung đang mở làm bản chung? Các bản song song sẽ được gộp thành một dòng trong danh sách.')){
+        stage(ids);void save();
+      }
+    };
+    finder.onclick=()=>{
+      box.hidden=!box.hidden;
+      finder.setAttribute('aria-expanded',String(!box.hidden));
+      search.value='';paint();(box.hidden?finder:search).focus();
+    };
+    search.oninput=paint;
+    search.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finder.click();}};
+    $('.desk-back').onclick=()=>afterSave(back);
+    $('[data-list-back]').onclick=()=>{showList();if(pending)void save();};
+    $('[data-toggle-list]').onclick=e=>{
+      const folded=panel.classList.toggle('folded');
+      e.currentTarget.title=folded?'Mở danh sách':'Thu gọn danh sách';
+      e.currentTarget.setAttribute('aria-label',e.currentTarget.title);
+    };
+    const more=$('[data-more]'),menu=$('.desk-menu');
+    more.onclick=()=>{menu.hidden=!menu.hidden;more.setAttribute('aria-expanded',String(!menu.hidden));};
+    $('[data-copy]').onclick=async()=>{
+      more.click();
+      try{await navigator.clipboard.writeText(field.value);if(!pending&&!busy&&!status.classList.contains('failed'))setStatus('Đã chép nội dung');}
+      catch{field.focus();field.select();}
+    };
+    $('[data-reload]').onclick=()=>{more.click();if(pending)void save();else void read();};
+    panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){more.click();more.focus();}});
+    switchTo(scope);
+    if(requested&&requested!=='private')panel.classList.add('writing');
+    const tick=setInterval(()=>{
+      if(!panel.isConnected){clearInterval(tick);return;}
+      if(!document.hidden&&!pending&&!busy)void read();
+    },5000);
+  }
+
+
   // A new shared version points at the page that was actually opened. Two
   // simultaneous edits are siblings. Neither can overwrite the other's text.
   function bindClassPages(panel,bridge,requested=''){
     const attempt=panel.dataset.submissionPage;
-    const prefix=attempt?attemptContext+'sheet:':'class-notes:page:';
-    const draftKey=attempt?prefix+attempt+':pending':'class-notes:pending';
+    const prefix=attemptContext+'sheet:';
+    const draftKey=prefix+attempt+':pending';
     const store=bridge.draftStore;
-    panel.innerHTML='<div class="page-directory"><div><h2>Danh sách ghi chú</h2><button type="button" class="primary" data-page-new aria-label="Tạo ghi chú mới" title="Tạo ghi chú mới">+</button></div>'+
-      '<div data-page-list></div></div><section class="page-sheet"><input aria-label="Tiêu đề ghi chú" maxlength="140" placeholder="Ghi chú không tên">'+
-      '<textarea aria-label="Nội dung ghi chú chung" maxlength="8000" placeholder="Viết ghi chú chung ở đây…"></textarea>'+
+    panel.innerHTML='<div class="page-directory" hidden><div data-page-list></div></div><section class="page-sheet">'+
+      '<textarea rows="5" aria-label="Ghi chú" maxlength="8000" placeholder="Viết ghi chú…"></textarea>'+
       '<div><small role="status">Đang mở ghi chú…</small><button type="button" hidden>Thử lại</button></div></section>';
-    const title=panel.querySelector('input'),field=panel.querySelector('textarea'),list=panel.querySelector('[data-page-list]');
-    const add=panel.querySelector('[data-page-new]'),retry=panel.querySelector('.page-sheet button'),status=panel.querySelector('[role=status]');
+    const field=panel.querySelector('textarea'),list=panel.querySelector('[data-page-list]');
+    const retry=panel.querySelector('.page-sheet button'),status=panel.querySelector('[role=status]');
     let shown,heads=[],change,request,timer,reading=false,ready=false;
-    let search,results;
-    const fold=value=>String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/\s+/g,' ').trim();
-    title.disabled=field.disabled=add.disabled=true;
-    if(attempt){
-      panel.querySelector('.page-directory').firstElementChild.remove();
-      title.remove();
-      field.setAttribute('aria-label','Note');
-      field.placeholder='Viết ghi chú…';
-      field.rows=5;
-    }else{
-      const tools=document.createElement('div');
-      tools.className='page-tools';
-      tools.innerHTML='<button type="button" data-page-find aria-label="Tìm ghi chú" title="Tìm ghi chú" aria-expanded="false" aria-controls="class-note-search">'+
-        '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>';
-      const toggle=tools.firstElementChild;
-      add.before(tools);tools.append(add);
-      list.insertAdjacentHTML('beforebegin','<div id="class-note-search" hidden><input type="search" aria-label="Tìm theo tiêu đề hoặc nội dung" placeholder="Tìm trong ghi chú…" autocomplete="off"><small aria-live="polite"></small></div>');
-      const box=list.previousElementSibling;
-      search=box.querySelector('input');results=box.querySelector('small');
-      toggle.onclick=()=>{
-        box.hidden=!box.hidden;
-        toggle.setAttribute('aria-expanded',String(!box.hidden));
-        search.value='';paintList();
-        (box.hidden?toggle:search).focus();
-      };
-      search.oninput=paintList;
-      search.onkeydown=e=>{
-        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle.click();}
-      };
-    }
+    field.disabled=true;
     function initialPage(notes){
-      if(!attempt)return {doc:crypto.randomUUID(),title:'',text:''};
       const old=notes.filter(n=>n.visibility==='shared' && [attemptContext+attempt,attemptContext+'learner:'+attempt].includes(n.context));
       const text=old.map(n=>{
         try{return JSON.parse(n.body)?.text||'';}catch{return n.body;}
       }).filter(Boolean).join('\n\n');
-      return {doc:attempt,title:'Note',text};
+      return {doc:attempt,title:'Ghi chú',text};
     }
     function pages(notes){
       if(attempt){
@@ -11632,14 +11991,12 @@ root.MentorSchoolPlan={mount};
       const rows=[];
       for(const n of notes){
         if(n.visibility!=='shared')continue;
-        if(attempt && n.context!==prefix+attempt)continue;
-        const old=['class-notes:candidate','class-notes:mentor'].includes(n.context);
-        if(!old && !n.context?.startsWith(prefix))continue;
+        if(n.context!==prefix+attempt)continue;
         let body;
         try{body=JSON.parse(n.body);}catch{body={text:n.body};}
         if(typeof body?.text!=='string')continue;
-        const doc=old?n.id:n.context.slice(prefix.length);
-        rows.push({doc,id:n.id,prev:old?null:body.prev,title:old?(body.signedBy||n.title):n.title,text:body.text,time:n.updated_at});
+        const doc=attempt;
+        rows.push({doc,id:n.id,prev:body.prev,title:n.title,text:body.text,time:n.updated_at});
       }
       const parent=new Map(rows.map(n=>[n.id,n.prev]));
       const replaced=new Set(rows.map(n=>n.doc+'|'+n.prev));
@@ -11659,18 +12016,12 @@ root.MentorSchoolPlan={mount};
     function paintList(){
       if(attempt){list.parentElement.hidden=heads.length<2;if(heads.length<2)return;}
       const warning=heads.some(h=>heads.some(x=>x!==h&&x.doc===h.doc))?'<p class="page-warning">Hai người cùng sửa một ghi chú. Mở từng bản song song để đối chiếu và chép các ý cần giữ vào một bản.</p>':'';
-      const query=fold(search?.value);
-      const items=heads.map((h,i)=>({h,i})).filter(({h})=>!query||fold(h.title).includes(query)||fold(h.text).includes(query));
-      const count=query?items.length+' kết quả':'';
-      if(results && results.textContent!==count)results.textContent=count;
-      const markup=warning+(items.map(({h,i})=>'<button type="button" data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'">'+
-        '<strong>'+esc(h.title)+'</strong><small>'+esc(format(h.time))+(heads.some(x=>x!==h&&x.doc===h.doc)?' · Bản song song':'')+'</small></button>').join('')||
-        (query?'<p>Không tìm thấy ghi chú phù hợp.</p>':'<p>Ghi chú đầu tiên sẽ hiện ở đây khi bạn viết.</p>'));
+      const markup=warning+heads.map((h,i)=>'<button type="button" data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'">'+
+        '<strong>'+esc(h.title)+'</strong><small>'+esc(format(h.time))+(heads.some(x=>x!==h&&x.doc===h.doc)?' · Bản song song':'')+'</small></button>').join('');
       if(list.lastMarkup!==markup){list.innerHTML=markup;list.lastMarkup=markup;}
     }
     function openPage(row){
       shown=row;
-      title.value=row.title;
       field.value=row.text;
       status.textContent=row.time?'Đã lưu · '+format(row.time):'Tự lưu khi bạn dừng nhập.';
     }
@@ -11688,7 +12039,7 @@ root.MentorSchoolPlan={mount};
           if(attempt && change && change.p_context!==prefix+attempt)change=null;
           if(change)openPage({doc:change.p_context.slice(prefix.length),title:change.p_title,text:JSON.parse(change.p_body).text});
           ready=true;
-          title.disabled=field.disabled=add.disabled=false;
+          field.disabled=false;
         }
         pages(notes);
         if(change)void save();
@@ -11697,7 +12048,7 @@ root.MentorSchoolPlan={mount};
       finally{reading=false;}
     }
     function stage(){
-      const name=title.value.trim()||'Ghi chú '+new Date().toLocaleDateString('vi-VN');
+      const name='Ghi chú';
       change={p_id:crypto.randomUUID(),p_visibility:'shared',p_context:prefix+shown.doc,p_title:name,
         p_body:JSON.stringify({text:field.value,prev:shown.id||null})};
       status.textContent=keep()?'Đang chờ tự lưu…':'Chưa giữ được bản nháp trên máy. Hãy đợi xác nhận.';
@@ -11721,7 +12072,6 @@ root.MentorSchoolPlan={mount};
             shown={...shown,id:row.id,time:row.updated_at,title:row.title,text:JSON.parse(row.body).text};
             if(change===entry){
               change=null;
-              if(!title.value.trim())title.value=row.title;
               try{if(store.get(draftKey)?.p_id===entry.p_id)store.remove(draftKey);}catch{}
               status.textContent='Đã lưu · '+format(row.updated_at);
             }else{
@@ -11739,25 +12089,14 @@ root.MentorSchoolPlan={mount};
       })();
       return request;
     }
-    title.oninput=field.oninput=stage;
-    title.onblur=field.onblur=()=>{if(change)void save();};
+    field.oninput=stage;
+    field.onblur=()=>{if(change)void save();};
     retry.onclick=()=>change?save():read();
     list.onclick=async event=>{
       const b=event.target.closest('button');
       const page=b && heads[Number(b.dataset.index)];
       if(!page || page.id===shown.id || !await save())return;
       openPage(page);paintList();field.focus();
-    };
-    add.onclick=async()=>{
-      if(add.disabled)return;
-      add.disabled=true;
-      try{
-        if(!await save())return;
-        if(search)search.value='';
-        openPage({doc:crypto.randomUUID(),title:'',text:''});
-        stage();title.focus();
-        await save();
-      }finally{add.disabled=false;}
     };
     void read();
     const tick=setInterval(()=>{
@@ -11918,6 +12257,9 @@ root.MentorSchoolPlan={mount};
       let group=ctx,target='shared-notes',key=row.id,title,detail='',focus='';
       if(ctx.startsWith('class-notes:page:')||['class-notes:candidate','class-notes:mentor'].includes(ctx)){
         title='Ghi chú chung';detail=row.title;
+      }else if(ctx.startsWith(askPrefix)){
+        if(row.body!=='1')continue;
+        title='Câu hỏi cho buổi tới';target='sessions';key='';
       }else if(ctx.startsWith(lessonPrefix)){
         group=ctx.replace(/:reply$/,'');target='sessions';key='lesson/'+group.split(':').at(-1);
         title='Ghi chú buổi học';
@@ -11942,7 +12284,7 @@ root.MentorSchoolPlan={mount};
     }
     return [...latest.values()];
   }
-  root.MentorNotebook={activityNotes,listNotes,bindClassPages,mountQuestionNotes,bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
+  root.MentorNotebook={bindDesk,bindAgenda,activityNotes,listNotes,bindClassPages,mountQuestionNotes,bindExamShelf,bindLessonLog,bindSharedSchools,bindAttemptReview,open,close:()=>active?.close(),wake:()=>active?.wake()};
 })(window);
 </script>
 <script>(function(){
@@ -11954,6 +12296,10 @@ if (window.location?.search && new URL(window.location.href).searchParams.get('m
   app.firstChild.append(document.getElementById('system-guide').content.cloneNode(true));
   return;
 }
+// A saved class may be open in another tab on the same Pages document.
+if(window.location && !window.location.search && !window.location.hash)window.addEventListener('hashchange',()=>{
+  if(window.MentorTutoringEntry?.requested())location.reload();
+});
 const atlas=window.MentorSchoolCatalog;
 if (atlas?.requested()) { atlas.start(); return; }
 let atlasRoute='';
