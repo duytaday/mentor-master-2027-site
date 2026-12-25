@@ -2016,7 +2016,7 @@ body:has(.desk-open){overflow:hidden}
 .desk-open [data-class-pages] .page-sheet .desk-info{padding-block:3px}
 @media(pointer:coarse){.desk-open [data-class-pages] .desk-info [data-page-title]{min-height:44px}}
 .desk-open .page-sheet .desk-conflict{background:#fff5db;color:#794008;font-size:.9rem}
-.desk-open [data-class-pages] [data-source],.desk-open [data-class-pages] [data-resolve]{text-align:left;padding:0;color:#4627ac}
+.desk-open [data-class-pages] [data-resolve]{text-align:left;padding:0;color:#4627ac}
 .desk-open .page-sheet [data-copy] svg{width:22px;height:22px;stroke-width:1.65}
 .desk-open [data-class-pages] .page-sheet .desk-editor{flex:1;min-height:0;max-height:none;padding:24px clamp(20px,4vw,52px);font-size:16px;line-height:1.7;resize:none;border-radius:0;background:white;outline-offset:-3px}
 .desk-open [data-class-pages] .desk-editor:focus-visible{outline:2px solid #937ddb}
@@ -2142,7 +2142,7 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools button[aria-pressed=true]{background:#564919;color:#ffdf62}
   .desk-open [data-class-pages].desk-dark .desk-editor:focus-visible{box-shadow:none}
   .desk-open .desk-dark .desk-editor:empty::before{color:#bdbdbd}
-  .desk-open .desk-dark .desk-editor li::marker,.desk-open [data-class-pages].desk-dark [data-source]{color:#ffde70}
+  .desk-open .desk-dark .desk-editor li::marker{color:#ffde70}
   .desk-open .desk-dark .desk-editor ::selection,.desk-open .desk-dark .desk-editor::selection{background:#724fc0;color:white}
   .desk-open [data-class-pages].desk-dark [data-tab-dialog]{background:#323232;color:white;border-color:#555}
   .desk-open [data-class-pages].desk-dark [data-tab-dialog] :is(h2,[data-cancel]){color:white}
@@ -11998,9 +11998,8 @@ root.MentorSchoolPlan={mount};
         return element;
       }
       try{field.replaceChildren(...row.rich.map(n=>make(n)));}catch{field.textContent=row.text;}
-      toolbar.hidden=!!row.origin;
-      field.contentEditable=String(!row.origin);
-      field.setAttribute('aria-readonly',String(!!row.origin));
+      toolbar.hidden=false;
+      field.contentEditable='true';
       highlight();
     }
     function highlight(){
@@ -12104,12 +12103,12 @@ root.MentorSchoolPlan={mount};
       '<button type="button" data-copy aria-label="Sao chép nội dung" title="Sao chép nội dung">'+
       svg('<rect x="2.75" y="7.75" width="13.5" height="13.5" rx="3.5"/><path d="M7.75 7.75v-1.5a3.5 3.5 0 0 1 3.5-3.5h6.5a3.5 3.5 0 0 1 3.5 3.5v6.5a3.5 3.5 0 0 1-3.5 3.5h-1.5"/>')+
       '</button></header>'+
-      '<div class="desk-info" hidden><input data-page-title aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề" maxlength="200" autocomplete="off" enterkeyhint="next"><button data-source hidden></button></div><div class="desk-conflict" hidden></div>'+
+      '<div class="desk-info" hidden><input data-page-title aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề" maxlength="200" autocomplete="off" enterkeyhint="next"></div><div class="desk-conflict" hidden></div>'+
       '<div class="desk-tools" role="group" aria-label="Định dạng ghi chú" hidden></div>'+
       '<div class="desk-editor" role="textbox" aria-label="Nội dung ghi chú" aria-multiline="true" contenteditable="false" tabindex="0"></div></section>';
     const $=s=>panel.querySelector(s),field=$('.desk-editor'),list=$('[data-page-list]'),add=$('[data-page-new]'),status=$('[role=status]'),retry=$('[data-retry]');
     const search=$('#class-note-search input'),finder=$('[data-page-find]'),box=$('#class-note-search'),info=$('.desk-info'),conflict=$('.desk-conflict');
-    const titleField=$('[data-page-title]'),source=info.querySelector('button');
+    const titleField=$('[data-page-title]');
     bindDeskResize(panel,store);
     const theme=$('[data-desk-theme]'),themeKey='class-notes:dark';
     const moon=svg('<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/>');
@@ -12155,7 +12154,7 @@ root.MentorSchoolPlan={mount};
     function chooseTab(id){
       if(!tabs.has(id))return;
       tabId=id;opening='';selected=false;search.value='';
-      open(heads.find(h=>h.tab===id&&!h.origin)||heads.find(h=>h.tab===id)||blank());
+      open(heads.find(h=>h.tab===id)||blank());
       paint();showList();
       tabList.querySelector('[aria-pressed=true]')?.focus();
     }
@@ -12216,20 +12215,17 @@ root.MentorSchoolPlan={mount};
       for(const n of notes){
         if(n.visibility!=='shared'&&!(n.visibility==='private'&&n.author_id===me))continue;
         const ctx=n.context||'',page=ctx.startsWith(prefix),old=['class-notes:mentor','class-notes:candidate'].includes(ctx);
-        const origin=originFor(bridge,n);
-        if(ctx&&!page&&!old&&!origin)continue;
+        // Only standalone pages belong here. IELTS notes stay with their exam or submission.
+        if(ctx&&!page&&!old)continue;
         const body=ctx?parseEntry(n):{text:n.body};
-        if(typeof body.text!=='string'||(origin&&!body.text.trim()))continue;
-        const title=origin?origin.label:old?body.signedBy||n.title:n.title;
-        const doc=page?ctx.slice(prefix.length):origin?ctx.replace('submission-review:sheet:','submission-review:'):n.id;
-        rows.push({id:n.id,visibility:n.visibility,tab:page&&tabs.has(body.tab)?body.tab:'main',doc,title,text:body.text,rich:page?body.rich:null,time:n.updated_at,origin,fixed:!body.autoTitle,sheet:ctx.startsWith(attemptContext+'sheet:'),
-          parents:page||ctx.startsWith('submission-review:sheet:')?[body.prev,...(Array.isArray(body.resolves)?body.resolves:[])].filter(Boolean):[]});
+        if(typeof body.text!=='string')continue;
+        const title=old?body.signedBy||n.title:n.title;
+        const doc=page?ctx.slice(prefix.length):n.id;
+        rows.push({id:n.id,visibility:n.visibility,tab:page&&tabs.has(body.tab)?body.tab:'main',doc,title,text:body.text,rich:page?body.rich:null,time:n.updated_at,fixed:!body.autoTitle,
+          parents:page?[body.prev,...(Array.isArray(body.resolves)?body.resolves:[])].filter(Boolean):[]});
       }
       const parents=new Set(rows.flatMap(n=>n.parents.map(p=>n.visibility+'|'+n.doc+'|'+p)));
-      // A full submission sheet supersedes the older two author-specific panes.
-      const sheets=new Set(notes.filter(n=>n.visibility==='shared'&&n.context?.startsWith(attemptContext+'sheet:')).map(n=>n.context.slice((attemptContext+'sheet:').length)));
-      const current=rows.filter(n=>!n.origin||n.origin.focus!=='sheet'||!sheets.has(n.origin.key.slice('submission/'.length))||n.parents.length||n.sheet);
-      heads=current.filter(n=>!parents.has(n.visibility+'|'+n.doc+'|'+n.id)).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)||b.id.localeCompare(a.id));
+      heads=rows.filter(n=>!parents.has(n.visibility+'|'+n.doc+'|'+n.id)).sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)||b.id.localeCompare(a.id));
       const versions=new Map(rows.map(n=>[n.id,n]));
       function follows(n,id){
         const queue=[n],seen=new Set();
@@ -12247,7 +12243,7 @@ root.MentorSchoolPlan={mount};
         opening='';
         if(linked)tabId=linked.tab;
         const next=linked||(shown?.id?heads.find(n=>n.doc===shown.doc&&follows(n,shown.id)):
-          !selected&&(heads.find(n=>n.tab===tabId&&!n.origin)||heads.find(n=>n.tab===tabId)));
+          !selected&&heads.find(n=>n.tab===tabId));
         if(next&&(!shown||next.id!==shown.id||shown.text!==next.text))open(next);
         else if(!shown)open(blank());
       }
@@ -12258,11 +12254,11 @@ root.MentorSchoolPlan={mount};
       const query=fold(search.value), peers=h=>heads.filter(x=>x.visibility===h.visibility&&x.doc===h.doc&&x.id!==h.id);
       const items=heads.map((h,i)=>({h,i})).filter(({h})=>query?fold(h.title+' '+h.text).includes(query):h.tab===tabId);
       const html=items.map(({h,i})=>'<button data-index="'+i+'" aria-pressed="'+(h.id===shown?.id)+'"><strong>'+esc(h.title)+'</strong><small>'+
-        esc(format(h.time))+(h.visibility==='private'?' · '+lock:'')+(query?' · '+esc(tabs.get(h.tab)):'')+(peers(h).length?' · Bản song song':'')+(h.origin?' · IELTS':'')+'</small></button>').join('')||
+        esc(format(h.time))+(h.visibility==='private'?' · '+lock:'')+(query?' · '+esc(tabs.get(h.tab)):'')+(peers(h).length?' · Bản song song':'')+'</small></button>').join('')||
         '<p>'+(query?'Không tìm thấy ghi chú phù hợp.':'Bấm + để viết ghi chú.')+'</p>';
       if(list.lastMarkup!==html){const top=list.scrollTop;list.innerHTML=html;list.lastMarkup=html;list.scrollTop=top;}
       $('#class-note-search small').textContent=query?items.length+' kết quả':'';
-      conflict.hidden=!shown?.id||!!shown.origin||!peers(shown).length;
+      conflict.hidden=!shown?.id||!peers(shown).length;
       if(!conflict.hidden)conflict.innerHTML='Có bản song song. Đối chiếu các bản trước khi chọn. <button data-resolve>Giữ bản đang mở</button>';
     }
     function blank(){return {visibility:'shared',tab:tabId,doc:crypto.randomUUID(),text:'',title:'',fixed:false};}
@@ -12271,9 +12267,6 @@ root.MentorSchoolPlan={mount};
       editor.render(row);
       field.scrollTop=0;
       info.hidden=false;
-      source.hidden=!row.origin;
-      source.textContent=row.origin?row.title+' ↗':'';
-      titleField.hidden=!!row.origin;
       titleField.value=row.fixed?row.title:'';
       titleField.placeholder=row.fixed||!row.title?'Tiêu đề':row.title;
       setStatus(row.id?'Đã lưu':'');
@@ -12286,7 +12279,7 @@ root.MentorSchoolPlan={mount};
       try{if(store.get(draftKey())?.p_id===entry.p_id)store.remove(draftKey());}catch{}
     }
     function stage(resolves=[]){
-      if(!shown||shown.origin||!ready)return;
+      if(!shown||!ready)return;
       ++readId;
       clearTimeout(timer);
       const text=field.innerText,rich=editor.serialize();
@@ -12388,7 +12381,6 @@ root.MentorSchoolPlan={mount};
       const row=heads[e.target.closest('button')?.dataset.index];
       if(row)void afterSave(()=>{selected=true;open(heads.find(h=>h.doc===row.doc&&h.id===row.id)||heads.find(h=>h.doc===row.doc)||row);paint();writeMode();});
     };
-    info.onclick=e=>{if(e.target.closest('[data-source]')&&shown.origin)go(shown.origin);};
     conflict.onclick=e=>{
       if(!e.target.closest('[data-resolve]'))return;
       const ids=heads.filter(h=>h.visibility===scope&&h.doc===shown.doc).map(h=>h.id);
