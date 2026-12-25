@@ -2008,11 +2008,16 @@ body:has(.desk-open){overflow:hidden}
 .desk-open [role=status]{margin-left:auto}
 .desk-open .page-sheet .failed{color:#a34012}
 .desk-open .page-sheet .desk-info,.desk-open .page-sheet .desk-conflict{display:block;padding:10px clamp(18px,4vw,52px) 0;overflow-wrap:anywhere}
+.desk-open [data-class-pages] .desk-info [data-page-title]{display:block;min-width:0;min-height:36px;width:100%;margin:0;padding:4px 0;font-weight:700;font-size:1.05rem;line-height:1.35;color:inherit;background:transparent;border:0;border-radius:0;box-shadow:none}
+.desk-open [data-class-pages] .desk-info [data-page-title]:is(:hover,:focus){box-shadow:inset 0 -2px #9362da;outline:0}
+.desk-open [data-class-pages].desk-dark .desk-info [data-page-title]:is(:hover,:focus){box-shadow:inset 0 -2px #edbe08}
+.desk-open .desk-info [data-page-title]::placeholder{color:#706681;opacity:1}
+.desk-open .desk-dark .desk-info [data-page-title]::placeholder{color:#c9c9c9}
+.desk-open [data-class-pages] .page-sheet .desk-info{padding-block:3px}
+@media(pointer:coarse){.desk-open [data-class-pages] .desk-info [data-page-title]{min-height:44px}}
 .desk-open .page-sheet .desk-conflict{background:#fff5db;color:#794008;font-size:.9rem}
 .desk-open [data-class-pages] [data-source],.desk-open [data-class-pages] [data-resolve]{text-align:left;padding:0;color:#4627ac}
-.desk-open .page-sheet .desk-menu{display:block;position:absolute;right:10px;top:95%;background:white;border:1px solid #ddd9ed;border-radius:12px;padding:6px;box-shadow:0 8px 24px #2e1f5f20;z-index:2}
-.desk-open .desk-menu [data-copy]{width:100%}
-.desk-open .desk-menu [data-copy] svg{width:22px;height:22px;stroke-width:1.65}
+.desk-open .page-sheet [data-copy] svg{width:22px;height:22px;stroke-width:1.65}
 .desk-open [data-class-pages] .page-sheet .desk-editor{flex:1;min-height:0;max-height:none;padding:24px clamp(20px,4vw,52px);font-size:16px;line-height:1.7;resize:none;border-radius:0;background:white;outline-offset:-3px}
 .desk-open [data-class-pages] .desk-editor:focus-visible{outline:2px solid #937ddb}
 .desk-open [data-class-pages].folded{grid-template-columns:1fr}
@@ -2026,6 +2031,8 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-class-pages]:not(.writing)>.page-directory{display:flex}
   .desk-open [data-class-pages] .page-sheet header [data-list-back]{display:block;color:#4728ae}
   .desk-open .page-sheet header{padding:4px 10px;gap:2px}
+  .desk-open [data-class-pages] .page-sheet header [data-list-back]{flex:0 1 auto;max-width:34%;padding-inline:6px}
+  .desk-open .page-sheet header [role=status]:not(.failed){min-width:0;flex:0 1 auto;font-size:.79rem}
   .desk-open .page-sheet [data-who]{order:5;border:none;border-top:1px solid #e8e5f4;padding:12px 10px 8px;width:100%}
   .desk-open [data-class-pages] .page-sheet .desk-editor{padding:14px 20px max(24px,env(safe-area-inset-bottom))}
   .desk-open .page-directory header{margin-top:0}
@@ -2091,6 +2098,8 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-tab-dialog] form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0;border:0}
   .desk-open [data-tab-dialog] h2{margin:0;font-size:1rem;line-height:1.3}
   .desk-open [data-tab-dialog] input[name=tabName]{width:100%;min-height:38px;margin:0;padding:6px 10px;font-size:16px;line-height:1.4;border-radius:8px}
+  .desk-open [data-tab-dialog] input[name=tabName]::placeholder{color:#716783;opacity:1}
+  .desk-open .desk-dark [data-tab-dialog] input[name=tabName]::placeholder{color:#c9c3d9}
   .desk-open [data-tab-dialog] input[name=tabName]:focus{outline:2px solid #9466eb;outline-offset:0;box-shadow:none}
   .desk-open [data-tab-dialog] form>div{display:flex;gap:6px;justify-content:flex-end}
   .desk-open [data-class-pages] [data-tab-dialog] button{min-height:34px;min-width:60px;padding:0 12px;border-radius:8px}
@@ -2126,10 +2135,10 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-class-pages].desk-dark .page-sheet header>button,.desk-open .desk-dark .page-sheet header :is([role=status],[data-who]){color:#28200b;border-color:#5c470b55}
   .desk-open .desk-dark .page-sheet header [role=status].failed{color:#621520;font-weight:700}
   .desk-open [data-class-pages].desk-dark .page-sheet header>button:hover{background:#24190015}
-  .desk-open [data-class-pages].desk-dark .page-sheet :is(.desk-menu,.desk-tools){background:#323232;color:white;border-color:#484848}
+  .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools{background:#323232;color:white;border-color:#484848}
   .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools{order:5;border-top:1px solid #464646;border-bottom:none;padding:1px 10px max(1px,env(safe-area-inset-bottom))}
-  .desk-open [data-class-pages].desk-dark .page-sheet :is(.desk-menu,.desk-tools) button{color:#d7d7d7}
-  .desk-open [data-class-pages].desk-dark .page-sheet :is(.desk-menu,.desk-tools) button:hover{background:#494949;color:white}
+  .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools button{color:#d7d7d7}
+  .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools button:hover{background:#494949;color:white}
   .desk-open [data-class-pages].desk-dark .page-sheet .desk-tools button[aria-pressed=true]{background:#564919;color:#ffdf62}
   .desk-open [data-class-pages].desk-dark .desk-editor:focus-visible{box-shadow:none}
   .desk-open .desk-dark .desk-editor:empty::before{color:#bdbdbd}
@@ -12091,15 +12100,16 @@ root.MentorSchoolPlan={mount};
       '<span class="desk-divider" role="separator" tabindex="0" aria-label="Độ rộng danh sách ghi chú" aria-controls="desk-directory" aria-orientation="vertical" title="Kéo để đổi độ rộng · Nhấp đúp để đặt lại"></span></div>'+
       '<section class="page-sheet"><header><button data-toggle-list title="Thu gọn danh sách" aria-label="Thu gọn danh sách">'+panelIcon+'</button>'+
       '<button data-list-back></button><strong data-who></strong><small role="status">Đang mở…</small><button data-retry hidden>Thử lại</button>'+
-      '<button type="button" data-desk-theme></button><button data-more aria-label="Tùy chọn ghi chú" aria-expanded="false">•••</button><div class="desk-menu" hidden>'+
+      '<button type="button" data-desk-theme></button>'+
       '<button type="button" data-copy aria-label="Sao chép nội dung" title="Sao chép nội dung">'+
       svg('<rect x="2.75" y="7.75" width="13.5" height="13.5" rx="3.5"/><path d="M7.75 7.75v-1.5a3.5 3.5 0 0 1 3.5-3.5h6.5a3.5 3.5 0 0 1 3.5 3.5v6.5a3.5 3.5 0 0 1-3.5 3.5h-1.5"/>')+
-      '</button><button data-reload>Đồng bộ lại</button></div></header>'+
-      '<div class="desk-info" hidden></div><div class="desk-conflict" hidden></div>'+
+      '</button></header>'+
+      '<div class="desk-info" hidden><input data-page-title aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề" maxlength="200" autocomplete="off" enterkeyhint="next"><button data-source hidden></button></div><div class="desk-conflict" hidden></div>'+
       '<div class="desk-tools" role="group" aria-label="Định dạng ghi chú" hidden></div>'+
       '<div class="desk-editor" role="textbox" aria-label="Nội dung ghi chú" aria-multiline="true" contenteditable="false" tabindex="0"></div></section>';
     const $=s=>panel.querySelector(s),field=$('.desk-editor'),list=$('[data-page-list]'),add=$('[data-page-new]'),status=$('[role=status]'),retry=$('[data-retry]');
     const search=$('#class-note-search input'),finder=$('[data-page-find]'),box=$('#class-note-search'),info=$('.desk-info'),conflict=$('.desk-conflict');
+    const titleField=$('[data-page-title]'),source=info.querySelector('button');
     bindDeskResize(panel,store);
     const theme=$('[data-desk-theme]'),themeKey='class-notes:dark';
     const moon=svg('<path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/>');
@@ -12260,8 +12270,12 @@ root.MentorSchoolPlan={mount};
       shown=row;scope=row.visibility;tabId=row.tab;visibility();
       editor.render(row);
       field.scrollTop=0;
-      info.hidden=!row.origin&&!row.fixed;
-      info.innerHTML=row.origin?'<button data-source>'+esc(row.title)+' ↗</button>':row.fixed?'<strong>'+esc(row.title)+'</strong>':'';
+      info.hidden=false;
+      source.hidden=!row.origin;
+      source.textContent=row.origin?row.title+' ↗':'';
+      titleField.hidden=!!row.origin;
+      titleField.value=row.fixed?row.title:'';
+      titleField.placeholder=row.fixed||!row.title?'Tiêu đề':row.title;
       setStatus(row.id?'Đã lưu':'');
       status.title=row.time?format(row.time):'';
     }
@@ -12276,13 +12290,14 @@ root.MentorSchoolPlan={mount};
       ++readId;
       clearTimeout(timer);
       const text=field.innerText,rich=editor.serialize();
-      if(!text.trim()&&!field.querySelector('img')&&!shown.id&&!busy){
+      const custom=titleField.value.trim();
+      if(!custom&&!text.trim()&&!field.querySelector('img')&&!shown.id&&!busy){
         if(pending)release(pending);
         pending=null;setStatus('');return;
       }
       pending={p_id:crypto.randomUUID(),p_visibility:scope,p_context:prefix+shown.doc,
-        p_title:shown.fixed?shown.title:text.trim()?firstLine(text):shown.title||'Ảnh ghi chú',
-        p_body:JSON.stringify({text,rich,tab:tabId,prev:shown.id||null,autoTitle:!shown.fixed,resolves})};
+        p_title:custom||(text.trim()?firstLine(text):field.querySelector('img')?'Ảnh ghi chú':'Chưa đặt tên'),
+        p_body:JSON.stringify({text,rich,tab:tabId,prev:shown.id||null,autoTitle:!custom,resolves})};
       if(text.length>8000||pending.p_body.length>20000){
         retain();setStatus('Ghi chú quá dài. Hãy rút gọn hoặc tách trang để lưu.',true);return;
       }
@@ -12305,7 +12320,9 @@ root.MentorSchoolPlan={mount};
             const notes=await bridge.reviewNotebook('list');
             const row=notes.find(n=>n.id===p.p_id&&n.author_id===me&&n.visibility===scope&&n.context===p.p_context&&n.body===p.p_body&&n.title===p.p_title);
             if(!row)throw Error('Unconfirmed revision');
-            shown={...shown,id:row.id,title:row.title,time:row.updated_at,text:parseEntry(row).text,rich:parseEntry(row).rich};
+            const savedBody=parseEntry(row);
+            shown={...shown,id:row.id,title:row.title,time:row.updated_at,text:savedBody.text,rich:savedBody.rich,fixed:!savedBody.autoTitle};
+            if(p===pending)titleField.placeholder=shown.fixed?'Tiêu đề':shown.title;
             if(p===pending){pending=null;release(p);setStatus('Đã lưu');status.title=format(row.updated_at);}
             else{pending.p_body=JSON.stringify({...JSON.parse(pending.p_body),prev:row.id});retain();}
             collect(notes);
@@ -12358,6 +12375,11 @@ root.MentorSchoolPlan={mount};
       if(await save()&&!pending&&panel.isConnected)fn();
       else if(panel.isConnected)writeMode();
     }
+    titleField.oninput=()=>{selected=true;stage();};
+    titleField.onblur=()=>{if(pending)void save();};
+    titleField.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();field.focus({preventScroll:true});}
+    };
     field.oninput=()=>{selected=true;editor.highlight();stage();};
     field.onblur=()=>{if(pending)void save();};
     retry.onclick=()=>pending?save():read();
@@ -12388,15 +12410,10 @@ root.MentorSchoolPlan={mount};
       e.currentTarget.title=folded?'Mở danh sách':'Thu gọn danh sách';
       e.currentTarget.setAttribute('aria-label',e.currentTarget.title);
     };
-    const more=$('[data-more]'),menu=$('.desk-menu');
-    more.onclick=()=>{menu.hidden=!menu.hidden;more.setAttribute('aria-expanded',String(!menu.hidden));};
     $('[data-copy]').onclick=async()=>{
-      more.click();
       try{await navigator.clipboard.writeText(field.innerText);if(!pending&&!busy&&!status.classList.contains('failed'))setStatus('Đã chép nội dung');}
       catch{field.focus();getSelection().selectAllChildren(field);}
     };
-    $('[data-reload]').onclick=()=>{more.click();if(pending)void save();else void read();};
-    panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){more.click();more.focus();}});
     start();
     if(requested&&requested!=='private')panel.classList.add('writing');
     const tick=setInterval(()=>{
