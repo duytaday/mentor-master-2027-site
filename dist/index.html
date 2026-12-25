@@ -2086,12 +2086,16 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-page-list] [aria-pressed=true] small{color:#f4ecff}
   .desk-open [data-page-list] small svg{width:14px;height:14px;vertical-align:middle}
   .desk-open .page-sheet [data-who],.desk-open [data-class-pages] .page-sheet header [data-list-back]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:50%}
-  .desk-open [data-tab-dialog]{color:var(--ink);background:white;width:min(360px,92vw);padding:22px;border:1px solid var(--edge);border-radius:18px;box-shadow:0 18px 58px #130a3e40}
+  .desk-open [data-tab-dialog]{color:var(--ink);background:white;width:min(300px,100vw - 32px);padding:14px 16px;border:1px solid var(--edge);border-radius:14px;box-shadow:0 12px 36px #130a3e38}
   .desk-open [data-tab-dialog]::backdrop{background:#1b103f70}
-  .desk-open [data-tab-dialog] form{display:grid;gap:12px;margin:0;padding:0;border:0}
-  .desk-open [data-tab-dialog] h2{margin:0}
-  .desk-open [data-tab-dialog] form>div{display:flex;gap:10px;justify-content:flex-end}
-  .desk-open [data-class-pages] [data-tab-dialog] button.primary{color:white;background:#6034b9;min-width:80px}
+  .desk-open [data-tab-dialog] form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;padding:0;border:0}
+  .desk-open [data-tab-dialog] h2{margin:0;font-size:1rem;line-height:1.3}
+  .desk-open [data-tab-dialog] input[name=tabName]{width:100%;min-height:38px;margin:0;padding:6px 10px;font-size:16px;line-height:1.4;border-radius:8px}
+  .desk-open [data-tab-dialog] input[name=tabName]:focus{outline:2px solid #9466eb;outline-offset:0;box-shadow:none}
+  .desk-open [data-tab-dialog] form>div{display:flex;gap:6px;justify-content:flex-end}
+  .desk-open [data-class-pages] [data-tab-dialog] button{min-height:34px;min-width:60px;padding:0 12px;border-radius:8px}
+  .desk-open [data-class-pages] [data-tab-dialog] button.primary{color:white;background:#6034b9}
+  @media(pointer:coarse){.desk-open [data-class-pages] [data-tab-dialog] :is(button,input[name=tabName]){min-height:44px}}
   .desk-open [data-tab-dialog] [role=alert]{color:#a73340}
   .desk-open [data-tab-dialog] [role=alert]:empty{display:none}
   .desk-divider{position:absolute;inset:0 -7px 0 auto;width:14px;cursor:col-resize;touch-action:none;z-index:4}
@@ -2132,7 +2136,7 @@ body:has(.desk-open){overflow:hidden}
   .desk-open .desk-dark .desk-editor li::marker,.desk-open [data-class-pages].desk-dark [data-source]{color:#ffde70}
   .desk-open .desk-dark .desk-editor ::selection,.desk-open .desk-dark .desk-editor::selection{background:#724fc0;color:white}
   .desk-open [data-class-pages].desk-dark [data-tab-dialog]{background:#323232;color:white;border-color:#555}
-  .desk-open [data-class-pages].desk-dark [data-tab-dialog] :is(h2,label,[data-cancel]){color:white}
+  .desk-open [data-class-pages].desk-dark [data-tab-dialog] :is(h2,[data-cancel]){color:white}
   .desk-open [data-class-pages].desk-dark [data-tab-dialog] [data-cancel]:hover{background:#474747}
   .desk-open [data-class-pages].desk-dark [data-tab-dialog] [role=alert]{color:#ffaaa8}
   .desk-open [data-class-pages].desk-dark #class-note-search input,.desk-open .desk-dark [data-tab-dialog] input{background:#28272e;color:white;border-color:#736c88}
@@ -12080,7 +12084,7 @@ root.MentorSchoolPlan={mount};
       '<div class="desk-tabs" role="group" aria-label="Tab ghi chú"><div data-tabs></div>'+
       '<button data-tab-edit disabled title="Đổi tên tab" aria-label="Đổi tên tab">'+svg('<path d="m15 5 4 4M3 21l5-1L21 7a2.83 2.83 0 0 0-4-4L4 16z"/>')+'</button>'+
       '<button data-tab-add disabled title="Thêm tab" aria-label="Thêm tab">+ Tab</button></div>'+
-      '<dialog data-tab-dialog aria-labelledby="tab-dialog-title"><form><h2 id="tab-dialog-title"></h2><label>Tên tab<input name="tabName" maxlength="36" required autocomplete="off" autofocus></label>'+
+      '<dialog data-tab-dialog aria-labelledby="tab-dialog-title"><form><h2 id="tab-dialog-title"></h2><input name="tabName" aria-label="Tên tab" placeholder="Tên tab" maxlength="36" required autocomplete="off" autofocus>'+
       '<small role="alert"></small><div><button type="button" data-cancel>Hủy</button><button type="submit" class="primary"></button></div></form></dialog>'+
       '<div id="class-note-search" hidden><input type="search" aria-label="Tìm theo tiêu đề hoặc nội dung" placeholder="Tìm ghi chú hoặc tên đề…"><small aria-live="polite"></small></div>'+
       '<div data-page-list></div>'+
