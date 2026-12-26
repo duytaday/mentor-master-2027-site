@@ -2181,6 +2181,34 @@ body:has(.desk-open){overflow:hidden}
   .ielts-exam .exam-passage:has(.exam-scans) {max-height:52dvh;padding:0;overflow:auto}
 }
 
+/* Single-prompt workspace. Let the chart scroll independently of the response. */
+.tu-app .tu-editor:has(.bank-room),.tu-app .tu-editor form:has(.bank-room){max-width:none;min-width:0}
+.bank-room,.bank-response,.bank-reading{min-width:0;overflow-wrap:anywhere}
+.bank-room{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.bank-picker{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.tu-app .bank-picker select{width:100%;min-width:0;text-overflow:ellipsis}
+.bank-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bank-tools small{margin-right:auto}
+.bank-tools [role=timer]{font-size:1.12rem;font-weight:750;font-variant-numeric:tabular-nums}
+.tu-app .bank-tools [aria-pressed=true]{background:#6741b6;color:white}
+.bank-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.bank-reading,.bank-response{line-height:1.65;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.bank-reading{padding:16px;background:rgba(141,113,207,.09);border-radius:14px}
+.bank-reading p,.bank-reading ul{margin:0}
+.bank-reading li+li{margin-top:8px}
+.bank-chart>div{overflow:auto;max-height:55vh}
+.tu-app .bank-chart img{display:block;width:100%;height:auto}
+.tu-app .bank-chart:has(input:checked) img{width:180%;max-width:none}
+.bank-warning{border-left:3px solid #e09a41;padding-left:10px}
+.tu-app .bank-response textarea{min-height:clamp(280px,45vh,660px);width:100%;line-height:1.65;font-weight:400;font-size:1rem;resize:vertical}
+.tu-app .bank-response:has(audio) textarea{min-height:170px}
+.bank-response audio{max-width:100%}
+.bank-response [hidden]{display:none!important}
+@media(min-width:1100px){.bank-response{position:sticky;top:5.5rem}}
+@media(max-width:1099px){.bank-columns{grid-template-columns:minmax(0,1fr)}.bank-reading{padding:12px}}
+@media(max-width:540px){.bank-tools small{width:100%}.tu-app .bank-tools button,.tu-app .bank-picker button{min-height:44px;padding:6px 10px}}
+
+
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
 .school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere}
 .school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:light-dark(#f3efff,#3a3b4a);border-radius:16px;overflow:hidden;isolation:isolate}
@@ -5879,6 +5907,120 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const block=re.exec(html);
     return block ? JSON.parse(block[1]) : null;
   }
+  function readBank(html,id){
+    const data=jsonBlock(html,'practice-bank'),ids=new Set();
+    const text=s=>typeof s==='string' && s.trim() && s.length<=5000;
+    const list=a=>Array.isArray(a) && a.every(text);
+    if(data?.taskId!==id || !Array.isArray(data.items) || !data.items.length ||
+      !data.items.every(q=>{
+        if(!/^p\d+$/.test(q?.id)||ids.has(q.id)||!text(q.label)||!text(q.title))return false;
+        ids.add(q.id);
+        if(q.task)return [1,2].includes(q.task) && !q.part &&
+          (q.image===undefined || (typeof q.image==='string' && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(q.image)));
+        return [1,2].includes(q.part) && !q.image && list(q.questions) && q.questions.length && list(q.followup);
+      }))throw Error('Invalid practice set');
+    return data.items;
+  }
+  function practiceHTML({items,index},history,hasDraft=()=>false){
+    const q=items[index],writing=!!q.task;
+    const done=new Set(history.map(s=>/^\[(p\d+)\] /.exec(s.summary)?.[1]).filter(Boolean));
+    const past=history.filter(s=>s.summary.startsWith('['+q.id+'] '));
+    const bullets=a=>'<ul>'+a.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>';
+    const duration=writing?(q.task===1?20:40):q.part===1?5:1;
+    const stage=(time,name)=>`<button type="button" data-stage="${time}" aria-pressed="${time===duration}">${name} · ${time} min</button>`;
+    const visual=q.image?`<details open class="bank-chart"><summary>Chart or diagram</summary>
+      <label><input type="checkbox"> Enlarge image</label><div><img src="${q.image}" alt="Task 1 visual for ${esc(q.label)}"></div></details>`:
+      q.task===1?'<p class="bank-warning">The source has no confirmed visual for this prompt. Practise the introduction only or choose a different prompt for a full response.</p>':'';
+    return `<div class="bank-room">
+      <div class="bank-picker"><button type="button" data-step="-1" aria-label="Previous prompt" ${!index?'disabled':''}>←</button>
+        <select aria-label="Practice prompt" data-bank-select>${items.map((p,i)=>`<option value="${i}" ${index===i?'selected':''}>${hasDraft(i)?'Draft · ':done.has(p.id)?'✓ ':''}${esc(p.label)}${p.task===1&&!p.image?' · Text only':''}</option>`).join('')}</select>
+        <button type="button" data-step="1" aria-label="Next prompt" ${index===items.length-1?'disabled':''}>→</button></div>
+      <div class="bank-tools"><small>${index+1} / ${items.length} · ${done.size} completed</small>
+        ${q.part===2?stage(1,'Prepare')+stage(2,'Speak')+(q.followup.length?stage(5,'Discuss'):''):''}
+        <span role="timer" data-duration="${duration}"></span><button type="button" data-clock>Start timer</button><button type="button" data-reset>Reset</button></div>
+      <div class="bank-columns"><div class="bank-reading" lang="en" data-user-content>
+      <strong>${writing?'Writing task '+q.task:'Speaking part '+q.part}</strong>
+      <p>${esc(q.title)}</p>${visual}
+      ${writing?'':(q.part===2?'<strong>You should say</strong>':'')+bullets(q.questions)+(q.followup.length?'<h3>Part 3 · Discussion</h3>'+bullets(q.followup):'')}
+      <small>The IELTS Workshop · 2026</small></div>
+      <div class="bank-response">
+      ${writing?`<div class="bank-tools"><strong>Your answer</strong> <output data-writing-count></output> · Aim for ${q.task===1?150:250}+ words</div>`:
+        `<div class="bank-tools"><button type="button" data-mic>Record</button><a hidden download data-take>Download</a></div>
+        <audio hidden controls></audio><small data-mic-status role="status">Optional recording. Download before leaving this prompt. Only your notes are submitted.</small>`}
+      <textarea name="summary" aria-label="${writing?'Your answer':'Speaking notes'}" placeholder="${writing?'Write your response…':'Jot down ideas, then note what to improve…'}" maxlength="24000" ${writing?'required':''}></textarea>
+      <small>Time is a guide. You can finish after the timer ends.</small>
+      ${past.length?`<details><summary>Your submissions · ${past.length}</summary>${past.slice().reverse().map(s=>`<p class="preline">${esc(s.summary.split('\n\n').slice(1).join('\n\n'))}</p>`).join('')}</details>`:''}
+      </div></div></div>`;
+  }
+
+  function runPractice(form,change,clock,saveClock){
+    const pick=s=>form.querySelector(s),timer=pick('[data-duration]'),toggle=pick('[data-clock]');
+    const select=pick('[data-bank-select]');
+    let duration=Number(timer.dataset.duration),left=duration*60000,until=0,interval;
+    if(clock && (clock.duration===duration || pick('[data-stage="'+clock.duration+'"]')) && clock.left>=0 && clock.left<=clock.duration*60000){
+      duration=clock.duration;left=clock.left;
+    }
+    function tick(){
+      if(until)left=Math.max(0,until-Date.now());
+      if(!left){until=0;clearInterval(interval);}
+      const s=Math.ceil(left/1000);
+      timer.textContent=s?String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):'Time is up';
+      toggle.textContent=until?'Pause':left===duration*60000?'Start timer':left?'Resume':'Restart';
+    }
+    function store(){tick();saveClock({duration,left});}
+    function reset(minutes){
+      clearInterval(interval);until=0;duration=minutes;left=minutes*60000;store();mark();
+    }
+    function mark(){
+      for(const b of form.querySelectorAll('[data-stage]'))b.setAttribute('aria-pressed',String(+b.dataset.stage===duration));
+    }
+    tick();mark();
+    toggle.onclick=()=>{
+      tick();
+      if(until){until=0;clearInterval(interval);store();}
+      else{until=Date.now()+(left||duration*60000);interval=setInterval(tick,250);tick();}
+    };
+    pick('[data-reset]').onclick=()=>reset(duration);
+    for(const b of form.querySelectorAll('[data-stage]'))b.onclick=()=>{if(+b.dataset.stage!==duration)reset(+b.dataset.stage);};
+    select.onchange=()=>change(+select.value);
+    for(const b of form.querySelectorAll('[data-step]'))b.onclick=()=>change(+select.value + Number(b.dataset.step));
+    const mic=pick('[data-mic]'),audio=pick('audio'),status=pick('[data-mic-status]'),take=pick('[data-take]');
+    let rec,stream,closed=false,objectURL;
+    function stop(){
+      if(rec?.state==='recording')rec.stop();
+      stream?.getTracks().forEach(t=>t.stop());
+    }
+    if(mic)mic.onclick=async()=>{
+      if(rec?.state==='recording'){stop();return;}
+      mic.disabled=true;
+      try{
+        audio.pause();
+        stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        if(closed){stop();return;}
+        rec=new MediaRecorder(stream);
+        const chunks=[];
+        rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+        rec.onstop=()=>{
+          stream.getTracks().forEach(t=>t.stop());
+          if(closed)return;
+          mic.textContent='Record again';
+          if(!chunks.length){status.textContent='No audio captured. Try again.';return;}
+          if(objectURL)URL.revokeObjectURL(objectURL);
+          objectURL=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));
+          take.href=audio.src=objectURL;
+          take.download='Speaking-'+(+select.value+1)+'.'+(rec.mimeType.includes('mp4')?'m4a':rec.mimeType.includes('ogg')?'ogg':'webm');
+          take.hidden=audio.hidden=false;
+          status.textContent='Listen back and download before leaving. Only your notes are submitted.';
+        };
+        rec.start();mic.textContent='Stop recording';status.textContent='Recording on this device…';
+      }catch{stop();status.textContent='Microphone unavailable. Check permissions or practise aloud without recording.';}
+      finally{mic.disabled=false;}
+    };
+    const leave=()=>{stop();store();};
+    window.addEventListener('pagehide',leave);
+    return ()=>{closed=true;clearInterval(interval);window.removeEventListener('pagehide',leave);stop();audio?.pause();if(objectURL)URL.revokeObjectURL(objectURL);store();};
+  }
+
   // Never inject the original file. Only accept embedded JPEG pages, in section order.
   function paperPages(html) {
     const pages=jsonBlock(html,'paper-pages');
@@ -6406,9 +6548,16 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const id=card.dataset.practiceCard,entry=exams.find(e=>e.task.id===id);
       const task=state.plan.tasks.find(t=>t.id===id);
       const previous=state.submissions.filter(s=>s.taskId===id).at(-1)?.id||null;
-      const edited=await root.MentorAnswerDrafts.lastEdit(bridge,(entry?'ielts-exam:':'editor-submit-')+id,rows,
+      let prompt;
+      if(task?.resources?.some(f=>f.version==='EXAM_BANK_V1')){
+        try{prompt=bridge.draftStore?.get('bank-last-'+id)?.id;}catch{}
+      }
+      const suffix=prompt && prompt!=='p1'?'-'+prompt:'';
+      const edited=await root.MentorAnswerDrafts.lastEdit(bridge,(entry?'ielts-exam:':'editor-submit-')+id+suffix,rows,
         draft=>entry?validExamDraft(draft,entry,state):draft?.ctx?.taskId===id &&
-          draft.ctx.previousId===previous && draft.ctx.requirementsVersion===task?.requirementsVersion &&
+          (prompt && draft.ctx.promptId ? draft.ctx.promptId===prompt &&
+            draft.ctx.promptPrevious===(state.submissions.filter(s=>s.taskId===id && s.summary.startsWith('['+prompt+'] ')).at(-1)?.id||null)
+            : draft.ctx.previousId===previous) && draft.ctx.requirementsVersion===task?.requirementsVersion &&
           !!draft.values);
       const draftTime=edited||Number(card.dataset.lastDraft||0);
       return {card,edited:draftTime,time:Math.max(draftTime,Number(card.dataset.submitted))};
@@ -6634,7 +6783,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,fillPrompt,grade,gradeAction,catalog,listHTML,orderDrafts,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
+  const api={readBank,practiceHTML,runPractice,readExam,fillPrompt,grade,gradeAction,catalog,listHTML,orderDrafts,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -7074,6 +7223,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
   }
   function external(item) {
+    if(item?.version==='EXAM_BANK_V1')return '<span>Practice prompts in ALI</span>';
     const url = safeUrl(item?.url);
     if(/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/authenticated\/tutor-class-files\//.test(url)){
       return '<button type="button" class="tu-link" data-tu-download="'+E(url)+'" data-file-title="'+E(item.title)+'">'+E(item.title||'Tải tệp')+'</button>';
@@ -8383,7 +8533,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '</fieldset>'
       );
     }
-    function formSpec(action, id) {
+    function formSpec(action, id, practice) {
       const state = snap(),
         draft = getPlanDraft(),
         plan = draft.plan,
@@ -8403,6 +8553,20 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           array(tu.checklistDone),
         );
       if (action === 'submit') {
+        if(practice){
+          const q=practice.items[practice.index],history=state.submissions.filter(s=>s.taskId===id);
+          const previous=history.filter(s=>s.summary.startsWith('['+q.id+'] ')).at(-1);
+          const hasDraft=index=>{
+            const local=saved(draftKey({action,id,practice:{items:practice.items,index}}));
+            const prompt=practice.items[index].id;
+            return local?.values?.summary && local.ctx?.promptId===prompt &&
+              local.ctx.promptPrevious===(history.filter(s=>s.summary.startsWith('['+prompt+'] ')).at(-1)?.id||null);
+          };
+          return result(t.title,root.MentorClassExams.practiceHTML(practice,history,hasDraft),q.task?'Submit answer':'Finish practice',{
+            taskId:id,previousId:history.at(-1)?.id||null,requirementsVersion:t.requirementsVersion,pointIds:[],
+            promptId:q.id,promptPrevious:previous?.id||null
+          });
+        }
         const pts = state.points.filter((x) => x.taskId === id && !x.confirmation);
         return result(
           t.latestSubmission ? 'Nộp phiên bản mới' : 'Làm bài',
@@ -8996,11 +9160,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(tasks.length)skills.push(skill);
         return tasks.map(t=>{
           const attempts=snap().submissions.filter(s=>s.taskId===t.id);
+          const bank=t.resources?.some(f=>f.version==='EXAM_BANK_V1');
           const body='<p>'+E(t.instructions)+'</p>'+
-            (bridge.answerDrafts?button('submit',attempts.length?'Làm lại':'Làm bài '+skill,t.id,true):'')+
+            (bridge.answerDrafts?button('submit',bank?'Practice':attempts.length?'Làm lại':'Làm bài '+skill,t.id,true):'')+
             source('tasks',t.id,'Mở đề và các lần nộp')+
-            (t.resources?.length?'<details><summary>Source material</summary><ul>'+t.resources.map(file=>'<li>'+external(file)+'</li>').join('')+'</ul></details>':'')+
-            (attempts.length?'<ul>'+attempts.map(attempt=>'<li>Lần '+E(attempt.version)+' '+button('inspect-submission','Xem bài làm',attempt.id)+
+            (!bank && t.resources?.length?'<details><summary>Source material</summary><ul>'+t.resources.map(file=>'<li>'+external(file)+'</li>').join('')+'</ul></details>':'')+
+            (attempts.length?'<ul>'+attempts.map(attempt=>'<li>'+(bank?E(attempt.summary.split('\n')[0].slice(0,60))+' · ':'')+'Lần '+E(attempt.version)+' '+button('inspect-submission','Xem bài làm',attempt.id)+
               (bridge.reviewNotebook?root.MentorClassExams.gradeAction(attempt)+'<button type="button" data-attempt-note="'+E(attempt.id)+'">Ghi chú</button>':'')+'</li>').join('')+'</ul>':'');
           return {task:t,skill,history:attempts,body};
         });
@@ -9041,7 +9206,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           ? ' <a class="tu-link" href="?mode=schools" target="_blank" rel="noopener noreferrer">Tra cứu trường Đức</a>' : ''),
     };
     function draftKey(e) {
-      return 'editor-' + e.action + '-' + (e.id || 'new');
+      return 'editor-' + e.action + '-' + (e.id || 'new') + (e.practice?.index ? '-'+e.practice.items[e.practice.index].id : '');
     }
     function values(form) {
       const v = {};
@@ -9070,12 +9235,32 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(editor.autosave)editor.autosave.edit(data);
       else remember(draftKey(editor),data);
     }
-    function open(action, id, restart=false) {
+    async function loadPractice(id,file,restart){
+      const pending=editor={action:'load-practice',id,spec:{title:'Practice',fields:'Loading prompts…'}};
+      render();
+      try{
+        const blob=await bridge.readExam(file.url);
+        const items=root.MentorClassExams.readBank(await blob.text(),id);
+        if(editor!==pending)return;
+        const index=Math.max(0,items.findIndex(q=>q.id===saved('bank-last-'+id)?.id));
+        open('submit',id,restart,{items,index});
+      }catch{
+        if(editor===pending){
+          pending.spec.fields='<p role="alert">Could not load this set. Check your connection and try again.</p>'+button('submit','Try again',id,true);
+          render();
+        }
+      }
+    }
+    function open(action, id, restart=false,practice=null) {
       if(action==='submit' && role()!=='candidate')return;
-      editor?.autosave?.close();
-      const spec = formSpec(action, id),
-        old = saved(draftKey({ action, id }));
-      editor = { action, id, spec };
+      editor?.disposePractice?.();editor?.autosave?.close();
+      if(action==='submit' && !practice){
+        const bank=snap().plan.tasks.find(t=>t.id===id)?.resources?.find(f=>f.version==='EXAM_BANK_V1');
+        if(bank){void loadPractice(id,bank,restart);return;}
+      }
+      const spec = formSpec(action, id,practice),
+        old = saved(draftKey({ action, id,practice }));
+      editor = { action, id, spec,practice };
       message = '';
       error = false;
       const sync=action==='submit' && !!bridge.answerDrafts;
@@ -9092,7 +9277,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         current.loading=true;
         for(const el of controls)el.disabled=true;
         const valid=data=>data?.values && data.ctx?.taskId===spec.ctx.taskId &&
-          data.ctx.previousId===spec.ctx.previousId && data.ctx.requirementsVersion===spec.ctx.requirementsVersion;
+          (practice && data.ctx.promptId ?
+            data.ctx.promptId===spec.ctx.promptId && data.ctx.promptPrevious===spec.ctx.promptPrevious &&
+              data.ctx.requirementsVersion===spec.ctx.requirementsVersion :
+            data.ctx.previousId===spec.ctx.previousId && (data.ctx.requirementsVersion===spec.ctx.requirementsVersion ||
+              (practice?.index===0 && data.ctx.requirementsVersion===spec.ctx.requirementsVersion-1)));
         current.autosave=root.MentorAnswerDrafts.create(bridge,draftKey(current),panel,valid,
           data=>{if(current===editor){current.hasDraft=true;fill(form,data.values);updateWordCount();}});
         void current.autosave.load().then(()=>{
@@ -9106,7 +9295,17 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }else if (old?.values && form) fill(form, old.values);
       function updateWordCount(){
         const counter=form?.querySelector('[data-writing-count]');
-        if(counter)counter.textContent=(form.querySelector('textarea[name="summary"]').value.match(/\S+/g)||[]).length+' từ';
+        if(counter)counter.textContent=(form.querySelector('textarea[name="summary"]').value.match(/\S+/g)||[]).length+' words';
+      }
+      if(form && practice){
+        const current=editor,key='clock-'+draftKey(current);
+        const persist=(key,value)=>{try{remember(key,value);}catch{}};
+        persist('bank-last-'+id,{id:spec.ctx.promptId});
+        current.disposePractice=root.MentorClassExams.runPractice(form,index=>{
+          if(editor!==current || current.loading || !practice.items[index])return;
+          cacheInputs();
+          open(action,id,false,{items:practice.items,index});
+        },saved(key),clock=>persist(key,clock));
       }
       const prompt=form?.querySelector('[data-exam-prompt]');
       if(prompt)void root.MentorClassExams.fillPrompt(prompt,bridge);
@@ -9484,7 +9683,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(v==='shared-notes'&&view!==v)deskBack={view,item};
       if (!pages[v]) return;
       cacheInputs();
-      editor?.autosave?.close();
+      editor?.disposePractice?.();editor?.autosave?.close();
       view = v;
       item = id;
       editor = null;
@@ -9517,7 +9716,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         await bridge.command(type, payload);
         if (started !== epoch || !container) return false;
         const unchanged = !draft || fingerprintDraft() === before;
-        if(unchanged)origin?.autosave?.close(true);
+        if(unchanged){
+          if(origin?.practice){origin.disposePractice?.();remove('clock-'+draft);}
+          origin?.autosave?.close(true);
+        }
         if (draft && unchanged) remove(draft);
         if (editor === origin && view === originView && item === originItem && unchanged) {
           editor = null;
@@ -9562,6 +9764,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if (!spec.submit || editor.loading) return;
       if(editor.autosave && !editor.autosave.canSubmit())throw Error('Xác nhận bản nháp cần giữ trước khi nộp.');
       cacheInputs();
+      if (action === 'submit' && editor.practice) {
+        const q=editor.practice.items[editor.practice.index];
+        if(q.task && !v.summary.trim())throw Error('Write your response before submitting.');
+        if(!q.task && !v.summary.trim() && !root.confirm('Finish without notes? Only completion is saved. Recordings are not uploaded.'))return;
+        v.summary='['+q.id+'] '+(q.task?q.label+' · ':'')+q.title+'\n\n'+(v.summary.trim()||'Practised aloud');
+      }
       if (action === 'submit')
         return send('assignment.submit', {
           taskId: c.taskId,
@@ -9789,7 +9997,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           return;
         }
         cacheInputs();
-        editor?.autosave?.close();
+        editor?.disposePractice?.();editor?.autosave?.close();
         editor = null;
         render();
         container.querySelector('[data-tu-heading]')?.focus();
@@ -10049,7 +10257,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       container.removeEventListener('input', onInput);
       container.removeEventListener('submit', onSubmit);
       container.removeEventListener('change', onChange);
-      editor?.autosave?.close();
+      editor?.disposePractice?.();editor?.autosave?.close();
       closeExam?.();closeExam=null;
       chartObserver?.disconnect();chartObserver=null;
       container.replaceChildren();
