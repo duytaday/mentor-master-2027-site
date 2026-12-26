@@ -2153,7 +2153,7 @@ body:has(.desk-open){overflow:hidden}
 }
 
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
-.school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere;--ink:#312065;--line:#ded7f2}
+.school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere}
 .school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:light-dark(#f3efff,#29253b);border-radius:16px;overflow:hidden;isolation:isolate}
 .school-plan .sp-banner,.school-plan .sp-head{padding:22px;min-height:144px}
 .school-plan .sp-banner>div,.school-plan .sp-head>div{width:68%}
@@ -2171,10 +2171,10 @@ body:has(.desk-open){overflow:hidden}
 .school-plan .sp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .school-plan .sp-card,.school-plan .sp-detail,.school-plan .sp-task,.school-plan .sp-table{background:light-dark(white,#211d30);border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 16px #31206509;min-width:0}
 .school-plan .sp-card{display:flex;flex-direction:column;overflow:hidden}
-.school-plan .sp-c0{--tint:#f3efff;--accent:#58439b}
-.school-plan .sp-c1{--tint:#e4f7f3;--accent:#096459}
-.school-plan .sp-c2{--tint:#f6f3ff;--accent:#6340a7}
-.school-plan .sp-c3{--tint:#f0ebff;--accent:#422e84}
+.school-plan .sp-c0{--tint:#f3efff;--accent:light-dark(#58439b,#c9b7ff)}
+.school-plan .sp-c1{--tint:#e4f7f3;--accent:light-dark(#096459,#82e3cb)}
+.school-plan .sp-c2{--tint:#f6f3ff;--accent:light-dark(#6340a7,#dbbaff)}
+.school-plan .sp-c3{--tint:#f0ebff;--accent:light-dark(#422e84,#b9caff)}
 .school-plan .sp-city,.school-plan .sp-head{background:var(--tint)}
 .school-plan .sp-city{border-radius:0;height:96px;padding-left:20px}
 .school-plan .sp-city .art{width:78%}
@@ -2256,15 +2256,60 @@ body:has(.desk-open){overflow:hidden}
 }
 
 @media screen {
-  html.ali-dark{color-scheme:dark;--bg:#141222;--ink:#f5f2ff;--deep:#e7ddff;--edge:#403856;--line:#413854;--muted:#c0b8d6;--soft:#28233a;--pale:#32274c;--teal:#bda4ff;--blue:#bda4ff;--focus-ring:#cfafff}
-  html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :is(button.primary,.button.primary,button[aria-pressed=true]:not(.desk-tools button,.desk-tabs button,.page-directory button),.class-bell b){background:#7042c7;color:#fff;border-color:#9465ed}
+  :root {
+    --control-edge:#857b9d; --field-bg:#fff; --control-hover:#f0ebff;
+    --choice-bg:#e9dfff; --choice-ink:#442482; --choice-edge:#7551bd;
+  }
+  html.ali-dark {
+    color-scheme:dark;
+    --bg:#14141f; --panel:#222231; --surface:var(--panel); --card:var(--panel);
+    --ink:#f5f4fc; --deep:#ebe6ff; --muted:#c2bdd6;
+    --edge:#46435c; --line:var(--edge); --soft:#29283b; --pale:#383052;
+    --panel-muted:var(--soft); --action-hover:var(--pale); --teal-light:var(--pale);
+    --teal:#c6afff; --blue:#c6afff; --red:#ffaaa8; --amber:#ffd697; --focus-ring:#dac5ff;
+    --control-edge:#837d9b; --field-bg:#1c1c2a; --control-hover:#35304a;
+    --choice-bg:#433268; --choice-ink:#f2ebff; --choice-edge:#b79aef;
+  }
+  html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :is(button.primary,.button.primary,button[aria-pressed=true]:not(.desk-tools button,.desk-tabs button,.page-directory button,.school-plan button),.class-bell b){background:#7042c7;color:#fff;border-color:#9465ed}
   html.ali-dark :is(input,select,textarea)::placeholder{color:#aca4bf}
   html.ali-dark .school-plan :is(.sp-banner,.sp-head){background:linear-gradient(115deg,#39275c,#252038);color:var(--ink)}
   html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :focus-visible{outline-color:#d1b8ff}
   html.ali-dark :is(.tu-hero,.hero) button{background:#ffda83;color:#231536}
+  html.ali-dark :is(.calendar-cell.selected .day-button,.calendar-cell.today>time,.calendar-cell.is-today>time,.login-submit){
+    background:#7042c7;color:white
+  }
+  html.ali-dark .layout .roadmap-node[aria-pressed=true] :is(.node-step,.node-meta,.node-status,.node-title){color:white}
+  html.ali-dark .layout .roadmap-node[aria-pressed=true] .node-status::before{background:currentColor}
   html.ali-dark .desk-open .desk-dark .page-sheet header button{color:#241803}
   html.ali-dark .desk-open .desk-dark .page-sheet [data-page-title]{color:white;background:transparent}
-  html.ali-dark :is(.sp-city,.class-school-photo) img{color-scheme:light}
+  /* Preserve the original contrast of logos on their white backplates. */
+  html.ali-dark :is(.sp-logo,.sc-campus-logo){color-scheme:light}
+  html.ali-dark .school-plan :is(.sp-card,.sp-detail,.sp-table){background:var(--panel)}
+  html.ali-dark .school-plan small{color:var(--muted)}
+  html.ali-dark .school-plan :is(.sp-banner,.sp-head) small{color:#dacaff}
+  html.ali-dark .school-plan .sp-check{color:#ffda9e;background:#4b3522}
+  html.ali-dark .school-plan .sp-ok{color:#a0edd8;background:#19423d}
+  html.ali-dark .tu-app .school-plan [data-plan-action=remove]{color:#ffb5b2}
+  /* Keep inactive options readable. Use a quieter fill for the second level of tabs. */
+  .tu-app :is(.class-school-tabs,.school-plan) button:not(.primary,[aria-pressed=true],:disabled){
+    background:var(--panel); border-color:var(--control-edge)
+  }
+  .tu-app :is(.class-school-tabs,.school-plan) button:not(.primary,[aria-pressed=true],:disabled):hover{
+    background:var(--control-hover);border-color:var(--teal)
+  }
+  .tu-app .school-plan nav button[aria-pressed=false]:not(:hover,:disabled){
+    background:var(--soft);border-color:var(--edge);color:var(--deep)
+  }
+  .tu-app .school-plan button[data-plan-action][aria-pressed=true]{
+    color:var(--choice-ink);background:var(--choice-bg);border-color:var(--choice-edge);
+    box-shadow:inset 0 -2px var(--choice-edge);font-weight:700
+  }
+  .tu-app :is(.school-plan,.class-school-filters) :is(select,input[type=search],textarea){
+    color:var(--ink);background-color:var(--field-bg);border-color:var(--control-edge)
+  }
+  html.ali-dark .tu-app :is(.school-plan,.class-school-filters) input::placeholder{color:var(--muted)}
+  html.ali-dark .tu-app .school-plan button.primary:hover{background:#7950c6}
+  html.ali-dark .tu-app .school-plan :focus-visible{outline-color:var(--focus-ring);box-shadow:0 0 0 2px var(--bg)}
   body :is(.tu-app .tu-bar,.topbar,.studio-header,.sc-header) button.ali-theme{flex:none;padding:0;display:inline-grid;place-items:center;width:40px;min-width:40px;min-height:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
   body :is(.tu-app .tu-bar,.topbar,.studio-header,.sc-header) button.ali-theme:hover{background:var(--pale)}
   .ali-divider{display:none}
@@ -2285,7 +2330,6 @@ body:has(.desk-open){overflow:hidden}
   .tu-app .tu-bar .class-links .class-bell span:not([class]){display:none}
   .tu-app .tu-bar .class-links{flex-wrap:wrap;gap:4px}
 }
-html.ali-dark{--panel:#211d30;--surface:#211d30;--card:#211d30}
 html.ali-dark .tu-app :is(details.exam-progress,details.sc-credits,.class-bell){background:#28233a;color:#f3eeff}
 html.ali-dark .tu-app .notice-panel{--notice-ink:#f6f1ff;--notice-mild:#c9bfdc;--notice-active:#cbb3ff;--notice-light:#453365;--notice-hover:#352b49}
 html.ali-dark .brandmark i{background:white}
