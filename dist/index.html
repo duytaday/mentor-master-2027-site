@@ -2165,6 +2165,22 @@ body:has(.desk-open){overflow:hidden}
   .desk-open [data-class-pages].desk-dark #class-note-search input::placeholder{color:#c6c2d7}
 }
 
+/* Original test pages live inside the class file and are only loaded on demand. */
+.exam-controls [data-exam-search] {width:100%;margin-block:10px;min-width:0}
+.exam-scans,.exam-layout>*,.writing-prompt {min-width:0;max-width:100%}
+.exam-scan {margin-bottom:12px}
+.exam-scan label {display:flex;align-items:center;gap:8px;cursor:zoom-in;min-height:42px;font-size:.9rem}
+.exam-scan label input[type="checkbox"] {width:18px;height:18px;min-height:0;margin:0;accent-color:#7041ae}
+.exam-scan:has(input:checked) img {min-width:1000px;max-width:none}
+.exam-passage:has(.exam-scans) {padding:4px;overflow:auto;max-height:68dvh;background:transparent}
+.writing-prompt [data-exam-prompt] {max-height:52dvh;overflow:auto}
+@media (min-width:800px) {
+  .ielts-exam .exam-reading:has(.exam-scans) {grid-template-columns:minmax(0,2fr) minmax(245px,1fr);gap:16px}
+}
+@media (max-width:799px) {
+  .ielts-exam .exam-passage:has(.exam-scans) {max-height:52dvh;padding:0;overflow:auto}
+}
+
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
 .school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere}
 .school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:light-dark(#f3efff,#3a3b4a);border-radius:16px;overflow:hidden;isolation:isolate}
@@ -5863,12 +5879,40 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const block=re.exec(html);
     return block ? JSON.parse(block[1]) : null;
   }
+  // Never inject the original file. Only accept embedded JPEG pages, in section order.
+  function paperPages(html) {
+    const pages=jsonBlock(html,'paper-pages');
+    if(pages===null)return [];
+    if(!Array.isArray(pages)||pages.length>10||pages.some(group=>!Array.isArray(group)||!group.length||
+      group.length>30||group.some(src=>typeof src!=='string'||!/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+={0,2}$/.test(src))))
+      throw Error('Invalid exam pages.');
+    return pages;
+  }
+  function scanHTML(pages,title) {
+    if(!pages?.length)return '';
+    return '<div class="exam-scans">'+pages.map((src,i)=>
+      '<div class="exam-scan"><label><input type="checkbox" aria-label="Zoom page '+(i+1)+'"> Zoom · '+(i+1)+' / '+pages.length+
+      '</label><div style="overflow:auto"><img style="width:100%;height:auto;display:block" loading="lazy" alt="'+esc(title)+' · Page '+(i+1)+'" src="'+src+'"></div></div>'
+    ).join('')+'</div>';
+  }
+  async function fillPrompt(panel,bridge) {
+    try{
+      const file=await bridge.readExam(panel.dataset.examPrompt);
+      const pages=paperPages(await file.text()).flat();
+      if(!pages.length)throw Error('Empty paper');
+      if(panel.isConnected)panel.innerHTML=scanHTML(pages,'Test prompt');
+    }catch{
+      if(panel.isConnected)panel.textContent='Unable to display the paper. Open the file from the assignment.';
+    }
+  }
   function readExam(html,skill,{review=false}={}) {
     const t=jsonBlock(html,'test-data');
     if(!t)throw Error('Tệp chưa chứa dữ liệu đề.');
     const listening=skill==='Listening', media=listening?jsonBlock(html,'saved-media')?.audio:{};
     const parts=listening?t.parts:t.passages;
     if(!Array.isArray(parts)||!parts.length)throw Error('Đề chưa đủ phần.');
+    const pages=paperPages(html);
+    if(pages.length && pages.length!==parts.length)throw Error("Missing exam pages.");
     const seen=new Set();
     const sections=parts.map((p,index)=>{
       const groups=p.groups.map(g=>{
@@ -5907,7 +5951,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(listening && groups.some(g=>/\bmap\b/i.test(g.instructions))){
         try{const u=new URL(t.mapUrl);if(u.protocol==='https:' && !u.username && !u.password)map=u.href;}catch{}
       }
-      return {...(review?{subtitle:p.subtitle||'',referenceMarkup:listening?referenceText(p.referenceHtml):''}:{}),title:p.title||label(skill)+' '+(index+1),paragraphs:(p.paragraphs||[]).map(x=>[x.label,x.text]),groups,audio,map,reference};
+      return {...(pages.length?{pages:pages[index]}:{}),...(review?{subtitle:p.subtitle||'',referenceMarkup:listening?referenceText(p.referenceHtml):''}:{}),title:p.title||label(skill)+' '+(index+1),paragraphs:(p.paragraphs||[]).map(x=>[x.label,x.text]),groups,audio,map,reference};
     });
     return {skill,sections,count:seen.size};
   }
@@ -6018,7 +6062,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const media=part.audio?'<audio controls preload="none" aria-label="Nghe Part '+(i+1)+'" '+(offline?'src="'+part.audio+'"':'data-part-audio="'+i+'"')+'></audio>':'';
     const map=part.map?'<p><a target="_blank" rel="noopener noreferrer" href="'+esc(part.map)+'">Mở sơ đồ gốc trực tuyến ↗</a></p>':'';
     return '<article class="paper-source" tabindex="0" aria-label="'+esc(part.title)+'">'+
-      '<h4>'+esc(part.title)+'</h4>'+(part.subtitle?'<p>'+esc(part.subtitle)+'</p>':'')+media+map+
+      '<h4>'+esc(part.title)+'</h4>'+(part.subtitle?'<p>'+esc(part.subtitle)+'</p>':'')+media+map+scanHTML(part.pages,part.title)+
       part.paragraphs.map(([key,text])=>'<p data-paragraph="'+esc(key)+'" tabindex="-1"><b>'+esc(key)+'</b> '+esc(text)+'</p>').join('')+
       (part.referenceMarkup?'<div class="paper-reference">'+part.referenceMarkup+'</div>':'')+
       (offline?'':'<button type="button" data-return-question hidden></button>')+'</article>';
@@ -6404,6 +6448,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const topic=card.querySelector('[data-topic]');
       try{
         if(!cache.has(url))cache.set(url,(async()=>{
+          // A scanned test ships its section metadata with the plan, so the shelf
+          // does not need to request a preview of each multi-megabyte recording.
+          if(entry.file.title==='Original test pages'){
+            const n=entry.skill==='Reading'?3:4;
+            return {titles:[n+(n===3?' passages':' parts')+' · 40 questions'],count:40,scan:true};
+          }
           const block=jsonBlock(await bridge.readTopics(url),'test-data');
           const parts=entry.skill==='Reading'?block?.passages:block?.parts;
           if(!Array.isArray(parts))throw Error('missing topics');
@@ -6411,11 +6461,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           const count=parts.reduce((n,p)=>n+(p.groups||[]).reduce((sum,g)=>sum+(g.items?.length||(g.range?g.range[1]-g.range[0]+1:0)),0),0);
           return {titles,count};
         })());
-        const {titles,count}=await cache.get(url);
+        const {titles,count,scan}=await cache.get(url);
         if(!card.isConnected)return;
         if(!titles.length)throw Error('Missing titles');
         topic.textContent=titles[0];
         const brief=card.querySelector('[data-exam-brief]');
+        if(scan)brief.textContent=entry.task.instructions;
         if(!brief.textContent)brief.textContent=titles.length+(entry.skill==='Reading'?' bài đọc':' phần nghe')+
           (count?' · '+count+' câu':'')+(titles.length>1?' · '+titles.slice(1).join(' · '):'');
         const toggle=card.querySelector('[data-topic-toggle]');
@@ -6475,12 +6526,13 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         }).join('')+'</section>').join('');
       const media=entry.skill==='Listening'?'<audio controls preload="metadata" aria-label="Âm thanh Part '+(draft.part+1)+'"></audio>':'';
       const map=part.map?'<figure><img loading="lazy" referrerpolicy="no-referrer" src="'+esc(part.map)+'" alt="Sơ đồ địa điểm cho phần nghe"><figcaption><a target="_blank" rel="noopener noreferrer" href="'+esc(part.map)+'">Mở sơ đồ lớn</a></figcaption></figure>':'';
+      const source=part.paragraphs.length||part.pages?.length;
       const jumpBar='<div class="exam-switch"><button type="button" data-exam-jump="start">Các phần</button>'+
-        (media||part.paragraphs.length?'<button type="button" data-exam-jump="source">'+(media?'Bài nghe':'Bài đọc')+'</button>':'')+
+        (media||source?'<button type="button" data-exam-jump="source">'+(media?'Bài nghe':'Bài đọc')+'</button>':'')+
         '<button type="button" data-exam-jump="questions">Câu hỏi</button></div>';
       body.innerHTML=jumpBar+'<nav aria-label="Các phần của đề">'+tabs+'</nav><p data-exam-progress></p><h3 tabindex="-1" data-exam-heading>'+esc(part.title)+'</h3>'+media+map+
         (part.reference.length?'<details><summary>Xem nội dung câu hỏi của phần nghe</summary>'+part.reference.map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>':'')+
-        '<div class="exam-layout'+(part.paragraphs.length?' exam-reading':'')+'">'+(part.paragraphs.length?'<article class="exam-passage">'+part.paragraphs.map(([k,v])=>'<p><b>'+esc(k)+'</b> '+esc(v)+'</p>').join('')+'</article>':'')+
+        '<div class="exam-layout'+(source?' exam-reading':'')+'">'+(source?'<article class="exam-passage">'+scanHTML(part.pages,part.title)+part.paragraphs.map(([k,v])=>'<p><b>'+esc(k)+'</b> '+esc(v)+'</p>').join('')+'</article>':'')+
         '<div>'+questions+'</div></div><div class="actions">'+(draft.part+1<exam.sections.length?'<button type="button" data-exam-part="'+(draft.part+1)+'">Phần tiếp theo</button>':'')+'<button type="button" class="primary" data-exam-submit>Nộp bài</button></div>';
       const audio=body.querySelector('audio');if(audio)audio.src=part.audio;
       progress();
@@ -6582,7 +6634,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     })();
     return close;
   }
-  const api={readExam,grade,gradeAction,catalog,listHTML,orderDrafts,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
+  const api={readExam,fillPrompt,grade,gradeAction,catalog,listHTML,orderDrafts,fillTopics,open,scoredAttempt,bandEstimate,submittedDetail,originalAttempt,attemptHTML,fillOriginal,reviewData,exportPaper,originalDocument};
   root.MentorClassExams=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
 </script>
@@ -7024,7 +7076,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   function external(item) {
     const url = safeUrl(item?.url);
     if(/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/authenticated\/tutor-class-files\//.test(url)){
-      return '<button class="tu-link" data-tu-download="'+E(url)+'" data-file-title="'+E(item.title)+'">'+E(item.title||'Tải tệp')+'</button>';
+      return '<button type="button" class="tu-link" data-tu-download="'+E(url)+'" data-file-title="'+E(item.title)+'">'+E(item.title||'Tải tệp')+'</button>';
     }
     return url
       ? '<a href="' +
@@ -8361,7 +8413,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             '</p><p>' +
             E(t.criteria) +
             '</p>' +
-            (/\bWriting\b/i.test(t.title) && t.instructions?'<section class="writing-prompt"><h3>Đề bài</h3><p lang="en" class="preline">'+E(t.instructions)+'</p></section>':'') +
+            (/\b(Writing|Speaking)\b/i.test(t.title) && t.instructions?'<section class="writing-prompt"><h3>Đề bài</h3><p lang="en" class="preline">'+E(t.instructions)+'</p>'+
+              array(t.resources).map(file=>file.version==='EXAM_PROMPT_V1'?
+                '<div data-exam-prompt="'+E(file.url)+'">Loading test pages…</div>':'<p>'+external(file)+'</p>').join('')+'</section>':'') +
             field('summary', 'Kết quả hoặc nội dung bài làm', '', 'textarea', true) +
             (/\bWriting\b/i.test(t.title)?'<output data-writing-count>0 từ</output>':'') +
             sourceChecklist(t) +
@@ -8887,7 +8941,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         '</div>'
       );
     }
-    let practiceSkill='all',practiceResult='',practiceTopic='';
+    let practiceSkill='all',practiceResult='',practiceTopic='',practiceSearch='';
     function applySkill(){
       const shelf=container.querySelector('[data-practice-shelf]');
       if(!shelf)return;
@@ -8909,7 +8963,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         const untried=attempts==='0';
         const result=practiceResult==='' || (practiceResult==='new'?untried:
           practiceResult==='done'?!untried:latest!==''&&Number(latest)<Number(practiceResult));
-        card.hidden=!result || (!!practiceTopic && !titles.includes(practiceTopic));
+        const searchText=[card.querySelector('h2')?.textContent,...titles,...Array.from(card.querySelectorAll('a'),a=>a.textContent)].join(' ').toLowerCase();
+        card.hidden=!result || (!!practiceTopic && !titles.includes(practiceTopic)) ||
+          practiceSearch.toLowerCase().split(/\s+/).some(term=>!searchText.includes(term));
         if(line && titles.length)line.textContent=titles.includes(practiceTopic)?practiceTopic:titles[0];
         if(!card.hidden){count++;if(untried)fresh++;}
       }
@@ -8922,7 +8978,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         topics.closest('label').hidden=!loading&&!options.length&&!missing;
       }
       shelf.querySelector('[data-filter-result]').value=practiceResult;
-      shelf.querySelector('[data-clear-exams]').hidden=practiceSkill==='all'&&!practiceResult&&!practiceTopic;
+      const search=shelf.querySelector('[data-exam-search]');
+      if(search.value!==practiceSearch)search.value=practiceSearch;
+      shelf.querySelector('[data-clear-exams]').hidden=practiceSkill==='all'&&!practiceResult&&!practiceTopic&&!practiceSearch;
       const waiting=loading&&practiceTopic;
       shelf.querySelector('[data-exam-count]').textContent=waiting?'Đang tìm đề…':
         (count?count+' đề'+(fresh?' · '+fresh+' chưa làm':''):'Không có đề phù hợp')+
@@ -8941,7 +8999,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           const body='<p>'+E(t.instructions)+'</p>'+
             (bridge.answerDrafts?button('submit',attempts.length?'Làm lại':'Làm bài '+skill,t.id,true):'')+
             source('tasks',t.id,'Mở đề và các lần nộp')+
-            (t.resources?.length?'<ul>'+t.resources.map(file=>'<li>'+external(file)+'</li>').join('')+'</ul>':'')+
+            (t.resources?.length?'<details><summary>Source material</summary><ul>'+t.resources.map(file=>'<li>'+external(file)+'</li>').join('')+'</ul></details>':'')+
             (attempts.length?'<ul>'+attempts.map(attempt=>'<li>Lần '+E(attempt.version)+' '+button('inspect-submission','Xem bài làm',attempt.id)+
               (bridge.reviewNotebook?root.MentorClassExams.gradeAction(attempt)+'<button type="button" data-attempt-note="'+E(attempt.id)+'">Ghi chú</button>':'')+'</li>').join('')+'</ul>':'');
           return {task:t,skill,history:attempts,body};
@@ -8954,6 +9012,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const controls=
         (tutor()?'<p class="exam-view-access" tabindex="-1">Bạn có thể mở bài đã nộp và ghi chú trực tiếp vào từng câu.</p>':'')+
         '<div class="exam-controls"><div class="review-filters" role="group" aria-label="Chọn kỹ năng">'+switcher+'</div>'+
+        '<input type="search" data-exam-search aria-label="Search tests" placeholder="Search by book, test or topic">'+
         '<div class="exam-selects"><label>Kết quả gần nhất<select data-filter-result><option value="">Tất cả kết quả</option><option value="new">Chưa làm</option><option value="done">Đã nộp</option>'+thresholds+'</select></label>'+
         (bridge.readTopics?'<label>Chủ đề<select data-filter-topic></select></label>':'')+'</div></div>'+
         '<div class="exam-count"><span role="status" data-exam-count></span><button type="button" class="tu-link" data-clear-exams>Bỏ bộ lọc</button></div>';
@@ -9049,6 +9108,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         const counter=form?.querySelector('[data-writing-count]');
         if(counter)counter.textContent=(form.querySelector('textarea[name="summary"]').value.match(/\S+/g)||[]).length+' từ';
       }
+      const prompt=form?.querySelector('[data-exam-prompt]');
+      if(prompt)void root.MentorClassExams.fillPrompt(prompt,bridge);
       if(form?.querySelector('[data-writing-count]')){
         form.querySelector('textarea[name="summary"]').addEventListener('input',updateWordCount);
         updateWordCount();
@@ -9394,7 +9455,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const pagesPanel=container.querySelector('[data-class-pages]');
       const goToSource=origin=>{
         focusNotice=origin;
-        if(origin.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';}
+        if(origin.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';practiceSearch='';}
         navigate(origin.target,origin.key);
       };
       if(pagesPanel && bridge.reviewNotebook)root.MentorNotebook.bindDesk(pagesPanel,bridge,item,goToSource,()=>navigate(deskBack.view,deskBack.item));
@@ -9809,11 +9870,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         const notice=b.closest('[data-notice]');
         if(notice){
           focusNotice=notifications().find(n=>n.id===notice.dataset.notice);
-          if(focusNotice?.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';}
+          if(focusNotice?.target==='exams'){practiceSkill='all';practiceTopic='';practiceResult='';practiceSearch='';}
         }
         if(notice && notice.dataset.unread==='true')void readNotice(notice.dataset.notice);
         if(b.hasAttribute('data-clear-exams')){
-          practiceSkill='all';practiceTopic='';practiceResult='';applySkill();
+          practiceSkill='all';practiceTopic='';practiceResult='';practiceSearch='';applySkill();
           container.querySelector('[data-skill-filter="all"]').focus({preventScroll:true});
           return;
         }
@@ -9892,6 +9953,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
     };
     const onInput = (ev) => {
+      if(ev.target.matches('[data-exam-search]')){practiceSearch=ev.target.value;applySkill();return;}
       if (ev.target.closest('form[data-tu-form="edit"]'))
         try {
           cacheInputs();
