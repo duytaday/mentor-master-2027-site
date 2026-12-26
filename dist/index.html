@@ -2205,6 +2205,46 @@ body:has(.desk-open){overflow:hidden}
 @media(max-width:540px){.bank-tools small{width:100%}.tu-app .bank-tools button,.tu-app .bank-picker button{min-height:44px;padding:6px 10px}}
 
 
+@media screen and (max-width:840px) {
+  /* Personal workspace has just the theme switch and bell beside the page picker. */
+  .tu-app:not(.desk-open)>.tu-workspace>.tu-bar:not(:has(.class-links [data-tu-action])) {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;
+    min-height:0;padding:6px clamp(8px,2vw,16px);
+  }
+  .tu-app:not(.desk-open)>.tu-workspace>.tu-bar:not(:has(.class-links [data-tu-action])) .tu-mobile-menu {
+    grid-area:1/2;min-width:0;position:relative;border:0;margin:0;padding:0;justify-self:start;
+    width:min(100%,15rem)
+  }
+  .tu-app:not(.desk-open)>.tu-workspace>.tu-bar:not(:has(.class-links [data-tu-action])) .class-links {
+    grid-area:1/3;flex-wrap:nowrap;gap:3px
+  }
+  .tu-app:not(.desk-open)>.tu-workspace>.tu-bar:not(:has(.class-links [data-tu-action])) .class-bell span{display:none}
+  .tu-app .tu-mobile-menu label {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap
+  }
+  .tu-app .tu-mobile-menu #tu-section-select {
+    appearance:none;width:100%;min-height:44px;height:44px;margin:0;
+    padding:0 30px 0 11px;text-overflow:ellipsis;background-image:none;border-radius:12px;
+  }
+  .tu-app .tu-mobile-menu{position:relative}
+  .tu-app .tu-mobile-menu::after {
+    content:"";width:7px;height:7px;position:absolute;right:14px;top:50%;margin-top:-6px;
+    transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;pointer-events:none
+  }
+  html.ali-dark .tu-app .tu-mobile-menu::after{color:#ded9f6}
+  /* Keep the dock in its own row so it cannot cover the last note or the format bar. */
+  .tu-app.desk-open .tu-workspace:has(.phone-dock) {
+    position:fixed;inset:0;z-index:15;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+    height:100vh;height:100dvh;gap:0
+  }
+  .tu-app.desk-open .tu-workspace:has(.phone-dock) #tu-main {min-height:0;padding:0}
+  .tu-app.desk-open .tu-workspace:has(.phone-dock) [data-class-pages] {
+    position:relative;inset:auto;height:100%;min-height:0;grid-template-rows:minmax(0,1fr)
+  }
+  body .tu-app.desk-open .tu-workspace>.phone-dock {display:flex;position:relative;inset:auto;z-index:16}
+  .tu-app.desk-open [data-class-pages].desk-dark .page-sheet .desk-tools{padding-bottom:2px}
+}
+
 .tu-app .school-plan[hidden],.tu-app [data-show-plan][hidden]{display:none}
 .school-plan{margin-top:14px;min-width:0;overflow-wrap:anywhere}
 .school-plan .sp-banner,.school-plan .sp-head,.school-plan .sp-city{display:flex;align-items:center;justify-content:space-between;position:relative;background:light-dark(#f3efff,#3a3b4a);border-radius:16px;overflow:hidden;isolation:isolate}
@@ -11311,7 +11351,7 @@ root.MentorSchoolProfile={bookmarkIds,toolbar,notice,controls,entry,current,vali
 const palette=[['#4457a8','#edf2ff','#384f9b','#90a8ec'],['#06786a','#e4f7f3','#096459','#7acaba'],['#7852ba','#f2edff','#6340a7','#af92e1'],['#205789','#e9f5ff','#235284','#7daeda']];
 
 function city(index){
- const [ink,sky,deep,light]=palette[index];
+ const [ink,sky,deep,light]=palette[index%palette.length];
  const lines=(x,y,w,n,h,d=6)=>Array.from({length:n},(_,a)=>'<path d="M'+(x+a*d)+' '+y+'v'+h+'h'+w+'v-'+h+'Z"/>').join('');
  function house(x,y,w,h,r,style){
  let z='<g transform="translate('+x+' '+y+')"><path fill="'+sky+'" d="M0 0v'+h+'h'+w+'V0L'+w/2+' -'+r+'Z"/><path fill="'+light+'" d="M'+w/2+' -'+r+'h20l'+w/2+' '+r+'H'+w+'z"/><path fill="'+light+'" fill-opacity=".52" d="M'+w+' 0h20v'+h+'h-20z"/>';
@@ -11348,9 +11388,14 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
   const mine=n=>n.visibility==='private'&&n.author_id===bridge.userId();
   const read=key=>parse(notes.find(n=>mine(n)&&n.context===prefix+key));
   const db=read('index');
-  if(db?.schemaVersion!=='ali.decision-support.v1'||db.ids?.length!==4)return;
-  const all=db.ids.map(read);
-  if(!all.every((p,i)=>p?.localId===db.ids[i]&&Array.isArray(p.modules)&&Array.isArray(p.sources)))return;
+  if(db?.schemaVersion!=='ali.decision-support.v1'||!Array.isArray(db.ids))return;
+  // A new record may arrive after the index. Keep existing programmes available.
+  const all=[...new Set(db.ids)].flatMap(id=>{
+    const p=read(id);
+    return p?.localId===id && Array.isArray(p?.modules) && Array.isArray(p.sources) &&
+      Array.isArray(p.tags) && Array.isArray(p.searchAliases)?[p]:[];
+  });
+  if(!all.length)return;
   const states=all.map((p,i)=>{
     const found=choices.find(c=>c.id===p.siteCodeHint&&fold(c.institution)===fold(p.institution)
       &&fold(c.name).replace(/^m\.?sc\.?\s+/,'')===fold(p.programme));
@@ -11415,7 +11460,7 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
   }
   function card(s){
     const {p,i}=s;
-    return `<article class="sp-card sp-c${i}">${campus(s)}
+    return `<article class="sp-card sp-c${i%palette.length}">${campus(s)}
       <div class="sp-content"><small>${esc(p.city)} · ${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ</small>
       <h3>${esc(p.programme)}</h3><p>${esc(p.institution)}</p>
       <strong>${esc(p.domain)}</strong><p>${esc(p.marketingContext)}</p>
@@ -11449,7 +11494,7 @@ function mount(host,notes,bridge,choices,saveSchool,noteId){
   function detail(s){
     const {p,i,note}=s,f=p.fees,idea=p.portfolioIdea;
     const links=kind=>sources(p,p.sourceRefs[kind]);
-    body.innerHTML=`<article class="sp-detail sp-c${i}">${button('back','← '+tabs[view])}
+    body.innerHTML=`<article class="sp-detail sp-c${i%palette.length}">${button('back','← '+tabs[view])}
       <div class="sp-head"><div><small>${esc(p.institution)} · ${esc(p.state)}</small>
       <h2>${esc(p.award)} ${esc(p.programme)}</h2><p>${esc(p.ects)} ECTS · ${esc(p.standardSemesters)} kỳ · Tiếng Anh</p></div>${campus(s)}</div>
       <div class="sp-actions">${actions(s)}${membership(s)}${shareButton(s)}</div>
