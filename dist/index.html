@@ -7030,7 +7030,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(scanned&&!place[next]){
           const page=next==='questions'?Number(firstPages?.[draft.part]):1;
           const target=paper.querySelectorAll('.exam-scan')[page-1];
-          if(target)place[next]=[place[place.mode][0],paper.scrollTop+target.getBoundingClientRect().top-paper.getBoundingClientRect().top];
+          if(target){
+            place[next]=[place[place.mode][0],paper.scrollTop+target.getBoundingClientRect().top-paper.getBoundingClientRect().top];
+            if(place.restoring)place.initialPage=page;
+          }
           else place[next]=place[place.mode].slice();
         }
         place.mode=next;
@@ -7090,14 +7093,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const part=exam.sections[draft.part],ids=groups[draft.part];
       scanned=!!part.pages?.length;
       paper=find('.exam-passage');questions=find('.exam-answers');
-      place=stops.get(draft.part)||{id:ids.find(id=>!answered(id))||ids[0],mode:listening?'questions':'source',zoom:100};
+      place=stops.get(draft.part)||{id:ids.find(id=>!answered(id))||ids[0],mode:listening||!paper?'questions':'source',zoom:100};
       stops.set(draft.part,place);
       body.classList.toggle('is-scan',scanned);
       body.classList.toggle('is-listening',listening);
       const bar=find('.exam-switch');
-      bar.innerHTML=(!listening?'<button type="button" data-exam-jump="source">Passage '+(draft.part+1)+'</button><button type="button" data-exam-jump="questions">Questions</button>':'')+
+      bar.innerHTML=(!listening&&paper?'<button type="button" data-exam-jump="source">Passage '+(draft.part+1)+'</button><button type="button" data-exam-jump="questions">Questions</button>':'')+
         '<button type="button" data-overview aria-label="Review answers and switch parts"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>Review <span></span></button>';
-      if(listening)bar.insertAdjacentHTML('afterbegin','<strong>Listening · Part '+(draft.part+1)+'</strong>');
+      if(listening||!paper)bar.insertAdjacentHTML('afterbegin','<strong>'+exam.skill+' · '+label(exam.skill)+' '+(draft.part+1)+'</strong>');
       if(!scanned){
         const heading=find('[data-exam-heading]');
         const title=document.createElement('h3');
@@ -7115,7 +7118,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           '</select><button type="button" aria-label="Zoom out" data-zoom="-1">−</button><span data-scale></span><button type="button" aria-label="Zoom in" data-zoom="1">+</button></div>');
         const picker=find('.paper-tools select');
         picker.insertAdjacentHTML('afterend','<small class="tap-tip">Tap a line to mark</small>');
-        picker.onchange=()=>{paper.scrollTop+=pages[picker.value].getBoundingClientRect().top-paper.getBoundingClientRect().top;};
+        picker.onchange=()=>{place.restoring=false;paper.scrollTop+=pages[picker.value].getBoundingClientRect().top-paper.getBoundingClientRect().top;};
         paper.onscroll=()=>{
           if(!place.restoring&&place.width===paper.clientWidth)remember();
           const top=paper.getBoundingClientRect().top+paper.clientHeight*.35;
@@ -7142,10 +7145,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const audio=find('audio'),time=audioTimes.get(draft.part);
       if(audio&&time)audio.onloadedmetadata=()=>{audio.currentTime=time;};
       viewport();select(place.id);mode(place.mode);
-      place.restoring=small.matches&&scanned;
+      place.restoring=small.matches&&scanned;place.initialPage=null;
       const mounted=paper;
       if(place.restoring)Promise.allSettled([...paper.querySelectorAll('img')].map(img=>img.decode())).then(()=>{
-        if(mounted.isConnected&&paper===mounted&&place.restoring){restore();place.restoring=false;}
+        if(mounted.isConnected&&paper===mounted&&place.restoring){
+          const target=paper.querySelectorAll('.exam-scan')[place.initialPage-1];
+          if(target&&place.questions)place.questions[1]=paper.scrollTop+target.getBoundingClientRect().top-paper.getBoundingClientRect().top;
+          restore();place.restoring=false;
+        }
       });
       if(paper)for(const event of ['touchstart','pointerdown','wheel'])paper.addEventListener(event,()=>{place.restoring=false;},{once:true});
     }
