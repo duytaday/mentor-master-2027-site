@@ -712,9 +712,13 @@ dialog::backdrop {background:#192e236b}
 .learning-workflow button[aria-current=page] {background:light-dark(#fff,#343541);color:light-dark(#3b2386,#f5f2ff);border-color:light-dark(#cbc2e6,#8b879f)}
 
 .exam-question-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.exam-question-heading button {display:grid;place-items:center;min-height:44px;flex:0 0 44px;width:44px;padding:0}
+.exam-question-heading button {display:grid;place-items:center;min-height:44px;flex:0 0 44px;width:44px;padding:0;border:0;background:transparent;color:var(--muted)}
+.exam-question-heading button:hover {background:var(--control-hover)}
 .exam-question-heading button[aria-pressed=true] svg {fill:currentColor}
-.exam-question-heading [aria-pressed=true] {background:light-dark(#fff0bf,#493029);color:light-dark(#593800,#f5f2ff);border-color:#946c15}
+.exam-question-heading button[aria-pressed=true] {color:var(--amber)}
+@media (pointer:fine) and (not (any-pointer:coarse)) {
+  .ielts-exam:not(.phone-test) .exam-question-heading button {flex-basis:28px;width:28px;min-width:28px;min-height:28px;border-radius:7px}
+}
 
 .tutor-entry{max-width:48rem;margin:0 auto;padding:clamp(1rem,4vw,3rem);min-height:100svh;color:var(--ink)}
 .tutor-entry>header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid var(--line);padding:.7rem 0 1.2rem;margin-bottom:clamp(1rem,4vw,3rem)}
@@ -2402,7 +2406,7 @@ body:has(.desk-open){overflow:hidden}
     --choice-bg:#57516f; --choice-ink:#faf8ff; --choice-edge:#c5b6ed;
     --primary-fill:#cbbfee; --primary-text:#302846; --primary-line:#d9d1fa;
   }
-  html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :is(button.primary,.button.primary,button[aria-pressed=true]:not(.desk-tools button,.desk-tabs button,.page-directory button,.school-plan button),.class-bell b){background:#6d599e;color:#fff;border-color:#a796cf}
+  html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :is(button.primary,.button.primary,button[aria-pressed=true]:not(.desk-tools button,.desk-tabs button,.page-directory button,.school-plan button,[data-exam-flag]),.class-bell b){background:#6d599e;color:#fff;border-color:#a796cf}
   html.ali-dark :is(input,select,textarea)::placeholder{color:#aca4bf}
   html.ali-dark .school-plan :is(.sp-banner,.sp-head){background:linear-gradient(115deg,#494460,#393849);color:var(--ink)}
   html.ali-dark :is(.tu-app,.layout,.studio-landing,.sc-public,dialog) :focus-visible{outline-color:#d1b8ff}
@@ -2598,7 +2602,7 @@ dialog.phone-test .exam-layout .exam-passage{position:static;max-height:none;ove
 .phone-test .exam-layout>.exam-answers{padding:12px 16px}
 .phone-test .exam-question{padding:8px 0 14px}
 .phone-test .exam-question :is(input,select),.phone-test .paper-tools select{font:16px -apple-system,"Segoe UI",Arial,sans-serif;background:var(--field-bg);color:var(--ink);border-color:var(--control-edge)}
-.phone-test .exam-question-heading button[aria-pressed=true]{color:var(--choice-ink);background:var(--choice-bg)}
+.phone-test .exam-question-heading button[aria-pressed=true]{color:var(--amber)}
 .phone-test [data-pane=source] .exam-layout>.exam-answers,.phone-test [data-pane=questions]:not(.is-scan) .exam-passage{visibility:hidden}
 .phone-test .is-listening:not(.is-scan) .exam-layout{display:block;overflow:auto;overscroll-behavior:contain}
 .phone-test .is-listening:not(.is-scan) .exam-layout>.exam-answers{overflow:visible}
@@ -2685,6 +2689,114 @@ html body dialog.phone-test .exam-switch button[aria-pressed=true]:not(:disabled
 }
 
 .ielts-exam:not(.phone-test) .exam-switch{display:none}
+.ielts-exam .exam-scan label,.practice-paper .exam-scan label,.ielts-exam:not(.phone-test) .tap-tip{display:none}
+.practice-paper .exam-scans,.ielts-exam .exam-scans{width:var(--paper-width,100%);max-width:none}
+.ielts-exam:not(.phone-test) .is-scan .paper-tools,.answer-practice .print-tools{
+  display:flex;align-items:center;gap:6px;background:var(--panel);font-size:14px;font-variant-numeric:tabular-nums;flex:none;
+}
+.ielts-exam:not(.phone-test) .is-scan .paper-tools{grid-area:1/1;position:sticky;top:0;z-index:2;padding-inline:4px}
+.ielts-exam:not(.phone-test) .is-scan .exam-passage{grid-area:1/1;top:46px;margin-top:46px;max-height:min(68dvh,calc(92dvh - 80px))}
+.ielts-exam:not(.phone-test) .is-scan .exam-answers{grid-area:1/2}
+:is(.ielts-exam:not(.phone-test) .is-scan .paper-tools,.answer-practice .print-tools) select{
+  flex:0 1 auto;min-width:0;width:auto;max-width:50%;padding:4px 24px 4px 6px;
+  margin-right:auto;border:0;color:var(--ink);background:transparent;font-size:16px;
+}
+:is(.ielts-exam:not(.phone-test) .is-scan .paper-tools,.answer-practice .print-tools) button{
+  color:var(--ink);padding:0;min-width:44px;min-height:44px;border:0;background:transparent;font-size:22px;
+}
+:is(.ielts-exam:not(.phone-test) .is-scan .paper-tools,.answer-practice .print-tools) button:enabled:hover{background:var(--control-hover)}
+
+/* Keep the paper independent of the answer field during correction. */
+.result-map,.answer-practice {
+  --right:#096349;--right-bg:#e2f5ed;--wrong:#9e3432;--wrong-bg:#ffebe6;
+}
+.ali-dark :is(.result-map,.answer-practice){
+  --right:#a5ead3;--right-bg:#214b46;--wrong:#ffbdb4;--wrong-bg:#573740;
+}
+.result-map{margin-block:16px;container-type:inline-size;color:var(--ink)}
+.result-actions,.result-key,.result-part>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.result-actions strong{font-size:1.1rem;margin-right:auto}
+.result-actions button{font-size:.9rem;padding:6px 12px}
+.result-key{gap:6px 16px;margin:12px 0;color:var(--muted);font-size:.88rem}
+.result-key span{display:inline-flex;align-items:center;gap:6px}
+.result-key span::before{content:'';background:currentColor;width:8px;height:8px;border-radius:50%}
+.result-key [data-outcome=correct]{color:var(--right)}
+.result-key [data-outcome=wrong]{color:var(--wrong)}
+.result-part{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:baseline;gap:6px;font-size:.9rem;padding:10px 0;border-top:1px solid var(--edge)}
+.result-map .result-part button{
+  position:relative;min-width:36px;min-height:36px;padding:4px;border-radius:9px;
+  color:var(--muted);background:var(--soft);border:1px dashed var(--control-edge);font-size:14px;line-height:1;
+}
+.result-part button[data-outcome=correct],.try-result [data-outcome=correct]{color:var(--right);background:var(--right-bg);border:1px solid transparent}
+.result-part button[data-outcome=wrong],.try-result [data-outcome=wrong]{color:var(--wrong);background:var(--wrong-bg);border:1px solid transparent}
+.result-part button[data-outcome=wrong]{box-shadow:inset 0 -2px var(--wrong)}
+.result-part button[data-marked]::after{content:'';position:absolute;right:3px;top:-1px;width:8px;height:11px;background:#cc8010;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%)}
+.result-map .result-part button:hover{border:1px solid currentColor}
+@container (max-width:680px){
+  .result-part{grid-template-columns:minmax(0,1fr)}
+  .result-part>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+  .result-actions strong{width:100%}
+}
+@media (any-pointer:coarse){
+  .result-map .result-part button{min-width:44px;min-height:44px}
+}
+.answer-details>summary{padding:10px 0;cursor:pointer;font-weight:600}
+html:has(.answer-practice[open]){overflow:hidden}
+dialog.answer-practice[open]{
+  width:min(1140px,96vw);height:92dvh;max-height:none;max-width:none;box-sizing:border-box;
+  padding:0;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;
+  color:var(--ink);background:var(--panel);border:1px solid var(--edge);font:16px/1.5 -apple-system,"Segoe UI",Arial,sans-serif;
+}
+.answer-practice::backdrop{background:rgb(15 14 29 / .58)}
+.answer-practice>header,.practice-nav{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 16px;border-bottom:1px solid var(--edge)}
+.answer-practice>header strong{font-size:1.1rem}
+.answer-practice .practice-nav{background:var(--soft);justify-content:center}
+.answer-practice .practice-nav select{width:auto;min-width:0;max-width:60%;padding:6px 24px 6px 10px;font-size:16px}
+.practice-nav span{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:.875rem}
+.answer-practice .practice-nav button,.answer-practice>header button{border:0;color:var(--teal);background:transparent;min-width:44px;min-height:44px;padding:4px}
+.answer-practice .practice-nav button{font-size:24px}
+.answer-practice .practice-nav button:disabled{opacity:.4}
+.answer-practice .practice-nav button:not(:disabled):hover,.answer-practice>header button:hover{background:var(--control-hover)}
+.practice-panes{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr);grid-template-rows:minmax(0,1fr)}
+.practice-panes>*{overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;scroll-padding-block:12px}
+.answer-practice .practice-paper .paper-source{position:static;overflow:visible;max-height:none;border:0;background:transparent;padding:18px;border-radius:0}
+.practice-paper .paper-source:has(.exam-scans){padding:0 8px}
+.practice-paper .paper-source:has(.exam-scans)>h4,.answer-practice [hidden]{display:none}
+.practice-paper audio{display:block;max-height:46px;background:var(--panel)}
+.practice-panes .practice-paper:has(.exam-scans){display:flex;flex-direction:column;overflow:hidden}
+.practice-panes .practice-paper>audio{flex:none;width:100%}
+.answer-practice .practice-panes .practice-paper .paper-source:has(.exam-scans){
+  position:relative;top:auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0;
+}
+.answer-practice .correction{display:flex;flex-direction:column;align-items:stretch;gap:14px;border:0;border-left:1px solid var(--edge);background:var(--panel);margin:0;padding:20px}
+.answer-practice .correction>*{flex:none;margin:0;overflow-wrap:anywhere;min-width:0}
+.answer-practice .correction h3{font-size:1.13rem}
+.correction label,.old-answer,.try-result>div{display:grid;gap:5px;font-size:16px}
+.correction .old-answer,.try-result>div,.try-result [data-outcome]{padding:10px 12px;border-radius:10px}
+.old-answer{background:var(--soft)}
+.correction :is(input,select){width:100%;min-width:0;min-height:44px;font-size:16px}
+.correction small{font-size:14px;color:var(--muted)}
+.try-actions{display:flex;gap:8px;flex-wrap:wrap}
+.try-actions button{flex:1 1 auto;padding:6px 10px;font-size:.9rem;min-height:44px}
+.try-result{display:grid;gap:8px}
+.try-result:empty{display:none}
+.try-result>div{border:1px solid var(--choice-edge)}
+.answer-practice .practice-paper[hidden]+.correction{grid-area:1/1/-1/-1;max-width:660px;width:100%;margin:auto;height:100%;border:0}
+@media(max-width:760px){
+  dialog.answer-practice[open]{inset:var(--review-top,0px) 0 auto;margin:0;width:100%;height:var(--review-height,100dvh);border-radius:0;border:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .answer-practice>header,.answer-practice .practice-nav{padding:2px 10px;gap:5px}
+  .practice-panes{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .answer-practice .correction{padding:12px 14px 22px;gap:9px;border:0;border-top:2px solid var(--choice-edge)}
+  .answer-practice .practice-paper .paper-source{padding:8px}
+  .answer-practice .practice-paper .paper-source:has(.exam-scans){padding:0}
+  .answer-practice .correction .old-answer{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:8px}
+  .answer-practice .correction:focus-within{scroll-padding:10px}
+  .answer-practice.review-short:has(input:focus) :is(.print-tools,.practice-nav){display:none}
+  .answer-practice.review-short:has(input:focus) .practice-panes{grid-template-rows:minmax(0,1fr) minmax(0,1.25fr)}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .practice-panes,.answer-practice.review-short:has(input:focus) .practice-panes{grid-template-columns:minmax(0,1fr) minmax(245px,40%);grid-template-rows:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -6333,6 +6445,38 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       throw Error('Invalid exam pages.');
     return pages;
   }
+  // Page upgrades are optional, private and keyed to an immutable source and part.
+  // Never switch the file URL used for the answer draft or the scoring key.
+  const printCache=new WeakMap();
+  async function printPages(bridge,link,index,pages){
+    const hash=/\/([a-f0-9]{64})\.html$/.exec(link)?.[1];
+    if(!hash||!root.crypto?.subtle)return;
+    const key=new TextEncoder().encode('ali-print-v1:'+hash+':'+index);
+    const bytes=new Uint8Array(await root.crypto.subtle.digest('SHA-256',key));
+    const name=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    const file=await bridge.readExam(link.slice(0,link.lastIndexOf('/')+1)+name+'.html');
+    if(file.size>10*1024*1024)return;
+    const data=jsonBlock(await file.text(),'print-pages');
+    if(data?.source===hash && data.section===index && Array.isArray(data.pages) &&
+        data.pages.length===pages.length && data.pages.every(src=>typeof src==='string' &&
+        /^data:image\/webp;base64,UklGR[A-Za-z0-9+/]+={0,2}$/.test(src)))return data.pages;
+  }
+  async function higherResolution(bridge,link,index,pages){
+    if(!printCache.has(pages))printCache.set(pages,printPages(bridge,link,index,pages).catch(()=>null));
+    const hd=await printCache.get(pages);
+    if(!hd)printCache.delete(pages);
+    return hd;
+  }
+  async function sharpen(host,bridge,link,index,pages){
+    if(!pages?.length||!host?.isConnected)return;
+    const hd=await higherResolution(bridge,link,index,pages);
+    if(!hd||!host.isConnected)return;
+    host.querySelectorAll('.exam-scan img').forEach((img,i)=>{
+      if(img.getAttribute('src')!==pages[i])return;
+      img.addEventListener('error',()=>{img.src=pages[i];},{once:true});
+      img.src=hd[i];
+    });
+  }
   function scanHTML(pages,title) {
     if(!pages?.length)return '';
     return '<div class="exam-scans">'+pages.map((src,i)=>
@@ -6340,12 +6484,20 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       '</label><div style="overflow:auto"><img style="width:100%;height:auto;display:block" loading="lazy" alt="'+esc(title)+' · Page '+(i+1)+'" src="'+src+'"></div></div>'
     ).join('')+'</div>';
   }
+  function pageControls(pages,description){
+    return '<select aria-label="'+esc(description)+'">'+pages.map((_,i)=>
+      '<option value="'+i+'">Page '+(i+1)+' of '+pages.length+'</option>').join('')+
+      '</select><button type="button" aria-label="Zoom out" data-zoom="-1">−</button><span data-scale>100%</span>'+
+      '<button type="button" aria-label="Zoom in" data-zoom="1">+</button>';
+  }
   async function fillPrompt(panel,bridge) {
     try{
       const file=await bridge.readExam(panel.dataset.examPrompt);
-      const pages=paperPages(await file.text()).flat();
-      if(!pages.length)throw Error('Empty paper');
-      if(panel.isConnected)panel.innerHTML=scanHTML(pages,'Test prompt');
+      const groups=paperPages(await file.text());
+      if(!groups.length)throw Error('Empty paper');
+      if(!panel.isConnected)return;
+      panel.innerHTML=groups.map((pages,i)=>scanHTML(pages,'Prompt '+(i+1))).join('');
+      panel.querySelectorAll?.('.exam-scans').forEach((host,i)=>sharpen(host,bridge,panel.dataset.examPrompt,i,groups[i]));
     }catch{
       if(panel.isConnected)panel.textContent='Unable to display the paper. Open the file from the assignment.';
     }
@@ -6374,7 +6526,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             {value:String(v),text:g.optionLabels?.[id]?.[v]||g.optionText?.[v]||String(v)});
           const key=listening?t.answers?.[id]:t.answerKey[id];
           const refs=key?.reference?.paragraphs||[item.paragraph].filter(Boolean);
-          return {id, ...(review?{listening,refs:lines(refs),explanation:key?.explanation||'',ownOptions:!!item.options||!!g.optionLabels?.[id]&&!g.optionText}:{}), prompt:String(item.prompt||g.labels?.[id]||'').replace(/\{\{\d+\}\}/g,'_____'), options, accepted:accepted.map(String)};
+          return {id, refs:lines(refs),explanation:key?.explanation||'', ...(review?{listening,ownOptions:!!item.options||!!g.optionLabels?.[id]&&!g.optionText}:{}), prompt:String(item.prompt||g.labels?.[id]||'').replace(/\{\{\d+\}\}/g,'_____'), options, accepted:accepted.map(String)};
         });
         const pair=g.type==='multiple_choice_multi'||g.type==='pair';
         const sharedOptions=questions[0]?.ownOptions?[]:questions[0]?.options||[];
@@ -6396,22 +6548,22 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(listening && groups.some(g=>/\bmap\b/i.test(g.instructions))){
         try{const u=new URL(t.mapUrl);if(u.protocol==='https:' && !u.username && !u.password)map=u.href;}catch{}
       }
-      return {...(pages.length?{pages:pages[index]}:{}),...(review?{subtitle:p.subtitle||'',referenceMarkup:listening?referenceText(p.referenceHtml):''}:{}),title:p.title||label(skill)+' '+(index+1),paragraphs:(p.paragraphs||[]).map(x=>[x.label,x.text]),groups,audio,map,reference};
+      return {...(pages.length?{pages:pages[index]}:{}),subtitle:p.subtitle||'',referenceMarkup:listening?referenceText(p.referenceHtml):'',title:p.title||label(skill)+' '+(index+1),paragraphs:(p.paragraphs||[]).map(x=>[x.label,x.text]),groups,audio,map,reference};
     });
     return {skill,sections,count:seen.size};
+  }
+  function markGroup(group,answers){
+    const pool=new Set(group.questions.flatMap(q=>q.accepted).map(normalize));
+    return group.questions.map(q=>{
+      const given=String(answers[q.id]||'').trim(), value=normalize(given);
+      const correct=Boolean(value)&&(group.pair?pool.delete(value):q.accepted.some(a=>normalize(a)===value));
+      return {id:q.id,given,correct};
+    });
   }
   function grade(exam,answers) {
     const all=[],parts=[];
     for(const [i,part] of exam.sections.entries()){
-      const marked=[];
-      for(const g of part.groups) {
-        const pool=new Set(g.questions.flatMap(q=>q.accepted).map(normalize));
-        for(const q of g.questions){
-          const given=String(answers[q.id]||'').trim(), value=normalize(given);
-          const correct=Boolean(value)&&(g.pair?pool.delete(value):q.accepted.some(a=>normalize(a)===value));
-          marked.push({id:q.id,given,correct});
-        }
-      }
+      const marked=part.groups.flatMap(g=>markGroup(g,answers));
       all.push(...marked);parts.push(label(exam.skill)+' '+(i+1)+' · '+marked.filter(x=>x.correct).length+'/'+marked.length);
     }
     const score=all.filter(x=>x.correct).length+'/'+all.length;
@@ -6540,15 +6692,38 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           '</div></div></section>';
     }).join('');
   }
+  function reviewMap(exam,rows){
+    const errors=rows.filter(r=>r.correct===false||!r.given);
+    const blank=rows.filter(r=>!r.given).length;
+    const unknown=rows.filter(r=>r.given&&r.correct===undefined).length;
+    const flagged=rows.filter(r=>r.flag).length;
+    const byId=new Map(rows.map(row=>[row.id,row]));
+    return '<section class="result-map" aria-label="Question review">'+
+      '<div class="result-actions"><strong>Question review</strong>'+
+      (errors.length?'<button type="button" class="primary" data-retry-set="mistakes">Review mistakes · '+errors.length+'</button>':'')+
+      (flagged?'<button type="button" data-retry-set="flags">Flagged · '+flagged+'</button>':'')+'</div>'+
+      '<div class="result-key"><span data-outcome="correct">Correct '+rows.filter(r=>r.correct===true).length+'</span>'+
+      '<span data-outcome="wrong">Wrong '+rows.filter(r=>r.given&&r.correct===false).length+'</span>'+
+      '<span data-outcome="blank">Blank '+blank+'</span>'+(unknown?'<span>Ungraded '+unknown+'</span>':'')+'</div>'+
+      exam.sections.map((part,i)=>{
+        const set=part.groups.flatMap(g=>g.questions.map(q=>byId.get(q.id)));
+        return '<div class="result-part"><strong>'+label(exam.skill)+' '+(i+1)+'</strong><div>'+set.map(r=>{
+          const state=!r.given?'blank':r.correct===undefined?'ungraded':r.correct?'correct':'wrong';
+          return '<button type="button" data-retry-id="'+r.id+'" data-outcome="'+state+'"'+(r.flag?' data-marked':'')+
+            ' aria-label="Question '+r.id+', '+state+(r.flag?', flagged':'')+'">'+r.id+'</button>';
+        }).join('')+'</div></div>';
+      }).join('')+'</section>';
+  }
   function attemptRows(rows,exam,submission) {
     if(!rows.length)return '';
     const filters=[['all','Tất cả',rows.length],['incorrect','Sai',rows.filter(r=>!r.given || r.correct===false).length],
       ['empty','Bỏ trống',rows.filter(r=>!r.given).length],['flag','Đánh dấu',rows.filter(r=>r.flag).length]];
-    return (exam?'<div class="paper-tools"><strong>Toàn bộ bài làm</strong><button type="button" class="primary" data-open-paper>'+(imported(submission)?'Mở bản gốc':'Mở bài đã lưu')+'</button></div>'+
+    return (exam?reviewMap(exam,rows)+'<div class="paper-tools"><strong>Full review</strong><button type="button" data-open-paper>'+(imported(submission)?'Open original':'Open saved test')+'</button></div>'+
+      '<details class="answer-details"><summary>All answers, explanations and notes</summary>'+
       '<div class="paper-tabs" role="group" aria-label="Đến từng phần">'+exam.sections.map((part,i)=>'<button type="button" data-go-part="'+i+'">'+label(exam.skill)+' '+(i+1)+'</button>').join('')+'</div>':'')+
       '<div class="review-filters" role="group" aria-label="Lọc câu trả lời">'+filters.map(([key,title,count])=>
       '<button type="button" data-review-filter="'+key+'" aria-pressed="'+(key==='all')+'"'+(!count?' disabled':'')+'>'+title+' · '+count+'</button>').join('')+
-      '</div><p role="status" class="review-count"></p>'+(exam?paperHTML(exam,rows):'<ol class="attempt-answers">'+rows.map(row=>answerHTML(row)).join('')+'</ol>');
+      '</div><p role="status" class="review-count"></p>'+(exam?paperHTML(exam,rows)+'</details>':'<ol class="attempt-answers">'+rows.map(row=>answerHTML(row)).join('')+'</ol>');
   }
   function attemptHTML(submission,canRead) {
     const detail=submittedDetail(submission.summary);
@@ -6556,7 +6731,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const name=skill?.toLowerCase()==='reading'?'Reading':'Listening';
     const file=canRead&&skill&&sourceFile(submission,name);
     return '<section class="attempt-content"><h3>Chi tiết bài làm</h3>'+
-      (detail.summary?'<p class="preline">'+esc(detail.summary)+'</p>':'')+
+      (detail.summary?(file?'<details><summary>Submission details</summary>':'')+'<p class="preline">'+esc(detail.summary)+'</p>'+(file?'</details>':''):'')+
       '<div'+(file?' data-attempt-original="'+esc(file.url)+'" data-attempt-skill="'+name+'"':'')+'>'+
       (file?'<p role="status" data-original-status>Đang mở toàn bộ đề và bài làm…</p>':'')+
       '<div data-original-rows>'+(file?'':attemptRows(detail.rows))+'</div></div></section>';
@@ -6564,7 +6739,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   function exportPaper(submission,{exam,rows,warning}) {
     const title=esc(submission.requirements?.title)+' · Lần '+esc(submission.version);
     return '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+
-      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; media-src data:; base-uri \'none\'; form-action \'none\'">'+
+      '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; media-src data:; base-uri \'none\'; form-action \'none\'">'+
       '<title>'+title+'</title><style>body{max-width:850px;margin:auto;padding:4%;font:17px/1.6 system-ui;color:#132641;overflow-wrap:anywhere}'+
       'h1{font-size:1.45em}h4{font-size:1.15em}audio,table{width:100%}table{table-layout:fixed}th,td{border:1px solid #bbcbe1}'+
       '.paper-source,.attempt-answers li{background:#f3f7fd;padding:1em;border-radius:12px;margin:1em 0}.attempt-answers{padding:0;list-style:none}'+
@@ -6709,13 +6884,25 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     modal.addEventListener('close',()=>modal.remove(),{once:true});
     modal.querySelector('[autofocus]').onclick=()=>modal.close();
     modal.showModal();
-    const render=src=>{
+    const render=async src=>{
       if(!modal.isConnected||!modal.open)return;
       const frame=document.createElement('iframe');
       frame.setAttribute('sandbox',src?'allow-scripts':'');
       frame.referrerPolicy='no-referrer';
       frame.title=src?'Bản gốc đã lưu':'Bản nộp đã lưu';
-      const source=src||exportPaper(submission,review);
+      // Keep verified imports untouched. The sandboxed fallback cannot fetch
+      // private pages itself, so embed them here with a bounded preview wait.
+      let snapshot=review;
+      if(!src&&review.exam.sections.some(p=>p.pages)){
+        const sections=review.exam.sections.map(p=>({...p}));
+        const load=sections.map(async(part,i)=>{
+          if(part.pages)part.pages=await higherResolution(bridge,host.dataset.attemptOriginal,i,part.pages)||part.pages;
+        });
+        await Promise.race([Promise.all(load),new Promise(done=>setTimeout(done,2500))]);
+        if(!modal.isConnected||!modal.open)return;
+        snapshot={...review,exam:{...review.exam,sections}};
+      }
+      const source=src||exportPaper(submission,snapshot);
       if(bridge.reviewNotebook && root.MentorNotebook?.mountQuestionNotes)connectNotes(modal,frame,source,submission,review,bridge);
       else frame.srcdoc=source;
       if(!src)modal.querySelector('small').textContent+=' · Bản nộp trên web';
@@ -6723,8 +6910,186 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     };
     void originalDocument(html,submission).then(render,()=>render(''));
   }
+  // Practice is transient. Keep paired answers together so each key can only
+  // be used once, exactly as in the submitted test.
+  function reviewSteps(exam,rows,mode){
+    const marked=new Map(rows.map(r=>[r.id,r]));
+    const match=q=>{
+      const r=marked.get(q.id);
+      return mode==='mistakes'?r.correct===false||!r.given:mode==='flags'?r.flag:true;
+    };
+    return exam.sections.flatMap((part,index)=>part.groups.flatMap(group=>{
+      const batches=group.pair?[group.questions]:group.questions.map(q=>[q]);
+      return batches.filter(qs=>qs.some(match)).map(qs=>({index,group,qs}));
+    }));
+  }
+  function bindReviewMap(area,review,bridge,link,taskId){
+    area.addEventListener('click',event=>{
+      const b=event.target.closest('[data-retry-set],[data-retry-id]');
+      if(!b)return;
+      area.querySelectorAll('audio').forEach(a=>a.pause());
+      const mode=b.dataset.retrySet||'all';
+      const steps=reviewSteps(review.exam,review.rows,mode);
+      const start=steps.findIndex(step=>step.qs.some(q=>q.id===Number(b.dataset.retryId)));
+      if(steps.length)openReview(area,review,steps,Math.max(0,start),mode,bridge,link,taskId);
+    });
+  }
+  function openReview(area,{exam,rows},steps,at,mode,bridge,link,taskId){
+    const modal=document.createElement('dialog'),work=new Map(),marked=new Map(rows.map(r=>[r.id,r]));
+    const title=mode==='mistakes'?'Review mistakes':mode==='flags'?'Flagged questions':'Question review';
+    modal.className='answer-practice';
+    modal.setAttribute('aria-label',title);
+    modal.innerHTML='<header><strong>'+title+'</strong><button type="button" data-close>Close</button></header>'+
+      '<div class="practice-nav"><button type="button" data-prev aria-label="Previous question">‹</button>'+
+      '<select aria-label="Choose a question">'+steps.map(({qs,index},i)=>'<option value="'+i+'">'+
+      label(exam.skill)+' '+(index+1)+' · Q'+qs.map(q=>q.id).join(' + ')+'</option>').join('')+'</select>'+
+      '<span aria-live="polite"></span><button type="button" data-next aria-label="Next question">›</button></div>'+
+      '<div class="practice-panes"><div class="practice-paper"></div><form class="correction" autocomplete="off"></form></div>';
+    area.append(modal);
+    const pick=s=>modal.querySelector(s),paper=pick('.practice-paper'),form=pick('form');
+    const nav=pick('.practice-nav select'),prev=pick('[data-prev]'),next=pick('[data-next]');
+    let current=-1,player,navigate;
+    function showPaper(index,qs){
+      const part=exam.sections[index];
+      if(current!==index){
+        current=index;
+        player?.pause();
+        paper.innerHTML=sourceHTML(part,index,true);
+        player=paper.querySelector('audio');
+        if(player)player.preload='metadata';
+        const scans=paper.querySelector('.exam-scans');
+        navigate=null;
+        if(scans){
+          void sharpen(scans,bridge,link,index,part.pages);
+          const viewport=scans.parentElement;
+          viewport.insertAdjacentHTML('beforebegin','<div class="print-tools">'+pageControls(part.pages,'Review page')+'</div>');
+          const tools=paper.querySelector('.print-tools'),picker=tools.querySelector('select');
+          if(player)paper.prepend(player);
+          // Book 21 has an unusually large printed margin. Skip only the
+          // empty space on entry. The whole page remains scrollable.
+          const wideMargin=/^cam21-/.test(taskId);
+          let zoom=wideMargin&&viewport.clientWidth<540?125:100,target=-1;
+          const photos=[...scans.querySelectorAll('img')];
+          for(const img of photos)img.loading='eager';
+          const move=()=>{
+            const page=scans.children[target];
+            if(!page?.isConnected)return;
+            const firstListening=index===0&&target===0&&exam.skill==='Listening';
+            const inset=wideMargin?(firstListening?.335:.214):(firstListening?.14:.045);
+            viewport.scrollTop=page.offsetTop+page.offsetHeight*inset;
+          };
+          navigate=number=>{
+            const page=questionPage(taskId,index,number)-1;
+            if(page===target)return;
+            target=page;picker.selectedIndex=page;move();
+          };
+          picker.onchange=()=>{target=picker.selectedIndex;viewport.scrollTop=scans.children[target].offsetTop;};
+          viewport.onscroll=()=>{
+            const line=viewport.scrollTop+viewport.clientHeight*.35;
+            const i=[...scans.children].findIndex(page=>page.offsetTop+page.offsetHeight>line);
+            if(i>=0)picker.selectedIndex=i;
+          };
+          const scale=()=>{
+            scans.style.width=zoom+'%';
+            tools.querySelector('[data-scale]').textContent=zoom+'%';
+            tools.querySelector('[data-zoom="-1"]').disabled=zoom===100;
+            tools.querySelector('[data-zoom="1"]').disabled=zoom===300;
+          };
+          tools.onclick=e=>{
+            if(!e.target.dataset.zoom)return;
+            const old=zoom,x=viewport.scrollLeft+viewport.clientWidth/2,y=viewport.scrollTop+viewport.clientHeight/2;
+            zoom=Math.max(100,Math.min(300,zoom+25*Number(e.target.dataset.zoom)));
+            scale();
+            viewport.scrollTo(x*zoom/old-viewport.clientWidth/2,y*zoom/old-viewport.clientHeight/2);
+          };
+          scale();
+          if(zoom>100)viewport.scrollLeft=scans.offsetWidth*.065;
+          Promise.allSettled(photos.map(img=>img.decode())).then(move);
+        }
+        paper.scrollTop=0;
+      }
+      navigate?.(qs[0].id);
+      const refs=qs.flatMap(q=>q.refs||[]);
+      for(const p of paper.querySelectorAll('[data-paragraph]'))p.classList.toggle('is-reference',refs.includes(p.dataset.paragraph));
+      const ref=paper.querySelector('.is-reference');
+      if(ref)paper.scrollTop+=ref.getBoundingClientRect().top-paper.getBoundingClientRect().top-12;
+      const empty=!part.pages?.length&&!part.paragraphs.length&&!part.referenceMarkup&&!player&&!part.map;
+      paper.hidden=empty;
+    }
+    function show(i){
+      at=i;
+      const {index,group,qs}=steps[at];
+      nav.value=String(at);prev.disabled=at===0;next.disabled=at===steps.length-1;
+      pick('.practice-nav span').textContent=(at+1)+' / '+steps.length;
+      showPaper(index,qs);
+      const saved=work.get(at)||{answers:{}};work.set(at,saved);
+      const info=[group.instructions,group.prompt,...group.context].filter(Boolean);
+      form.innerHTML='<h3>Question '+qs.map(q=>q.id).join(' + ')+'</h3>'+
+        (info.length?'<p>'+info.map(esc).join('<br>')+'</p>':'')+
+        (group.pair?'<p>Enter both answers in either order.</p>':'')+
+        qs.map(q=>{
+          const r=marked.get(q.id),state=!r.given?'Blank':r.correct===false?'Incorrect':r.correct?'Correct':'Ungraded';
+          const options=q.options.length?'<select data-try="'+q.id+'"><option value="">Choose an answer</option>'+
+            q.options.map(o=>'<option value="'+esc(o.value)+'">'+esc(o.text===o.value?o.text:o.value+' · '+o.text)+'</option>').join('')+'</select>':
+            '<input type="text" data-try="'+q.id+'" placeholder="Your answer" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="120">';
+          return (q.prompt?'<p>'+esc(q.prompt)+'</p>':'')+'<div class="old-answer"><small>Submitted · '+state+'</small><strong data-user-content>'+esc(r.given||'—')+'</strong></div>'+
+            '<label>Try again'+(qs.length>1?' · Q'+q.id:'')+options+'</label>';
+        }).join('')+
+        '<div class="try-actions"><button class="primary" type="submit">Check</button><button type="button" data-reveal>Show answer</button></div>'+
+        '<div role="status" class="try-result"></div><small>Practice only. Your saved score stays the same.</small>';
+      const inputs=[...form.querySelectorAll('[data-try]')];
+      for(const el of inputs)el.value=saved.answers[el.dataset.try]||'';
+      const check=form.querySelector('[type=submit]'),reveal=form.querySelector('[data-reveal]'),result=form.querySelector('.try-result');
+      function refresh(){
+        check.disabled=inputs.some(el=>!el.value.trim());
+        reveal.textContent=saved.revealed?'Hide answer':'Show answer';
+        reveal.setAttribute('aria-expanded',String(!!saved.revealed));
+        let feedback='';
+        if(saved.checked){
+          const ok=markGroup({...group,questions:qs},saved.answers).every(r=>r.correct);
+          feedback='<strong data-outcome="'+(ok?'correct':'wrong')+'">'+(ok?'Correct':'Not quite. Try again.')+'</strong>';
+        }
+        if(saved.revealed){
+          const answers=group.pair?[...new Set(qs.flatMap(q=>q.accepted))].join(' + '):qs[0].accepted.join(' / ');
+          feedback+='<div><small>Accepted answer'+(group.pair?'s':'')+'</small><strong>'+esc(answers)+'</strong>'+
+            qs.filter(q=>q.explanation).map(q=>'<p>'+esc(q.explanation)+'</p>').join('')+'</div>';
+        }
+        result.innerHTML=feedback;
+      }
+      form.oninput=e=>{
+        if(!e.target.dataset.try)return;
+        saved.answers[e.target.dataset.try]=e.target.value;saved.checked=false;saved.revealed=false;refresh();
+      };
+      form.onsubmit=e=>{e.preventDefault();if(!check.disabled){saved.checked=true;refresh();result.scrollIntoView({block:'nearest'});}};
+      reveal.onclick=()=>{saved.revealed=!saved.revealed;refresh();if(saved.revealed)result.scrollIntoView({block:'nearest'});};
+      refresh();form.scrollTop=0;
+    }
+    prev.onclick=()=>show(at-1);next.onclick=()=>show(at+1);nav.onchange=()=>show(+nav.value);
+    pick('[data-close]').onclick=()=>modal.close();
+    const screen=root.visualViewport;
+    function fitKeyboard(){
+      if(!screen||Math.abs(screen.scale-1)>.01)return;
+      modal.style.setProperty('--review-height',screen.height+'px');
+      modal.style.setProperty('--review-top',screen.offsetTop+'px');
+      modal.classList.toggle('review-short',screen.height<510);
+    }
+    for(const event of ['resize','scroll'])screen?.addEventListener(event,fitKeyboard);
+    modal.onclose=()=>{
+      for(const event of ['resize','scroll'])screen?.removeEventListener(event,fitKeyboard);
+      player?.pause();modal.remove();
+    };
+    modal.showModal();fitKeyboard();show(at);
+  }
   function bindPaper(panel,submission,review,html,bridge){
     const area=panel.querySelector('[data-original-rows]');
+    bindReviewMap(area,review,bridge,panel.dataset.attemptOriginal,submission.taskId);
+    area.querySelector?.('.answer-details')?.addEventListener('toggle',event=>{
+      if(!event.target.open){area.querySelectorAll('audio').forEach(player=>player.pause());return;}
+      review.exam.sections.forEach((part,i)=>{
+        const host=area.querySelector('[data-paper-part="'+i+'"] .exam-scans');
+        if(host)void sharpen(host,bridge,panel.dataset.attemptOriginal,i,part.pages);
+      });
+    });
     const focus=el=>{el.focus({preventScroll:true});el.scrollIntoView({block:'start'});};
     area.querySelectorAll('audio').forEach(player=>{
       player.src=review.exam.sections[player.dataset.partAudio].audio;
@@ -6944,22 +7309,80 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
     }));
   }
+  // First question on each page of the imported scan. Zero indicates reading text only.
+  // Keep all pages accessible even if a group continues across a page break.
+  const scanStarts={
+    '12-5L':[[1,8],[11,17],[21],[31]],
+    '12-6L':[[1],[11,16],[21,26],[31]],
+    '12-6R':[[0,0,0,1,4,10],[14,0,0,21],[0,0,27,37]],
+    '12-7L':[[1],[11,18],[21,27],[31]],
+    '12-7R':[[1,0,0,8],[0,0,14],[0,0,27,32,37]],
+    '12-8L':[[1],[11,15],[21,25],[31]],
+    '12-8R':[[0,0,1],[0,0,14,19,23],[27,0,0,34]],
+    '14-1L':[[1],[11,15],[21,26],[31]],
+    '14-1R':[[0,0,1,9],[0,0,14,21,23],[0,0,27,32]],
+    '14-2L':[[1],[11,16],[21,25],[31]],
+    '14-2R':[[0,0,1,9],[0,0,14,19],[27,0,0,35]],
+    '14-3L':[[1],[11,15],[21,27],[31]],
+    '14-3R':[[0,0,1,7],[0,0,14,23],[0,0,27,32,37]],
+    '14-4L':[[1,8],[11,17],[21,26],[31]],
+    '14-4R':[[0,0,1,9],[0,0,14,23],[0,0,27,34]],
+    '15-1L':[[1],[11,15],[21,27],[31]],
+    '15-1R':[[0,0,1,8],[0,0,14,23],[0,0,27,33]],
+    '15-2L':[[1],[11,15],[21,25],[31]],
+    '15-2R':[[0,0,1],[0,0,14,23],[0,0,27,32,37]],
+    '15-3L':[[1,6],[11,17],[21],[31]],
+    '15-3R':[[0,0,1,8],[14,0,0,21],[0,0,27,32,37]],
+    '15-4L':[[1],[11,17],[21,25],[31]],
+    '15-4R':[[0,0,1,9],[0,0,14,20],[0,0,27,32,35]],
+    '16-2L':[[1],[11,16],[21,25],[31]],
+    '16-2R':[[0,0,1,9],[0,0,14,17,21],[0,0,27,31,36]],
+    '16-3L':[[1],[11,15],[21,25],[31]],
+    '16-3R':[[0,0,1,6],[0,0,14,23],[0,0,27,38]],
+    '16-4L':[[1],[11,15],[21,25],[31]],
+    '16-4R':[[0,0,1,7],[0,0,14,18],[27,0,0,33,36]],
+    '18-1L':[[1],[11,16],[21,27],[31]],
+    '18-1R':[[0,0,1,8],[0,0,14,19,22],[0,0,27,36]],
+    '18-2L':[[1,6],[11,15],[21,27],[31]],
+    '18-2R':[[0,0,1,9],[0,0,14,20,24],[0,0,27,34]],
+    '18-4L':[[1],[11,15],[21,28],[31]],
+    '18-4R':[[0,0,1,10],[0,0,14,17],[0,0,27,37]],
+    '19-1L':[[1],[11,16],[21,25],[31]],
+    '19-1R':[[0,0,1,8],[0,0,14,22,24],[0,0,27,31,37]],
+    '19-2L':[[1,7],[11,17],[21,25],[31]],
+    '19-2R':[[0,0,1,8],[0,0,14,23],[0,0,27,33]],
+    '19-3L':[[1,7],[11,17],[21,26],[31]],
+    '19-3R':[[0,0,1,8],[0,0,14,23],[0,0,27,31,35]],
+    '19-4L':[[1],[11,15],[21,26],[31]],
+    '19-4R':[[0,0,1,7],[0,0,14,24],[0,0,27,31]],
+    '20-1L':[[1],[11,17],[21,27],[31]],
+    '20-1R':[[0,0,0,1,7],[0,0,14,19,24],[0,0,0,27,31,36]],
+    '20-2L':[[1],[11,17],[21,26],[31]],
+    '20-2R':[[0,0,1,7],[0,0,14,17,23],[0,0,0,27,33,38]],
+    '20-3L':[[1],[11,17],[21,27],[31]],
+    '20-3R':[[0,0,1,8],[0,0,14,20],[0,0,27,34,37]],
+    '20-4L':[[1],[11],[21,26],[31]],
+    '20-4R':[[0,0,0,1,8],[0,0,14,23],[0,0,27,37]],
+    '21-1L':[[1],[11,17],[21,25],[31]],
+    '21-1R':[[0,0,1,8],[0,0,14,18,22],[0,0,27,31]],
+    '21-2L':[[1],[11,15],[21,27],[31]],
+    '21-2R':[[0,0,1,6],[0,0,14,22],[0,0,27,30,36]],
+    '21-3L':[[1],[11,15],[21,25],[31]],
+    '21-3R':[[0,0,1,8],[0,0,14,19],[0,0,27,35]],
+    '21-4L':[[1],[11,15],[21,24],[31]],
+    '21-4R':[[0,0,1,8],[0,0,14,24],[0,0,27,33,37]]
+  };
+  function questionPage(taskId,index,id){
+    const match=/^cam(\d+)-(reading|listening)-test(\d+)$/.exec(taskId);
+    if(!match)return 1;
+    const pages=scanStarts[match[1]+'-'+match[3]+match[2][0].toUpperCase()]?.[index];
+    if(!pages)return 1;
+    let page=pages.findIndex(Boolean);
+    if(id)pages.forEach((q,i)=>{if(q&&q<=id)page=i;});
+    return Math.max(1,page+1);
+  }
   // Keep view state local to this attempt. Only answers, flags and the part belong in the draft.
   function phoneReader(dialog,exam,draft,changePart,submit,taskId){
-    // One-based pages within each scan, checked against the imported books.
-    // Matching headings sometimes precede the passage. Never discard any pages.
-    const starts={
-      12:{6:'413',7:'131',8:'331'},
-      14:{1:'333',2:'331',3:'333',4:'333'},
-      15:{1:'333',2:'333',3:'313',4:'333'},
-      16:{2:'333',3:'333',4:'331'},
-      18:{1:'333',2:'333',4:'333'},
-      19:{1:'333',2:'333',3:'333',4:'333'},
-      20:{1:'414',2:'334',3:'333',4:'333'},
-      21:{1:'333',2:'333',3:'333',4:'331'}
-    };
-    const [,book,test]=/^cam(\d+)-reading-test(\d+)$/.exec(taskId)||[];
-    const firstPages=starts[book]?.[test];
     const body=dialog.querySelector('[data-exam-body]'), find=s=>body.querySelector(s);
     const small=matchMedia('(max-width:799px), (max-width:960px) and (pointer:coarse)');
     const listening=exam.skill==='Listening', stops=new Map(), audioTimes=new Map();
@@ -7028,7 +7451,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(place.mode!==next){
         remember();
         if(scanned&&!place[next]){
-          const page=next==='questions'?Number(firstPages?.[draft.part]):1;
+          const page=next==='questions'?questionPage(taskId,draft.part,place.id):1;
           const target=paper.querySelectorAll('.exam-scan')[page-1];
           if(target){
             place[next]=[place[place.mode][0],paper.scrollTop+target.getBoundingClientRect().top-paper.getBoundingClientRect().top];
@@ -7113,9 +7536,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       }
       if(scanned){
         const pages=[...paper.querySelectorAll('.exam-scan')];
-        paper.insertAdjacentHTML('beforebegin','<div class="paper-tools"><select aria-label="Page in '+label(exam.skill)+' '+(draft.part+1)+'">'+
-          pages.map((_,i)=>'<option value="'+i+'">Page '+(i+1)+' of '+pages.length+'</option>').join('')+
-          '</select><button type="button" aria-label="Zoom out" data-zoom="-1">−</button><span data-scale></span><button type="button" aria-label="Zoom in" data-zoom="1">+</button></div>');
+        paper.insertAdjacentHTML('beforebegin','<div class="paper-tools">'+pageControls(pages,'Page in '+label(exam.skill)+' '+(draft.part+1))+'</div>');
         const picker=find('.paper-tools select');
         picker.insertAdjacentHTML('afterend','<small class="tap-tip">Tap a line to mark</small>');
         picker.onchange=()=>{place.restoring=false;paper.scrollTop+=pages[picker.value].getBoundingClientRect().top-paper.getBoundingClientRect().top;};
@@ -7162,10 +7583,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       remember();
     }
     function click(b){
+      if(b.dataset.zoom){zoom(+b.dataset.zoom);return true;}
       if(!small.matches)return false;
       if(b.dataset.examJump){if(place.mode!==b.dataset.examJump)mode(b.dataset.examJump,true);}
       else if(b.hasAttribute('data-overview'))overview();
-      else if(b.dataset.zoom)zoom(+b.dataset.zoom);
       else if(b.hasAttribute('data-prev-q'))step(-1);
       else if(b.hasAttribute('data-next-q'))step(1);
       else return false;
@@ -7227,7 +7648,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             '<input'+attrs+' maxlength="120" autocorrect="off" autocapitalize="none" enterkeyhint="next" autocomplete="off" spellcheck="false" value="'+esc(value)+'">';
           return '<div class="exam-question"><div class="exam-question-heading"><label data-number="Q'+q.id+'" for="'+field+'">Câu '+q.id+'</label>'+
             '<button type="button" data-exam-flag="'+q.id+'" aria-label="Đánh dấu câu '+q.id+'" aria-pressed="'+draft.flags.includes(q.id)+'">'+
-            '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0Z"/></svg></button></div>'+
+            '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4m0 0c5-4 9 4 15 0v11c-6 4-10-4-15 0Z"/></svg></button></div>'+
             '<p id="'+field+'-prompt">'+esc(q.prompt)+'</p>'+control+'</div>';
         }).join('')+'</section>').join('');
       const media=entry.skill==='Listening'?'<audio controls preload="metadata" aria-label="Âm thanh Part '+(draft.part+1)+'"></audio>':'';
@@ -7247,6 +7668,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         audio.src=part.audio;
       }
       phone.mount();progress();
+      void sharpen(body.querySelector('.exam-scans'),bridge,entry.file.url,draft.part,part.pages);
     }
     function changePart(index){
       if(index===draft.part)return;
@@ -7256,7 +7678,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const info=body.querySelector('[data-exam-progress]');
       const count=Object.values(draft.answers).filter(v=>v.trim()).length;
       phone?.progress(count);
-      info.textContent='Đã trả lời '+count+'/'+exam.count+' câu · '+draft.flags.length+' câu đánh dấu';
+      info.textContent=count+'/'+exam.count+' answered · '+draft.flags.length+' flagged';
       let jumps=body.querySelector('[data-exam-jumps]');
       if(!jumps){
         jumps=document.createElement('div');jumps.dataset.examJumps='';jumps.className='exam-jumps';
@@ -7265,7 +7687,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       const ids=exam.sections.flatMap(part=>part.groups.flatMap(group=>group.questions.map(q=>q.id)));
       const blank=ids.find(id=>!draft.answers[id]?.trim());
       const link=(id,title)=>'<button type="button" data-jump-question="'+id+'">'+title+' '+id+'</button>';
-      const markup=(blank?link(blank,'Câu trống đầu tiên ·'):'')+ids.filter(id=>draft.flags.includes(id)).map(id=>link(id,'Cờ ·')).join('');
+      const markup=(blank?link(blank,'First blank ·'):'')+ids.filter(id=>draft.flags.includes(id)).map(id=>link(id,'Flagged ·')).join('');
       // A change event on blur can fire between pointerdown and click on the shortcut.
       if(jumps.innerHTML!==markup)jumps.innerHTML=markup;
     }
@@ -7294,7 +7716,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         finished=true;phone.dispose();phone=null;autosave.close(true);dialog.querySelector('[data-answer-save]').hidden=true;releaseAudio();
         try{if(store.get(key)?.attempt===draft.attempt)store.remove(key);}catch{}
         status.textContent='Đã nộp bài. Kết quả đã được lưu vào Bài đã nộp.';
-        body.innerHTML='<h3>Điểm của bạn</h3><p class="exam-score">'+esc(result.score)+'</p><details><summary>Xem từng câu</summary><pre>'+esc(result.summary)+'</pre></details>';
+        const {rows}=submittedDetail(result.summary);
+        body.innerHTML='<h3>Test result</h3><p class="exam-score">'+esc(result.score)+'</p>'+reviewMap(exam,rows);
+        bindReviewMap(body,{exam,rows},bridge,entry.file.url,id);
       }catch(error){if(dialog.isConnected)status.textContent=error.message||'Chưa xác nhận được bài nộp. Bạn có thể thử lại.';}
       finally{busy=false;controls.forEach(el=>el.disabled=false);}
     }
@@ -10286,7 +10710,12 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           attachQuestionButtons(attempt);
           if(!attempt.isConnected||!/^\d+$/.test(fromNotice?.focus))return;
           const button=attempt.querySelector('[data-question-notes="'+fromNotice.focus+'"]');
-          if(button){if(button.closest('[hidden]'))attempt.querySelector('[data-review-filter=all]')?.click();questionNotes(button);button.focus();button.scrollIntoView({block:'center'});}
+          if(button){
+            const details=button.closest('.answer-details');
+            if(details)details.open=true;
+            if(button.closest('[hidden]'))attempt.querySelector('[data-review-filter=all]')?.click();
+            questionNotes(button);button.focus();button.scrollIntoView({block:'center'});
+          }
         };
         if(panel && submission)void root.MentorClassExams.fillOriginal(panel,bridge,submission).then(ready);
         else ready();
