@@ -342,7 +342,7 @@
   const demoKey='tutor:example:2', demoId='d12fd181-08a7-4f74-93de-e2ee2c121a7e';
   const demoMembers={mentor:'99999999-0000-4000-a000-000000000001',candidate:'99999999-0000-4000-a000-000000000002'};
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const shortcuts={'#/m':'shared-schools','#/n':'shared-notes','#/a':'home','#/i':'exams','#/s':'sessions'};
+  const shortcuts={'#/m':'shared-schools','#/n':'shared-notes','#/a':'home','#/i':'exams','#/c':'chinese','#/s':'sessions'};
   const requested=()=>Object.hasOwn(shortcuts,location.hash)||location.hash.startsWith("#/m/") || ['ali','tutor','student'].includes(new URLSearchParams(location.search).get('mode')) || /^#\/(?:ali|tutor|student)(?:\/|$)/.test(location.hash);
   function safeRead(key, fallback) {try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   const rememberedHere=url=>!!url && location.protocol==='https:' &&
@@ -682,6 +682,14 @@
         };
         if(active.role==='candidate')opts.answerDrafts=opts.reviewNotebook;
         opts.readExam=link=>client.downloadClassFile(link,id);
+        opts.readChinesePdf=async digest=>{
+          if(!current())throw Error('Workspace changed');
+          const owner=client.getSession()?.user.id;
+          const path='/storage/v1/object/authenticated/tutor-class-files/'+id+'/'+owner+'/'+digest+'.pdf';
+          const blob=await client.downloadClassFile(client.projectUrl+path,id);
+          if(!current() || owner!==client.getSession()?.user.id)throw Error('Workspace changed');
+          return blob;
+        };
         opts.readTopics=async link=>(await client.downloadClassFile(link,id,true)).text();
         opts.submitExam=async(attempt,entry,summary)=>{
           const current=()=>epoch===myEpoch && room===session && room.active()?.workspaceId===id;
@@ -3748,6 +3756,179 @@ dialog.answer-practice[open]{
 }
 @media(max-height:500px) and (orientation:landscape){
   .practice-panes,.answer-practice.review-short:has(input:focus) .practice-panes{grid-template-columns:minmax(0,1fr) minmax(245px,40%);grid-template-rows:minmax(0,1fr)}
+}
+
+/* ALI · Galaxy — Chinese */
+#tu-main[data-screen=chinese] .learning-workflow{display:none}
+#tu-main[data-screen=chinese] .page-head h1{display:flex;gap:12px;align-items:center}
+#tu-main[data-screen=chinese] .page-head h1 span{
+  color:var(--choice-ink);background:var(--choice-bg);border-radius:7px;
+  letter-spacing:.04em;font-size:.75rem;font-weight:700;padding:5px 9px
+}
+[data-yct]{
+  --yc-accent:#6846a8;--yc-strong:#6443a1;--yc-hill:#8e80bb;--yc-sun:#f6bd90;
+  --yc-wash:#f5f2fc;--yc-good:#14684c;--yc-good-bg:#e3f5ee;--yc-bad:#9c3f28;--yc-bad-bg:#fff0e9;
+  color:var(--ink);scroll-margin-top:5rem;min-width:0;container-type:inline-size
+}
+.ali-dark [data-yct]{
+  --yc-accent:#d3c1ff;--yc-strong:#cdbcf3;--yc-hill:#b6a5e4;--yc-sun:#c79479;
+  --yc-wash:#3c394e;--yc-good:#a0ecd0;--yc-good-bg:#273f3c;--yc-bad:#ffc1b0;--yc-bad-bg:#533936
+}
+#tu-main [data-yct] :is(button,select,input){
+  color:var(--ink);font:inherit;line-height:1.35;margin:0;min-width:0;max-width:100%;box-shadow:none;
+  background:var(--paper);border:1px solid var(--control-edge);border-radius:10px;min-height:44px;padding:9px 12px;
+}
+#tu-main [data-yct] button{font-size:.92rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+#tu-main [data-yct] svg{flex:none}
+#tu-main [data-yct] button:disabled{opacity:1;cursor:default}
+#tu-main [data-yct] :is(button,summary,select,input):focus-visible{outline:3px solid var(--yc-accent);outline-offset:1px}
+#tu-main [data-yct] button:not(:disabled):hover{background-color:var(--control-hover);color:var(--ink)}
+#tu-main [data-yct] p{margin:0;line-height:1.5;font-size:.9rem;color:var(--muted)}
+#tu-main [data-yct] h2{margin:0;color:var(--ink);font-size:1.25rem;line-height:1.36;letter-spacing:-.015em}
+#tu-main [data-yct] [lang=zh-Hans]{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+#tu-main [data-yct] [lang=vi]{text-transform:none;letter-spacing:normal}
+#tu-main [data-yct] :is([role=alert],[data-yc-status]:not(:empty)){margin:8px 0;color:var(--yc-bad);font-size:.88rem}
+.yc-top,.yc-tally,.yc-modes,.yc-heading,.yc-card header,.yc-actions,.yc-feedback,.yc-filters,.yc-word,.yc-total{
+  display:flex;align-items:center;gap:10px
+}
+.yc-top,.yc-heading,.yc-card header,.yc-feedback,.yc-total{justify-content:space-between}
+.yc-top{flex-wrap:wrap;margin-bottom:16px}
+.yc-tally,.yc-total,.yc-heading>span,.yc-card header,.yc-note,.yc-examples div span,.yc-word small{
+  font-size:.84rem;line-height:1.45;color:var(--muted);font-variant-numeric:tabular-nums
+}
+.yc-modes{gap:2px;padding:4px;background:var(--pale);border-radius:12px}
+#tu-main [data-yct] :is(.yc-modes,.yc-course) button,#tu-main [data-yct] button.yc-plain{
+  border:1px solid transparent;color:var(--muted);background:transparent;border-radius:8px;min-height:40px
+}
+#tu-main [data-yct] .yc-modes button[aria-current]{
+  color:var(--yc-accent);background:var(--paper);border-color:var(--edge);box-shadow:0 1px 3px #24174712
+}
+#tu-main [data-yct] .yc-tally button{min-height:40px;font-size:.85rem;color:var(--yc-accent)}
+.yc-tally>span{display:none}
+.yc-layout{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(255px,29%);gap:clamp(16px,2.2cqw,30px)}
+.yc-stage{min-width:0}
+.yc-heading{margin:0 0 14px}
+.yc-kicker{color:var(--yc-accent);font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+#tu-main [data-yct] .yc-picker{display:none}
+#tu-main [data-yct] select{
+  appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 19px) center,calc(100% - 13px) center;background-size:6px 6px;background-repeat:no-repeat
+}
+.yc-course,.yc-card,.yc-examples,.yc-materials,.yc-finish,.yc-vocab{
+  border-radius:16px;background:var(--paper);border:1px solid var(--edge)
+}
+.yc-course{padding:8px}
+.yc-total{padding:8px 8px 14px;flex-wrap:wrap;gap:9px 3px}
+.yc-total strong{color:var(--ink);font-size:.91rem}
+.yc-total .yc-meter{width:100%}
+#tu-main [data-yct] .yc-course button{
+  display:grid;grid-template-columns:2ch minmax(0,1fr) auto;width:100%;min-height:44px;
+  font-weight:400;font-size:.86rem;gap:10px;text-align:left;padding:7px 8px;font-variant-numeric:tabular-nums
+}
+#tu-main [data-yct] .yc-course button b{font-weight:500;color:var(--ink);line-height:1.35}
+#tu-main [data-yct] .yc-course button[aria-current]{background:var(--choice-bg);color:var(--choice-ink)}
+#tu-main [data-yct] .yc-course button[aria-current] b{color:inherit;font-weight:700}
+#tu-main [data-yct] .yc-course button small{color:inherit;text-align:right;font-size:.78rem;display:flex;align-items:center}
+.yc-course button>span{font-size:.78rem}
+#tu-main [data-yct] .yc-card header{padding:15px 20px 0;background:transparent;border:0;font-weight:600;gap:16px}
+.yc-meter{height:5px;border-radius:5px;background:var(--edge);overflow:hidden;display:block}
+.yc-card .yc-meter{flex:1}
+.yc-meter i{display:block;height:100%;background:var(--yc-accent);border-radius:5px}
+.yc-face,.yc-prompt{position:relative;display:grid;justify-items:center;align-content:center;text-align:center}
+.yc-face{min-height:clamp(254px,36vh,370px);isolation:isolate;padding:12px 0 30px;background:linear-gradient(transparent 55%,var(--yc-wash))}
+.yc-hills{width:100%;height:min(11vw,145px);position:absolute;bottom:0;left:0;pointer-events:none;color:var(--yc-hill);z-index:-1}
+#tu-main [data-yct] .yc-flip,#tu-main [data-yct] .yc-flip:hover{
+  display:flex;flex-direction:column;background:transparent;color:var(--ink);border:none;min-height:190px;
+  gap:12px;min-width:60%;max-width:94%;padding:10px
+}
+#tu-main [data-yct] .yc-flip [lang=zh-Hans],.yc-prompt b{font-weight:550;line-height:1.28;font-size:clamp(4.5rem,10cqw,6.65rem)}
+.yc-pinyin{font-size:1.75rem;line-height:1.3;color:var(--yc-accent);font-weight:500}
+.yc-flip strong{font-size:1.25rem;line-height:1.45;color:var(--ink);font-weight:600;max-width:28ch}
+.yc-variant{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;background:var(--paper);border-radius:12px;padding-left:12px}
+#tu-main [data-yct] button.yc-speak{background:transparent;color:var(--yc-accent);border:0;width:44px;height:44px;border-radius:50%;flex:none;padding:0}
+#tu-main [data-yct] :is(.yc-face,.yc-prompt)>.yc-speak{position:absolute;right:14px;top:12px;background:var(--yc-wash);z-index:1}
+.yc-bottom,.yc-quiz{text-align:center;padding:20px}
+.yc-bottom .yc-actions{max-width:440px;margin:12px auto 0}
+#tu-main [data-yct] .yc-actions button{flex:1;min-height:48px}
+#tu-main [data-yct] .yc-main{background:var(--yc-strong);border-color:transparent;color:#fff}
+.ali-dark #tu-main [data-yct] .yc-main{color:#2c2443}
+#tu-main [data-yct] .yc-main:hover{background:var(--yc-strong);color:#fff;filter:brightness(1.07)}
+.ali-dark #tu-main [data-yct] .yc-main:hover{color:#2c2443}
+.yc-examples,.yc-materials{margin-top:12px;border-radius:12px}
+#tu-main [data-yct] summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:12px 16px;color:var(--ink);font-size:.9rem;line-height:1.45;font-weight:600;list-style:none;border:0;background:none;cursor:pointer}
+#tu-main [data-yct] summary::-webkit-details-marker{display:none}
+#tu-main [data-yct] summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 5px 3px auto}
+#tu-main [data-yct] details[open] summary:after{transform:rotate(225deg);margin-block:4px 0}
+.yc-examples>div,.yc-materials>div{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 16px;padding:11px 0;border-top:1px solid var(--edge)}
+.yc-examples div span{display:block;margin-top:3px;font-size:.94rem}
+.yc-examples b,.yc-finish li b,.yc-word b{font-size:1.25rem;line-height:1.45;font-weight:550}
+.yc-materials>div{flex-wrap:wrap;justify-content:flex-start}
+.yc-materials [role=status]{font-size:.88rem;line-height:1.45;color:var(--muted)}
+.yc-note{display:block;text-align:center;margin:14px 0 0;font-size:.8rem}
+.yc-prompt{padding:22px 0 0;gap:5px}
+.yc-prompt b{font-size:clamp(3.5rem,8cqw,5.5rem)}
+.yc-prompt .yc-pinyin{font-size:1.4rem}
+.yc-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#tu-main [data-yct] .yc-options button{min-height:60px;font-size:1rem;font-weight:500;line-height:1.5}
+#tu-main [data-yct] button.yc-right{background:var(--yc-good-bg);color:var(--yc-good);border-color:currentColor}
+#tu-main [data-yct] button.yc-wrong{background:var(--yc-bad-bg);color:var(--yc-bad);border-color:currentColor}
+.yc-feedback{text-align:left;line-height:1.5;font-size:.95rem;margin-top:14px}
+.yc-feedback button{flex:none}
+.yc-finish{text-align:center;padding:clamp(16px,4cqw,44px)}
+#tu-main [data-yct] .yc-finish h2{font-size:1.6rem;margin:8px 0 14px}
+.yc-finish .yc-actions{margin-top:22px;flex-wrap:wrap}
+.yc-finish .yc-actions button{white-space:nowrap}
+.yc-finish ul{padding:0;margin:0}
+.yc-finish li{border-bottom:1px solid var(--edge);display:flex;align-items:center;text-align:left;gap:10px;font-size:.94rem}
+.yc-finish li span{flex:1}
+.yc-vocab{padding:16px}
+.yc-filters{margin-bottom:12px}
+.yc-filters label{flex:1;min-width:0;position:relative;margin:0}
+.yc-filters label svg{position:absolute;top:50%;left:11px;transform:translateY(-50%);color:var(--muted)}
+#tu-main [data-yct] .yc-filters input{width:100%;padding-left:38px;font-weight:400}
+#tu-main [data-yct] .yc-filters select{width:auto;padding-right:30px}
+.yc-word{gap:0;flex-wrap:wrap;border-bottom:1px solid var(--edge);padding:3px 0}
+.yc-word:last-child{border:0}
+#tu-main [data-yct] [data-word]{flex:1;display:grid;grid-template-columns:4em 6.5em 1fr auto;border-color:transparent;padding:8px;min-height:52px;text-align:left;line-height:1.4;font-weight:400}
+.yc-word .yc-variant{flex-basis:100%;font-size:.86rem}
+@container (max-width:790px){
+  .yc-layout{display:block}
+  .yc-course,.yc-heading{display:none}
+  #tu-main [data-yct] .yc-picker{display:block;width:100%;margin-bottom:12px;font-weight:600;padding-right:34px}
+  .yc-tally>span{display:inline}
+  .yc-tally{min-height:24px}
+  .yc-top{margin-bottom:10px;gap:6px}
+  .yc-hills{height:21cqw}
+  #tu-main [data-yct] .yc-tally button{min-height:36px;background:none;border:0;padding:2px}
+}
+@container (max-width:560px){
+  .yc-modes,.yc-tally{width:100%;justify-content:space-between}
+  #tu-main [data-yct] .yc-modes button{flex:1 1 auto;padding:7px;font-size:.88rem}
+  #tu-main [data-yct] .yc-card header{padding:10px 14px 0}
+  .yc-bottom,.yc-quiz,.yc-vocab{padding:14px}
+  .yc-face{min-height:clamp(205px,31dvh,275px);padding:10px 0 18px}
+  #tu-main [data-yct] .yc-flip{padding:4px;min-height:162px;gap:6px}
+  #tu-main [data-yct] .yc-flip [lang=zh-Hans]{font-size:clamp(3.5rem,18cqw,5rem)}
+  #tu-main [data-yct] :is(.yc-face,.yc-prompt)>.yc-speak{right:8px;top:6px}
+  .yc-pinyin{font-size:1.4rem}
+  .yc-flip strong{font-size:1.03rem}
+  .yc-options{grid-template-columns:1fr;margin-top:10px;gap:8px}
+  #tu-main [data-yct] .yc-options button{min-height:46px;padding:8px}
+  .yc-prompt{padding-top:8px}
+  .yc-prompt b{font-size:3.3rem}
+  .yc-actions{gap:7px}
+  #tu-main [data-yct] .yc-actions button{padding:9px 4px;gap:4px;font-size:.88rem}
+  #tu-main [data-yct] .yc-finish .yc-actions button{flex-basis:100%}
+  #tu-main [data-yct] [data-word]{grid-template-columns:1fr 1.3fr auto;gap:4px;padding:6px 2px}
+  .yc-word [lang=vi]{grid-area:2/1/3/-1}
+  .yc-filters{display:grid;gap:8px}
+  .yc-finish li{gap:5px;font-size:.85rem}
+}
+@container (max-width:335px){
+  #tu-main [data-yct] .yc-actions button svg{display:none}
+  #tu-main [data-yct] .yc-flip [lang=zh-Hans]{font-size:3.2rem}
+  #tu-main [data-yct] .yc-modes button{padding:6px 4px;font-size:.83rem}
+  .yc-prompt b{font-size:2.8rem}
 }
 </style>
 </head>
@@ -8720,6 +8901,544 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   if(typeof module==='object'&&module.exports)module.exports={...api,listeningCues,reviewTrack,cuePlayback};
 })(globalThis);
 </script>
+<script>(function(root){
+  'use strict';
+  // One headword per entry across the two lists. Keep alternative forms together.
+  // The page numbers are printed book pages. The PDF has two front pages.
+  const lessons = [
+    ['Greetings & numbers', 1, [
+      ['你','nǐ','bạn'],
+      ['好','hǎo','tốt, khỏe'],
+      ['老师','lǎoshī','thầy giáo, cô giáo'],
+      ['再见','zàijiàn','tạm biệt'],
+      ['一','yī','một'],
+      ['二','èr','hai'],
+      ['三','sān','ba'],
+      ['四','sì','bốn'],
+      ['五','wǔ','năm (số 5)'],
+      ['六','liù','sáu'],
+      ['七','qī','bảy'],
+      ['八','bā','tám'],
+      ['九','jiǔ','chín'],
+      ['十','shí','mười']
+    ], [
+      ['老师，你好！','Lǎoshī, nǐ hǎo!','Em chào thầy cô ạ!'],
+      ['老师，再见！','Lǎoshī, zàijiàn!','Em chào thầy cô, hẹn gặp lại ạ!']
+    ]],
+    ['Introductions', 5, [
+      ['我','wǒ','tôi, mình'],
+      ['叫','jiào','gọi, tên là'],
+      ['什么','shénme','cái gì, gì'],
+      ['是','shì','là'],
+      ['他','tā','anh ấy, cậu ấy'],
+      ['她','tā','cô ấy, chị ấy'],
+      ['吗','ma','trợ từ cuối câu hỏi có hoặc không'],
+      ['不','bù','không (phủ định)']
+    ], [
+      ['你叫什么？','Nǐ jiào shénme?','Bạn tên là gì?'],
+      ['她是老师吗？','Tā shì lǎoshī ma?','Cô ấy là giáo viên phải không?']
+    ]],
+    ['Meeting people', 9, [
+      ['谁','shéi','ai'],
+      ['中国人','Zhōngguórén','người Trung Quốc'],
+      ['认识','rènshi','biết, quen biết']
+    ], [
+      ['你认识谁？','Nǐ rènshi shéi?','Bạn quen ai?'],
+      ['他是中国人。','Tā shì Zhōngguórén.','Anh ấy là người Trung Quốc.']
+    ]],
+    ['Family', 14, [
+      ['家','jiā','nhà, gia đình'],
+      ['有','yǒu','có'],
+      ['口','kǒu','miệng, lượng từ đếm người trong gia đình'],
+      ['爸爸','bàba','bố, ba'],
+      ['妈妈','māma','mẹ, má'],
+      ['哥哥','gēge','anh trai'],
+      ['姐姐','jiějie','chị gái'],
+      ['和','hé','và, cùng với'],
+      ['几','jǐ','mấy, bao nhiêu'],
+      ['个','gè','lượng từ thông dụng cho người hoặc vật']
+    ], [
+      ['你家有几口人？','Nǐ jiā yǒu jǐ kǒu rén?','Nhà bạn có mấy người?'],
+      ['我有哥哥和姐姐。','Wǒ yǒu gēge hé jiějie.','Mình có anh trai và chị gái.']
+    ]],
+    ['Age', 19, [
+      ['岁','suì','tuổi (đứng sau số)'],
+      ['多','duō','nhiều, bao nhiêu (hỏi mức độ)'],
+      ['大','dà','to, lớn']
+    ], [
+      ['你姐姐多大？','Nǐ jiějie duō dà?','Chị bạn bao nhiêu tuổi?'],
+      ['她九岁。','Tā jiǔ suì.','Chị ấy chín tuổi.']
+    ]],
+    ['Appearance', 24, [
+      ['眼睛','yǎnjing','mắt'],
+      ['耳朵','ěrduo','tai'],
+      ['鼻子','bízi','mũi'],
+      ['头发','tóufa','tóc'],
+      ['手','shǒu','bàn tay'],
+      ['个子','gèzi','vóc dáng, chiều cao'],
+      ['高','gāo','cao'],
+      ['小','xiǎo','nhỏ, bé'],
+      ['长','cháng','dài'],
+      ['的','de','của (trợ từ chỉ sở hữu hoặc bổ nghĩa)'],
+      ['很','hěn','rất']
+    ], [
+      ['哥哥的个子很高。','Gēge de gèzi hěn gāo.','Anh trai mình rất cao.'],
+      ['她的头发很长。','Tā de tóufa hěn cháng.','Tóc cô ấy rất dài.']
+    ]],
+    ['Animals', 29, [
+      ['猫','māo','mèo'],
+      ['狗','gǒu','chó'],
+      ['鱼','yú','cá'],
+      ['鸟','niǎo','chim'],
+      ['看','kàn','nhìn, xem'],
+      ['这','zhè','này, đây','这儿','zhèr','ở đây'],
+      ['那','nà','kia, đó','那儿','nàr','ở kia']
+    ], [
+      ['那是谁的猫？','Nà shì shéi de māo?','Kia là mèo của ai?'],
+      ['你看，这儿有鱼！','Nǐ kàn, zhèr yǒu yú!','Bạn nhìn kìa, ở đây có cá!']
+    ]],
+    ['Places', 34, [
+      ['学校','xuéxiào','trường học'],
+      ['商店','shāngdiàn','cửa hàng'],
+      ['去','qù','đi, đi đến'],
+      ['在','zài','ở, tại'],
+      ['哪','nǎ','nào','哪儿','nǎr','ở đâu']
+    ], [
+      ['你去哪儿？','Nǐ qù nǎr?','Bạn đi đâu?'],
+      ['妈妈在商店。','Māma zài shāngdiàn.','Mẹ đang ở cửa hàng.']
+    ]],
+    ['Days & dates', 39, [
+      ['今天','jīntiān','hôm nay'],
+      ['明天','míngtiān','ngày mai'],
+      ['星期','xīngqī','tuần, thứ trong tuần'],
+      ['月','yuè','tháng, mặt trăng'],
+      ['号','hào','ngày trong tháng, số hiệu'],
+      ['高兴','gāoxìng','vui, vui mừng']
+    ], [
+      ['明天星期几？','Míngtiān xīngqī jǐ?','Ngày mai là thứ mấy?'],
+      ['今天三月五号。','Jīntiān sān yuè wǔ hào.','Hôm nay là ngày 5 tháng 3.']
+    ]],
+    ['Telling the time', 44, [
+      ['现在','xiànzài','bây giờ'],
+      ['点','diǎn','giờ (chỉ thời điểm)'],
+      ['我们','wǒmen','chúng tôi, chúng ta'],
+      ['谢谢','xièxie','cảm ơn']
+    ], [
+      ['现在几点？','Xiànzài jǐ diǎn?','Bây giờ là mấy giờ?'],
+      ['我们八点去学校。','Wǒmen bā diǎn qù xuéxiào.','Chúng mình đến trường lúc tám giờ.']
+    ]],
+    ['Food & drinks', 49, [
+      ['吃','chī','ăn'],
+      ['喝','hē','uống'],
+      ['苹果','píngguǒ','quả táo'],
+      ['水','shuǐ','nước'],
+      ['牛奶','niúnǎi','sữa bò'],
+      ['米饭','mǐfàn','cơm'],
+      ['面条','miàntiáo','mì sợi'],
+      ['喜欢','xǐhuan','thích'],
+      ['爱','ài','yêu, rất thích']
+    ], [
+      ['你喜欢吃什么？','Nǐ xǐhuan chī shénme?','Bạn thích ăn gì?'],
+      ['我爱吃面条，也喜欢喝牛奶。','Wǒ ài chī miàntiáo, yě xǐhuan hē niúnǎi.','Mình thích ăn mì và cũng thích uống sữa.']
+    ]],
+    ['Mixed review', 54, [], []]
+  ].map(([title, page, entries, examples], index) => ({
+    title, page, examples,
+    words: entries.map(([han, pin, vi, variant, sound, gloss]) =>
+      ({han, pin, vi, variant, sound, gloss, lesson:index}))
+  }));
+  const all = lessons.flatMap(l => l.words);
+  const dictionary = new Map(all.map(w => [w.han,w]));
+  const mixed = lessons.length-1;
+  const progressKey = 'chinese:yct1:v1';
+  const modes = ['Learn','Quiz','Vocabulary'];
+  const resources = [
+    ['Textbook','83467959d9274ee440acad03dcef0e08ddeb1b127ee704e2281c1fcb0f4d4e17'],
+    ['Word list','a27ce3e9a80314019f7923c7a111dc529f0b6e99b2e2120ac74fa0385a1f136a'],
+    ['Study sheet','8119974a61af0ee23f2037002e62e4e37390d51dd741b1643be022b0397f0b0e']
+  ];
+  const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}|\s/gu,'').replace(/đ/g,'d');
+  function shuffle(list) {
+    const result = list.slice();
+    for(let i=result.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [result[i],result[j]]=[result[j],result[i]];
+    }
+    return result;
+  }
+  function start(lesson, mode, marks, retry) {
+    const group=lessons[lesson].words;
+    // Mixed practice prioritises misses, then new words, and finally familiar words.
+    const pool=group.length ? group : shuffle(all).sort((a,b)=>(marks[a.han]||0)-(marks[b.han]||0)).slice(0,10);
+    const words=retry || pool.map(w=>w.han);
+    return {words:mode==='Quiz' ? shuffle(words) : words, index:0, missed:[], retry:!!retry};
+  }
+  function options(word) {
+    const other=all.filter(w=>w.han!==word.han);
+    const local=shuffle(other.filter(w=>w.lesson===word.lesson));
+    const rest=shuffle(other.filter(w=>w.lesson!==word.lesson));
+    return shuffle([word,...local.concat(rest).slice(0,3)]).map(w=>w.han);
+  }
+  function restore(source) {
+    const marks={}, runs={};
+    for(const {han} of all){
+      const mark=source?.marks?.[han];
+      if(mark===1 || mark===-1)marks[han]=mark;
+    }
+    const list=arr=>Array.isArray(arr) && arr.length<=all.length &&
+      new Set(arr).size===arr.length && arr.every(id=>dictionary.has(id));
+    lessons.forEach((_,lesson)=>{
+      for(const mode of ['Learn','Quiz','Review']){
+        const key=mode+lesson, r=source?.runs?.[key];
+        if(!list(r?.words) || !r.words.length || !list(r.missed) ||
+            !Number.isInteger(r.index) || r.index<0 || r.index>r.words.length ||
+            r.words.some(id=>lesson!==mixed && dictionary.get(id).lesson!==lesson))continue;
+        const word=r.words[r.index];
+        const run={words:r.words,index:r.index,retry:!!r.retry};
+        if(mode==='Quiz' && word && list(r.choices) && r.choices.length===4 && r.choices.includes(word)){
+          run.choices=r.choices;
+          if(r.choices.includes(r.pick))run.pick=r.pick;
+        }
+        run.missed=r.missed.filter(id=>run.words.slice(0,run.index+Number(!!run.pick)).includes(id));
+        runs[key]=run;
+      }
+    });
+    const lesson=Number.isInteger(source?.lesson) && lessons[source.lesson]?source.lesson:0;
+    const mode=modes.includes(source?.mode)?source.mode:'Learn';
+    const practice=mode==='Learn' && runs['Review'+lesson] && ['word','review'].includes(source?.practice)
+      ?source.practice:null;
+    return {marks,runs,lesson,mode,practice};
+  }
+  function rate(run,marks,ok) {
+    const id=run.words[run.index];
+    if(!id)return;
+    marks[id]=ok?1:-1;
+    if(!ok)run.missed.push(id);
+  }
+  function advance(run){
+    run.index++;
+    delete run.choices;
+    delete run.pick;
+  }
+
+  const number=n=>String(n).padStart(2,'0');
+  const symbol={
+    speaker:'M11 4 5 9H2v6h3l6 5ZM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12',
+    retry:'M3 5v6h6M4 10a8 8 0 1 1 1 7',
+    tick:'m5 12 4 4L19 6',
+    arrow:'M4 12h16m-6-6 6 6-6 6',
+    book:'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6'
+  };
+  const icon=name=>`<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${symbol[name]}"/></svg>`;
+  const landscape=`<svg class="yc-hills" viewBox="0 0 680 146" preserveAspectRatio="none" aria-hidden="true">
+    <circle fill="var(--yc-sun)" cx="555" cy="63" r="31"/>
+    <path fill="currentColor" opacity=".09" d="M0 42 38 15 84 45 98 38 160 78 188 71 264 109 344 118 401 99 469 62 483 67 545 39 603 77 680 14V146H0Z"/>
+    <path fill="currentColor" opacity=".12" d="m0 32 54 36 25-4 37 21 42 9 65 35 182-4 52-33 15 4 41-18 23 6 40-30 23 4 45-34 36 14v108H0Z"/>
+    <path fill="currentColor" opacity=".18" d="m0 70 37 7 49 27 32 7 59 24 61 11H0ZM680 54l-60 38-20 6-17 11-29 4-42 20-54 13h222Z"/>
+    <path stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" opacity=".62" d="M112 29q7 1 10 7 4-6 12-8m7-11q6 1 9 5 3-4 9-6m-19 31q5 0 8 4 3-5 9-6"/>
+  </svg>`;
+  const button=(action,title,style='')=>`<button type="button" class="${style}" data-yc="${action}">${title}</button>`;
+  const listen=han=>`<button type="button" class="yc-speak" data-say="${han}" aria-label="Listen to ${han}" title="Listen in Mandarin">${icon('speaker')}</button>`;
+  const meter=(value,total)=>`<span class="yc-meter" aria-hidden="true"><i style="width:${100*value/total}%"></i></span>`;
+  const variants=w=>w.variant ? `<span class="yc-variant"><span lang="zh-Hans">${w.variant}</span> · ${w.sound} · <span lang="vi">${w.gloss}</span> ${listen(w.variant)}</span>` : '';
+  function mount(el,store,readPdf){
+    let state, unavailable=!store, speech, revealed=false, query='', filter='all',disposed=false;
+    try{state=restore(store?.get(progressKey));}catch{state=restore();unavailable=true;}
+    const {marks,runs}=state;
+    const count=words=>words.filter(w=>marks[w.han]===1).length;
+    const pending=()=>all.filter(w=>marks[w.han]===-1);
+    // A dictionary lookup or cross-lesson review must not replace an unfinished lesson.
+    const slot=()=>(state.practice?'Review':state.mode)+state.lesson;
+    const current=()=>runs[slot()]??=start(state.lesson,state.mode,marks);
+    function save(){
+      try{
+        store?.set(progressKey,state);
+        unavailable=!store;
+      }catch{unavailable=true;}
+    }
+    function stop(){
+      if(!speech)return;
+      speech=null;
+      window.speechSynthesis?.cancel();
+    }
+    function say(han){
+      stop();
+      const status=el.querySelector('[data-yc-status]');
+      const synth=window.speechSynthesis;
+      const failed=()=>{status.textContent='Mandarin audio is unavailable. Check the Chinese voices on this device.';};
+      status.textContent='';
+      if(!synth || !window.SpeechSynthesisUtterance)return failed();
+      try{
+        const utterance=new SpeechSynthesisUtterance(han);
+        const voices=synth.getVoices();
+        const voice=voices.find(v=>/^(zh[-_]CN|zh-Hans|cmn)/i.test(v.lang)) ||
+          voices.find(v=>/^zh[-_]TW/i.test(v.lang));
+        if(voices.length && !voice)return failed();
+        utterance.lang=voice?.lang || 'zh-CN';
+        if(voice)utterance.voice=voice;
+        utterance.rate=.82;
+        utterance.onerror=()=>{if(speech===utterance){speech=null;failed();}};
+        utterance.onend=()=>{if(speech===utterance)speech=null;};
+        speech=utterance;
+        synth.speak(utterance);
+      }catch{failed();}
+    }
+
+    function lessonList(){
+      const complete=count(all);
+      return `<aside class="yc-course" aria-label="Course lessons">
+        <div class="yc-total"><strong>Course progress</strong><span>${complete} / ${all.length} known</span>${meter(complete,all.length)}</div>
+        ${lessons.map(({title,words},i)=>{
+          const known=count(words);
+          return `<button type="button" data-lesson="${i}" ${i===state.lesson?'aria-current="step"':''}>
+            <span>${number(i+1)}</span><b>${title}</b><small>${i===mixed?icon('retry'):known===words.length?icon('tick'):`${known}/${words.length}`}</small>
+          </button>`;
+        }).join('')}
+      </aside>`;
+    }
+    function examples(items){
+      if(!items.length)return '';
+      return `<details class="yc-examples"><summary>${icon('book')} In context</summary>
+        ${items.map(([han,pin,vi])=>`<div><div><b lang="zh-Hans">${han}</b><span>${pin}</span><span lang="vi">${vi}</span></div>${listen(han)}</div>`).join('')}
+      </details>`;
+    }
+    function end(run){
+      const score=run.words.length-run.missed.length, quiz=state.mode==='Quiz';
+      const missed=run.missed.filter(id=>marks[id]===-1);
+      return `<div class="yc-finish" aria-live="polite">
+        <span class="yc-kicker">${run.retry?'Review':quiz?'Quiz':'Lesson'} complete</span>
+        <h2>${score} / ${run.words.length} ${quiz?'correct':'recalled'}</h2>
+        ${run.missed.length?`<ul>${run.missed.map(id=>{
+          const w=dictionary.get(id);
+          return `<li><b lang="zh-Hans">${id}</b> ${w.pin} <span lang="vi">${w.vi}</span>${listen(id)}</li>`;
+        }).join('')}</ul>`:'<p>You remembered every word in this round.</p>'}
+        <div class="yc-actions">
+          ${missed.length?button('retry',`Review ${missed.length} missed`,'yc-main'):!quiz&&!state.practice?button('test','Try a quiz','yc-main'):''}
+          ${state.practice?button('return',state.practice==='word'?'Back to vocabulary':'Back to lessons','yc-main'):
+            state.lesson!==mixed?button('next-lesson','Next lesson '+icon('arrow'),quiz && !missed.length?'yc-main':''):''}
+          ${button('restart',state.lesson===mixed?'New mix':'Start over','yc-plain')}
+        </div></div>`;
+    }
+    function flashcard(word){
+      return `<div class="yc-face">${landscape}
+        ${listen(word.han)}
+        <button type="button" class="yc-flip" data-yc="reveal" aria-expanded="${revealed}">
+          <span lang="zh-Hans">${word.han}</span><span class="yc-pinyin">${word.pin}</span>
+          ${revealed?`<strong lang="vi">${word.vi}</strong>`:''}
+        </button>
+        ${revealed?variants(word):''}
+      </div><div class="yc-bottom">
+        <p>${revealed?'Did you remember before checking?':'Recall the Vietnamese meaning.'}</p>
+        <div class="yc-actions">${revealed?
+          button('miss',icon('retry')+' Review again')+button('know',icon('tick')+' I knew it','yc-main'):
+          button('reveal','Show meaning','yc-main')}</div></div>`;
+    }
+    function quizCard(word,run){
+      const {pick,choices}=run;
+      const ok=pick===word.han;
+      return `<div class="yc-prompt">${listen(word.han)}<b lang="zh-Hans">${word.han}</b><span class="yc-pinyin">${word.pin}</span></div>
+        <div class="yc-quiz"><p>Choose the Vietnamese meaning.</p>
+          <div class="yc-options">${choices.map(id=>{
+            const correct=pick && id===word.han, wrong=!ok && id===pick;
+            return `<button type="button" data-answer="${id}" ${pick?'disabled':''} class="${correct?'yc-right':wrong?'yc-wrong':''}">
+              ${correct?icon('tick'):wrong?icon('retry'):''}<span lang="vi">${dictionary.get(id).vi}</span></button>`;
+          }).join('')}</div>
+          ${pick?`<div class="yc-feedback"><span role="status">${ok?'Correct':'Added to review'} · <b lang="vi">${word.vi}</b></span>
+            ${button('advance',(run.index===run.words.length-1?'See results':'Next')+icon('arrow'),'yc-main')}</div>`:''}
+        </div>`;
+    }
+    function study(run){
+      const {words,index}=run, w=dictionary.get(words[index]);
+      if(!w)return end(run);
+      const isQuiz=state.mode==='Quiz';
+      const pos=index+1;
+      return `<article class="yc-card">
+        <header><span>${run.retry?'Review':isQuiz?'Question':'Card'} ${pos} / ${words.length}</span>${meter(pos,words.length)}</header>
+        ${isQuiz?quizCard(w,run):flashcard(w)}</article>
+        ${isQuiz&&!run.pick?'':examples(lessons[w.lesson].examples)}`;
+    }
+    function vocabulary(){
+      return `<div class="yc-vocab">
+        <div class="yc-filters"><label>${icon('search')}<input type="search" placeholder="Hanzi, pinyin or Vietnamese" aria-label="Find a word" autocomplete="off"></label>
+        <select aria-label="Vocabulary filter" data-yc-filter>
+          <option value="all">All words</option><option value="lesson">This lesson</option><option value="review">To review</option><option value="known">Known</option><option value="new">New words</option>
+        </select></div><div data-yc-results></div></div>`;
+    }
+    function showWords(){
+      const term=fold(query);
+      const matches=all.filter(w=>{
+        if(filter==='lesson' && state.lesson!==mixed && w.lesson!==state.lesson)return false;
+        if(filter==='known' && marks[w.han]!==1 || filter==='new' && marks[w.han] || filter==='review' && marks[w.han]!==-1)return false;
+        return [w.han,w.pin,w.vi,w.variant,w.sound,w.gloss].some(s=>s && fold(s).includes(term));
+      });
+      el.querySelector('[data-yc-results]').innerHTML=`<p role="status">${matches.length?matches.length+(matches.length===1?' word':' words'):'No words match. Try another search or filter.'}</p>
+        ${matches.map(w=>`<div class="yc-word">
+          <button data-word="${w.han}" type="button" title="Practise this word"><b lang="zh-Hans">${w.han}</b><span>${w.pin}</span>
+          <span lang="vi">${w.vi}</span><small>${marks[w.han]===-1?'Review':marks[w.han]===1?'Known':`L${number(w.lesson+1)}`}</small></button>
+          ${listen(w.han)}${variants(w)}</div>`).join('')}`;
+    }
+
+    function draw(focus){
+      const {lesson,mode}=state, unit=lessons[lesson], list=mode==='Vocabulary';
+      const run=list?null:current();
+      if(mode==='Quiz' && run.index<run.words.length && !run.choices){
+        run.choices=options(dictionary.get(run.words[run.index]));
+      }
+      if(focus)save();
+      const due=pending().length;
+      el.innerHTML=`<div class="yc-top">
+        <div class="yc-modes" role="group" aria-label="Study mode">${modes.map(m=>
+          `<button type="button" data-mode="${m}" ${mode===m?'aria-current="page"':''}>${m}</button>`).join('')}</div>
+        <div class="yc-tally"><span>${count(all)} / ${all.length} known</span>${due?button('review',`${icon('retry')} Review · ${due}`):''}</div>
+        </div>
+        <div class="yc-layout">
+          <div class="yc-stage">
+            <div class="yc-heading"><div><span class="yc-kicker">Lesson ${number(lesson+1)}</span><h2>${unit.title}</h2></div>
+              ${unit.words.length?`<span>${count(unit.words)} / ${unit.words.length} known</span>`:''}
+            </div>
+            <select class="yc-picker" aria-label="Choose lesson">${lessons.map(({title},i)=>
+              `<option value="${i}" ${lesson===i?'selected':''}>${number(i+1)} · ${title}</option>`).join('')}</select>
+            <div data-yc-status role="status"></div>
+            ${unavailable?'<p role="alert">Progress could not be saved on this device. Keep this page open.</p>':''}
+            ${list?vocabulary():study(run)}
+            ${readPdf?`<details class="yc-materials"><summary>Study materials · 3 PDFs</summary><div>
+              ${resources.map(([name],i)=>`<button type="button" data-pdf="${i}">${name}${i?'':` · p. ${unit.page}`} ↗</button>`).join('')}
+              <span role="status"></span></div></details>`:''}
+            <small class="yc-note">Progress stays in this browser.</small>
+          </div>
+          ${lessonList()}
+        </div>`;
+      if(list){
+        el.querySelector('input').value=query;
+        el.querySelector('[data-yc-filter]').value=filter;
+        showWords();
+      }
+      if(focus){
+        const dest=el.querySelector(focus) || el.querySelector('.yc-finish button');
+        dest?.focus({preventScroll:true});
+        if(dest){
+          const target=dest.closest('.yc-card') || dest;
+          const rect=target.getBoundingClientRect();
+          const margin=el.closest('.tu-workspace')?.querySelector('.phone-dock')?.offsetHeight || 0;
+          if(rect.top<0 || rect.bottom>innerHeight-margin){
+            const delta=rect.height+margin+20>innerHeight && focus!=='[data-yc=advance]'?
+              rect.top-8:rect.bottom-innerHeight+margin+12;
+            window.scrollBy({top:rect.top<0?rect.top-8:delta,behavior:'instant'});
+          }
+        }
+      }
+    }
+    async function openPdf(b){
+      const index=Number(b.dataset.pdf), [name,hash]=resources[index];
+      const status=b.parentElement.querySelector('[role=status]');
+      const fragment=index===0?'#page='+(lessons[state.lesson].page+2):'';
+      // Reserve the tab during the tap so mobile Safari doesn't block the asynchronous download.
+      const tab=window.open('about:blank','_blank');
+      if(tab){
+        tab.opener=null;
+        tab.document.title=name;
+        tab.document.body.textContent='Opening '+name.toLowerCase()+'…';
+      }
+      b.disabled=true;
+      status.textContent='Opening '+name.toLowerCase()+'…';
+      try{
+        const blob=await readPdf(hash);
+        if(disposed || !b.isConnected){tab?.close();return;}
+        if(await blob.slice(0,5).text()!=='%PDF-')throw Error('Invalid PDF');
+        const src=URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));
+        setTimeout(()=>URL.revokeObjectURL(src),60000);
+        status.textContent='';
+        if(tab && !tab.closed)tab.location.replace(src+fragment);
+        else{
+          const link=document.createElement('a');
+          link.href=src+fragment;link.target='_blank';link.rel='noopener';
+          link.textContent='Open '+name.toLowerCase();
+          status.replaceChildren(link);
+        }
+      }catch{
+        tab?.close();
+        status.textContent='PDF unavailable in this workspace. Check your connection and try again.';
+      }finally{b.disabled=false;}
+    }
+    function chooseLesson(id){
+      state.practice=null;
+      state.lesson=id;
+      if(state.mode==='Vocabulary'){filter='lesson';query='';}
+    }
+    const first='.yc-flip, [data-answer], .yc-finish button, .yc-filters input';
+    el.oninput=e=>{
+      if(e.target.matches('input[type=search]')){query=e.target.value;showWords();}
+    };
+    el.onchange=e=>{
+      if(e.target.matches('[data-yc-filter]')){filter=e.target.value;showWords();}
+      if(e.target.matches('.yc-picker')){
+        stop();revealed=false;chooseLesson(Number(e.target.value));draw('.yc-picker');
+      }
+    };
+    el.onclick=e=>{
+      const b=e.target.closest('button');
+      if(!b||b.disabled)return;
+      const d=b.dataset;
+      if(d.say)return say(d.say);
+      if(d.pdf)return void openPdf(b);
+      stop();
+      let focus=first;
+      if(d.mode){
+        if(d.mode===state.mode && !state.practice)return;
+        state.practice=null;
+        state.mode=d.mode;focus='[data-mode][aria-current]';
+      }else if(d.lesson){
+        chooseLesson(Number(d.lesson));
+      }else if(d.word){
+        const w=dictionary.get(d.word);
+        state.lesson=w.lesson;state.mode='Learn';state.practice='word';
+        runs[slot()]=start(state.lesson,'Learn',marks,[d.word]);
+      }else if(d.yc==='review'){
+        state.lesson=mixed;state.mode='Learn';state.practice='review';
+        runs[slot()]=start(mixed,'Learn',marks,pending().map(w=>w.han));
+      }else{
+        const run=current();
+        if(d.answer && run.choices?.includes(d.answer) && !run.pick){
+          run.pick=d.answer;
+          rate(run,marks,d.answer===run.words[run.index]);
+          focus='[data-yc=advance]';
+        }else if(d.yc==='advance' && run.pick)advance(run);
+        else if(d.yc==='reveal'){
+          revealed=!revealed;
+          draw('.yc-flip');
+          return;
+        }else if(revealed && (d.yc==='know'||d.yc==='miss')){
+          rate(run,marks,d.yc==='know');
+          advance(run);
+        }else if(d.yc==='test'){
+          state.mode='Quiz';
+          const quiz=runs[slot()];
+          if(quiz && quiz.index===quiz.words.length)delete runs[slot()];
+        }
+        else if(d.yc==='return'){
+          if(state.practice==='word')state.mode='Vocabulary';
+          state.practice=null;
+        }
+        else if(d.yc==='next-lesson'){state.lesson++;state.mode='Learn';}
+        else if(d.yc==='retry'){
+          runs[slot()]=start(state.lesson,state.mode,marks,run.missed.filter(id=>marks[id]===-1));
+        }else if(d.yc==='restart'){
+          if(state.practice)runs[slot()]=start(state.lesson,state.mode,marks,run.words);
+          else delete runs[slot()];
+        }
+        else return;
+      }
+      revealed=false;
+      draw(focus);
+    };
+    draw();
+    return ()=>{disposed=true;stop();el.onclick=el.oninput=el.onchange=null;};
+  }
+  if(typeof module==='object' && module.exports)module.exports={lessons,all,resources,start,restore,options,advance,rate,fold};
+  else root.MentorChinese={mount};
+})(globalThis);
+</script>
 <script>// UI preferences are per browser. Workspace content and permissions stay on the server.
 (function(root){
   'use strict';
@@ -8892,6 +9611,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     plan: 'M3 4h18v16H3ZM3 9h18M9 9v11',
     tasks: 'M20 12v8H4V4h10M9 10l4 4 9-10',
     exams: 'M4 5h8m-8 5h5M4 20h6l11-11-5-5L5 15ZM13 7l5 5',
+    chinese: 'M3 6h18v10H3zM12 2v20',
     sessions: 'M3 5h18v16H3ZM3 10h18M8 3v4m8-4v4M7 15h3m4 0h3',
     roadmap: 'M8 5h9a4 4 0 0 1 0 8H7a3 3 0 0 0 0 6h9M3 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 19a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
     skills: 'M3 17l6-6 4 4 8-9m-7 0h7v7',
@@ -8923,6 +9643,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         : [['home','Hôm nay'],['shared-schools','Trường'],['exams','IELTS'],['shared-notes','Ghi chú'],['cv-files','Hồ sơ'],['plan','Kế hoạch'],['tasks','Bài tập'],['skills','Tiến độ']];
       const keys=new Set(Array.from(chooser.options,o=>o.value));
       const links=shortcuts.filter(([key])=>keys.has(key)).slice(0,5);
+      if(keys.has('chinese') && keys.has('exams'))links.splice(3,0,['chinese','Chinese']);
       const dock=document.createElement('nav');
       dock.className='phone-dock';
       dock.setAttribute('aria-label','Đi nhanh trong trang');
@@ -8987,6 +9708,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     tasks: 'Bài tập và phản hồi',
     guide: 'Hướng dẫn sử dụng',
     exams: 'Làm đề IELTS',
+    chinese: 'Chinese',
     skills: 'Tiến bộ',
     wishes: 'Nguyện vọng',
     sessions: 'Buổi học',
@@ -9226,6 +9948,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       epoch = 0,
       queried = '';
     let closeExam=null;
+    let closeChinese=null;
     const pendingCommands = new Set(), temporary = new Map(),
       store = bridge.draftStore;
     function saved(key) {
@@ -11180,6 +11903,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       tasks: tasksView,
       guide: () => document.getElementById('system-guide').innerHTML,
       exams: () => bridge.readExam ? practiceShelf() : empty("Đề của học viên nằm trong lớp riêng."),
+      chinese: () => '<section data-yct data-user-content aria-label="YCT 1"></section>',
       skills: skillsView,
       wishes: wishesView,
       sessions: sessionsView,
@@ -11528,13 +12252,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function render() {
       if (!container || !snap()) return;
+      closeChinese?.();closeChinese=null;
       const s = snap(),
         label = views[view],
         active = container.ownerDocument.activeElement,
         ref = active?.dataset || {};
       const navGroups = [
         ['Bắt đầu', ['home','inbox',...(bridge.reviewNotebook?['shared-schools','shared-notes','cv-files']:[])]],
-        ['Học và thực hành', ['plan','tasks',...(bridge.readExam?['exams']:[]),'sessions']],
+        ['Học và thực hành', ['plan','tasks',...(bridge.readExam?['exams']:[]),'chinese','sessions']],
         ['Mục tiêu và tiến độ', ['roadmap','skills','reports','wishes']],
         ['Tra cứu', ['library','search','guide']]
       ];
@@ -11595,7 +12320,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             : '') +
           '</div></form></section>'
         : '<header class="page-head"><div class="page-intro"><h1 data-tu-heading tabindex="-1">' +
-          E(label) +
+          E(label) + (view==='chinese'?'<span>YCT 1</span>':'') +
           '</h1>' + (viewHelp[view]?'<p class="view-help">'+E(viewHelp[view])+'</p>':'') + '</div></header>' +
           workflow + pages[view]();
       container.innerHTML =
@@ -11627,6 +12352,8 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         pop.querySelector('.notice-feed').scrollTop=0;
       });
       root.MentorSurfaces?.mount(container.querySelector('#tu-main'));
+      const chinese=container.querySelector('[data-yct]');
+      if(chinese)closeChinese=root.MentorChinese.mount(chinese,store,bridge.readChinesePdf);
       connectMilestones();
       const shelf=container.querySelector('[data-practice-shelf]');
       if(shelf){
@@ -12275,7 +13002,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
           if(panel)updateFeed(panel);
           return;
         }
-        if(pop || marking.size)return;
+        if(pop || marking.size || closeChinese)return;
       }
       if (!container || !snap() || editor || pendingCommands.size || container.querySelector('[data-submission-page],[data-attempt-review],[data-shared-schools],[data-lesson-log],[data-class-pages]')) return;
       if (container.querySelector('form')?.contains(container.ownerDocument.activeElement) || container.querySelector('[data-practice-shelf]')?.contains(container.ownerDocument.activeElement)) return;
@@ -12291,6 +13018,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       container.removeEventListener('change', onChange);
       editor?.disposePractice?.();editor?.autosave?.close();
       closeExam?.();closeExam=null;
+      closeChinese?.();closeChinese=null;
       chartObserver?.disconnect();chartObserver=null;
       container.replaceChildren();
       container = null;
