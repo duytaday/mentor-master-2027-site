@@ -2947,7 +2947,6 @@ body:has(.class-school-dialog[open]) {overflow:hidden}
   @container (max-width:480px){
     .desk-open [data-class-pages] .page-sheet header{gap:2px;padding-inline:6px}
     .desk-open [data-class-pages] .page-sheet header [data-who]{min-width:0;flex:1;padding-left:8px;overflow:hidden;white-space:nowrap}
-    .desk-open [data-class-pages] .page-sheet :is(.desk-info,.desk-editor){--page-gutter:18px}
   }
 }
 .desk-open [data-class-pages]>:is(div,section){display:flex;flex-direction:column;min-height:0;min-width:0;border:0;border-radius:0;background:light-dark(#fff,#343541);padding:0}
@@ -3085,7 +3084,7 @@ body:has(.desk-open){overflow:hidden}
   @media(max-width:700px){.desk-divider{display:none}.desk-open .page-sheet [data-who]:not(:has(svg)){display:none}}
 }
 
-.desk-open [data-class-pages] .page-sheet .desk-tools{display:flex;flex:none;justify-content:flex-start;gap:3px;flex-wrap:nowrap;padding:4px clamp(12px,4vw,52px);border-bottom:1px solid var(--edge);background:#fcfaff}
+.desk-open [data-class-pages] .page-sheet .desk-tools{display:flex;flex:none;justify-content:flex-start;gap:3px;flex-wrap:nowrap;padding:4px 10px;border-bottom:1px solid var(--edge);background:#fcfaff}
 .desk-open [data-class-pages] .page-sheet .desk-tools button{flex:0 1 40px;display:grid;place-items:center;min-height:38px;padding:0;font-size:1.08rem;color:#493761;border-radius:8px}
 .desk-open [data-class-pages] .desk-tools button:is(:hover,[aria-pressed=true]){background:#e9deff;color:#5926b1}
 .desk-open [data-class-pages] .page-sheet .desk-editor{display:block;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;font-size:16px;line-height:1.75;caret-color:#6934cb;user-select:text}
@@ -3100,18 +3099,15 @@ body:has(.desk-open){overflow:hidden}
 .desk-open [data-class-pages] .desk-tabs>button[data-tab-add]{width:auto;min-width:48px;font-size:.85rem;padding:0 5px}
 .desk-open [data-class-pages] .page-sheet .desk-editor:focus-visible{box-shadow:inset 0 0 0 1px #9c82d980}
 @media screen {
-  /* Keep a comfortable line length on wide screens, with full-width scrolling. */
-  .desk-open [data-class-pages] .page-sheet{
-    --page-gutter:max(clamp(18px,4vw,48px),calc((100% - 44rem) / 2));
-  }
+  /* Size the inset against the writing pane, including when either sidebar moves. */
   .desk-open [data-class-pages] .page-sheet :is(.desk-info,.desk-editor,.desk-conflict){
-    padding-inline:var(--page-gutter);
+    padding-inline:clamp(16px,2%,24px);
   }
   .desk-open [data-class-pages] .page-sheet .desk-editor{
-    font-size:clamp(1rem,.94rem + .17vw,1.1rem);line-height:1.7;
-    padding-block:14px max(36px,env(safe-area-inset-bottom));scroll-padding-block:32px;
+    font-size:clamp(1rem,.94rem + .17vw,1.1rem);line-height:1.45;
+    padding-block:8px max(36px,env(safe-area-inset-bottom));scroll-padding-block:32px;
   }
-  .desk-open [data-class-pages] .page-sheet .desk-info{padding-block:12px 3px}
+  .desk-open [data-class-pages] .page-sheet .desk-info{padding-block:8px 0}
   .desk-open [data-class-pages] .page-sheet .desk-info [data-page-title]{font-size:1.2rem}
   .desk-open [data-class-pages].desk-dark>.page-sheet,.desk-open .desk-dark .page-sheet .desk-editor{background:#343540;color:#ededf3;caret-color:#f5daa2;color-scheme:dark}
   .desk-open [data-class-pages].desk-dark .page-sheet header{background:#e2cda2;border:0;color:#28200b;padding-block:2px;min-height:46px}
@@ -3865,6 +3861,9 @@ dialog.answer-practice[open]{
 .yc-materials>div{flex-wrap:wrap;justify-content:flex-start}
 .yc-materials [role=status]{font-size:.88rem;line-height:1.45;color:var(--muted)}
 .yc-note{display:block;text-align:center;margin:14px 0 0;font-size:.8rem}
+[data-yct] .yc-note.answer-save{display:flex;justify-content:center;padding:0;background:none;color:var(--muted)}
+[data-yct] .yc-note.answer-save.save-warning{background:var(--yc-wash);padding:8px;color:var(--ink)}
+#tu-main [data-yct] .yc-note button[hidden]{display:none}
 .yc-prompt{padding:22px 0 0;gap:5px}
 .yc-prompt b{font-size:clamp(3.5rem,8cqw,5.5rem)}
 .yc-prompt .yc-pinyin{font-size:1.4rem}
@@ -6953,15 +6952,16 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }catch{}
     return time;
   }
-  function create(bridge,key,panel,accept,restore){
-    const store=bridge.draftStore,api=bridge.role()==='candidate'&&bridge.answerDrafts;
+  function create(bridge,key,panel,accept,restore,{privateStore,messages={},watchMs=0}={}){
+    const store=bridge.draftStore,api=privateStore || (bridge.role()==='candidate'&&bridge.answerDrafts);
     let id,base=null,value,editedAt=0,dirty=false,closed=false,finished=false,timer,writing,conflict,localOK=true,readFailed=false;
+    let reading=false,watch;
     let jobs=pending.get(bridge);
     if(!jobs){jobs=new Map();pending.set(bridge,jobs);}
     const text=document.createElement('span'),retry=document.createElement('button');
     panel.classList.add('answer-save');
     text.setAttribute('role','status');
-    retry.type='button';retry.textContent='Thử lưu lại';retry.hidden=true;
+    retry.type='button';retry.textContent=messages.retry||'Thử lưu lại';retry.hidden=true;
     panel.replaceChildren(text,retry);
     function show(message,again=false){
       if(closed)return;
@@ -6969,8 +6969,9 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       retry.hidden=!again;
       panel.classList.toggle('save-warning',again || !!conflict);
     }
-    const offline=()=>show(localOK?'Đã lưu trên máy · Chờ đồng bộ':'Chưa lưu được. Giữ trang này mở.',true);
-    const ok=()=>show('Đã lưu nháp riêng · Chưa nộp');
+    const offline=()=>show(localOK?messages.offline||'Đã lưu trên máy · Chờ đồng bộ':messages.failed||'Chưa lưu được. Giữ trang này mở.',true);
+    const ok=()=>show(messages.saved||'Đã lưu nháp riêng · Chưa nộp');
+    const saving=()=>show(messages.saving||'Đang lưu nháp…');
     const read=()=>{try{return store.get(key);}catch{return null;}};
     function local(){
       try{
@@ -6978,9 +6979,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         localOK=true;
       }catch{localOK=false;}
     }
-    async function fetchRow(){
+    async function fetchRow(background=false){
       if(!id)id=await rowId(bridge,key);
-      const row=(await api('list')).find(r=>r.id===id);
+      // Background checks can share a pending list. A save receipt always needs a fresh read.
+      const list=background && root.MentorNotebook ? root.MentorNotebook.listNotes(bridge) : api('list');
+      const row=(await list).find(r=>r.id===id);
       if(!row)return {revision:0,data:null};
       if(row.visibility!=='private'||row.author_id!==bridge.userId()||row.context!==context+id)throw Error('Invalid draft');
       const data=JSON.parse(row.body);
@@ -6988,14 +6991,25 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function blocked(row){
       conflict=row;
-      show('Bản nháp trên thiết bị khác đã thay đổi. Bản trên máy này chưa đồng bộ.');
+      show(messages.conflict||'Bản nháp trên thiết bị khác đã thay đổi. Bản trên máy này chưa đồng bộ.');
       const button=document.createElement('button');
-      button.type='button';button.textContent='Giữ bản trên máy này';
+      button.type='button';button.textContent=messages.keep||'Giữ bản trên máy này';
+      const useSaved=document.createElement('button');
       button.onclick=()=>{
-        if(!root.confirm('Dùng câu trả lời trên máy này để thay thế bản nháp đã lưu trên thiết bị khác?'))return;
-        base=conflict.revision;conflict=null;button.remove();local();void flush();
+        if(!root.confirm(messages.confirmKeep||'Dùng câu trả lời trên máy này để thay thế bản nháp đã lưu trên thiết bị khác?'))return;
+        base=conflict.revision;conflict=null;button.remove();useSaved.remove();local();void flush();
       };
       panel.append(button);
+      if(row.data && messages.useSaved){
+        useSaved.type='button';useSaved.textContent=messages.useSaved;
+        useSaved.onclick=()=>{
+          if(!root.confirm(messages.confirmSaved))return;
+          value=copy(row.data);base=row.revision;editedAt=row.editedAt;
+          dirty=false;conflict=null;button.remove();useSaved.remove();
+          local();ok();restore(copy(value));
+        };
+        panel.append(useSaved);
+      }
     }
     function receipt(sent,revision){
       if(finished)return;
@@ -7015,7 +7029,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         base=row.revision;
       }
       const sent=copy(value);
-      const fields={p_id:id,p_title:'Bản nháp bài làm',p_body:JSON.stringify(sent),p_visibility:'private',p_context:context+id};
+      const fields={p_id:id,p_title:messages.title||'Bản nháp bài làm',p_body:JSON.stringify(sent),p_visibility:'private',p_context:context+id};
       try{
         const result=await api(base?'update':'create',base?{...fields,p_version:base}:fields);
         if(result.id!==id||result.body!==fields.p_body||result.visibility!=='private')throw Error('Invalid receipt');
@@ -7034,10 +7048,10 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     function flush(){
       clearTimeout(timer);
       if(!api || !dirty || finished || conflict)return;
-      if(bridge.role()!=='candidate')return;
+      if(!privateStore && bridge.role()!=='candidate')return;
       if(writing)return writing;
       if(!navigator.onLine){offline();return;}
-      show('Đang lưu nháp…');
+      saving();
       let failed=false;
       writing=save().catch(()=>{failed=true;offline();}).finally(()=>{
         if(jobs.get(key)===writing)jobs.delete(key);
@@ -7057,15 +7071,38 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       if(conflict)return;
       if(!api){show(localOK?'Đã lưu nháp trên máy · Chưa nộp':'Chưa lưu được. Giữ trang này mở.');return;}
       if(!navigator.onLine){offline();return;}
-      show('Đang lưu nháp…');
+      saving();
       clearTimeout(timer);timer=setTimeout(flush,550);
     }
-    function visibility(){if(document.hidden)void flush();}
+    async function refresh(){
+      const from=base;
+      const changed=()=>closed || dirty || writing || conflict || from!==base;
+      if(!watchMs || reading || document.hidden || !navigator.onLine || changed())return;
+      reading=true;
+      try{
+        const row=await fetchRow(true);
+        // An edit or save may have finished while the request was in flight.
+        if(changed() || read()?._sync?.dirty)return;
+        if(row.data && row.revision>(from??0)){
+          value=copy(row.data);base=row.revision;editedAt=row.editedAt;
+          readFailed=false;local();ok();restore(copy(value));
+        }else if(readFailed && row.revision===(from??0)){
+          readFailed=false;base=row.revision;
+          if(row.data)ok();else show(messages.empty);
+        }
+      }catch{
+        if(!changed()){readFailed=true;show(messages.noRead);}
+      }finally{reading=false;}
+    }
+    function visibility(){if(document.hidden)void flush();else void refresh();}
+    function online(){if(dirty)void flush();else void refresh();}
     function close(submitted=false){
       if(closed)return;
       closed=true;finished=submitted;
       clearTimeout(timer);
-      root.removeEventListener('online',flush);
+      clearInterval(watch);
+      root.removeEventListener('focus',refresh);
+      root.removeEventListener('online',online);
       root.removeEventListener('pagehide',flush);
       document.removeEventListener('visibilitychange',visibility);
       if(!finished)void flush();
@@ -7080,7 +7117,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         base=_sync?.base??null;dirty=_sync?.dirty??true;value=data;editedAt=_sync?.editedAt||0;
       }
       if(api){
-        show('Đang tìm bản nháp…');
+        show(messages.loading||'Đang tìm bản nháp…');
         try{
           const row=await fetchRow();
           if(closed)return;
@@ -7092,7 +7129,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         }catch{
           if(closed)return;
           readFailed=true;
-          if(value){dirty=true;offline();}
+          if(value && (dirty || !watchMs)){dirty=true;offline();}
         }
       }
       if(closed)return;
@@ -7101,11 +7138,15 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
         if(!api)show(value?'Đã lưu nháp trên máy · Chưa nộp':'Tự lưu nháp trên máy');
         else if(dirty)void flush();
         else if(!readFailed){
-          if(value)ok();else show('Tự lưu nháp riêng · Bấm Nộp bài để lưu điểm');
-        }else if(!value)show('Chưa đọc được bản nháp trực tuyến. Kiểm tra kết nối.');
+          if(value)ok();else show(messages.empty||'Tự lưu nháp riêng · Bấm Nộp bài để lưu điểm');
+        }else if(!value || watchMs)show(messages.noRead||'Chưa đọc được bản nháp trực tuyến. Kiểm tra kết nối.');
       }
       retry.onclick=()=>void flush();
-      root.addEventListener('online',flush);
+      if(watchMs && api){
+        watch=setInterval(refresh,watchMs);
+        root.addEventListener('focus',refresh);
+      }
+      root.addEventListener('online',online);
       root.addEventListener('pagehide',flush);
       document.addEventListener('visibilitychange',visibility);
     }
@@ -9052,6 +9093,17 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const mixed = lessons.length-1;
   const progressKey = 'chinese:yct1:v1';
   const modes = ['Learn','Quiz','Vocabulary'];
+  const progressMessages = {
+    title:'YCT 1 progress', loading:'Loading progress…', empty:'Progress syncs across your devices.',
+    saving:'Saving…', saved:'Saved', retry:'Retry',
+    offline:'Saved on this device · Waiting to sync', failed:'Unable to save progress. Keep this page open.',
+    noRead:'Could not refresh progress. Retrying when connected.',
+    conflict:'Progress changed on another device. Choose which session to continue.',
+    keep:'Keep this session', confirmKeep:'Replace the progress saved on your other device with this session?',
+    useSaved:'Use saved session', confirmSaved:'Discard unsynced changes here and resume the saved session?'
+  };
+  const isProgress=data=>!!data && Number.isInteger(data.lesson) && !!lessons[data.lesson] &&
+    modes.includes(data.mode) && !!data.marks && typeof data.marks==='object' && !!data.runs && typeof data.runs==='object';
   const resources = [
     ['Textbook','83467959d9274ee440acad03dcef0e08ddeb1b127ee704e2281c1fcb0f4d4e17'],
     ['Word list','a27ce3e9a80314019f7923c7a111dc529f0b6e99b2e2120ac74fa0385a1f136a'],
@@ -9107,7 +9159,11 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     const mode=modes.includes(source?.mode)?source.mode:'Learn';
     const practice=mode==='Learn' && runs['Review'+lesson] && ['word','review'].includes(source?.practice)
       ?source.practice:null;
-    return {marks,runs,lesson,mode,practice};
+    const card=runs[(practice?'Review':'Learn')+lesson];
+    const revealed=mode==='Learn' && source?.revealed===true && !!card?.words[card.index];
+    const filter=['lesson','known','review','new'].includes(source?.filter)?source.filter:'all';
+    const query=typeof source?.query==='string'?source.query.slice(0,120):'';
+    return {marks,runs,lesson,mode,practice,revealed,filter,query};
   }
   function rate(run,marks,ok) {
     const id=run.words[run.index];
@@ -9142,16 +9198,25 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
   const listen=han=>`<button type="button" class="yc-speak" data-say="${han}" aria-label="Listen to ${han}" title="Listen in Mandarin">${icon('speaker')}</button>`;
   const meter=(value,total)=>`<span class="yc-meter" aria-hidden="true"><i style="width:${100*value/total}%"></i></span>`;
   const variants=w=>w.variant ? `<span class="yc-variant"><span lang="zh-Hans">${w.variant}</span> · ${w.sound} · <span lang="vi">${w.gloss}</span> ${listen(w.variant)}</span>` : '';
-  function mount(el,store,readPdf){
-    let state, unavailable=!store, speech, revealed=false, query='', filter='all',disposed=false;
-    try{state=restore(store?.get(progressKey));}catch{state=restore();unavailable=true;}
-    const {marks,runs}=state;
+  function mount(el,store,readPdf,bridge){
+    let state, marks, runs, sync, ready=false, unavailable=false, speech, revealed=false, query='', filter='all',disposed=false;
+    const panel=document.createElement('div');
+    panel.className='yc-note';
+    function resume(data){
+      if(disposed)return;
+      stop();
+      state=restore(data);
+      ({marks,runs,revealed,query,filter}=state);
+      if(ready)draw();
+    }
     const count=words=>words.filter(w=>marks[w.han]===1).length;
     const pending=()=>all.filter(w=>marks[w.han]===-1);
     // A dictionary lookup or cross-lesson review must not replace an unfinished lesson.
     const slot=()=>(state.practice?'Review':state.mode)+state.lesson;
     const current=()=>runs[slot()]??=start(state.lesson,state.mode,marks);
     function save(){
+      Object.assign(state,{revealed,filter,query});
+      if(sync)return sync.edit(state);
       try{
         store?.set(progressKey,state);
         unavailable=!store;
@@ -9260,7 +9325,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     function vocabulary(){
       return `<div class="yc-vocab">
-        <div class="yc-filters"><label>${icon('search')}<input type="search" placeholder="Hanzi, pinyin or Vietnamese" aria-label="Find a word" autocomplete="off"></label>
+        <div class="yc-filters"><label>${icon('search')}<input type="search" maxlength="120" placeholder="Hanzi, pinyin or Vietnamese" aria-label="Find a word" autocomplete="off"></label>
         <select aria-label="Vocabulary filter" data-yc-filter>
           <option value="all">All words</option><option value="lesson">This lesson</option><option value="review">To review</option><option value="known">Known</option><option value="new">New words</option>
         </select></div><div data-yc-results></div></div>`;
@@ -9302,13 +9367,14 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
             <div data-yc-status role="status"></div>
             ${unavailable?'<p role="alert">Progress could not be saved on this device. Keep this page open.</p>':''}
             ${list?vocabulary():study(run)}
+            <small class="yc-note">Progress stays in this browser.</small>
             ${readPdf?`<details class="yc-materials"><summary>Study materials · 3 PDFs</summary><div>
               ${resources.map(([name],i)=>`<button type="button" data-pdf="${i}">${name}${i?'':` · p. ${unit.page}`} ↗</button>`).join('')}
               <span role="status"></span></div></details>`:''}
-            <small class="yc-note">Progress stays in this browser.</small>
           </div>
           ${lessonList()}
         </div>`;
+      if(sync)el.querySelector('.yc-note').replaceWith(panel);
       if(list){
         el.querySelector('input').value=query;
         el.querySelector('[data-yc-filter]').value=filter;
@@ -9368,17 +9434,17 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
     }
     const first='.yc-flip, [data-answer], .yc-finish button, .yc-filters input';
     el.oninput=e=>{
-      if(e.target.matches('input[type=search]')){query=e.target.value;showWords();}
+      if(e.target.matches('input[type=search]')){query=e.target.value;showWords();save();}
     };
     el.onchange=e=>{
-      if(e.target.matches('[data-yc-filter]')){filter=e.target.value;showWords();}
+      if(e.target.matches('[data-yc-filter]')){filter=e.target.value;showWords();save();}
       if(e.target.matches('.yc-picker')){
         stop();revealed=false;chooseLesson(Number(e.target.value));draw('.yc-picker');
       }
     };
     el.onclick=e=>{
       const b=e.target.closest('button');
-      if(!b||b.disabled)return;
+      if(!b||b.disabled||panel.contains(b))return;
       const d=b.dataset;
       if(d.say)return say(d.say);
       if(d.pdf)return void openPdf(b);
@@ -9432,8 +9498,21 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       revealed=false;
       draw(focus);
     };
-    draw();
-    return ()=>{disposed=true;stop();el.onclick=el.oninput=el.onchange=null;};
+    if(bridge?.reviewNotebook && bridge.reviewWorkspace && bridge.userId?.()){
+      // Use the private, revision-checked channel. Opening a course alone must not create a record.
+      el.replaceChildren(panel);
+      sync=root.MentorAnswerDrafts.create(bridge,progressKey,panel,isProgress,resume,
+        {privateStore:bridge.reviewNotebook,messages:progressMessages,watchMs:12000});
+      void sync.load().then(()=>{
+        if(disposed)return;
+        if(!state)resume();
+        ready=true;draw();
+      });
+    }else{
+      try{resume(store?.get(progressKey));unavailable=!store;}catch{resume();unavailable=true;}
+      ready=true;draw();
+    }
+    return ()=>{disposed=true;sync?.close();stop();el.onclick=el.oninput=el.onchange=null;};
   }
   if(typeof module==='object' && module.exports)module.exports={lessons,all,resources,start,restore,options,advance,rate,fold};
   else root.MentorChinese={mount};
@@ -12353,7 +12432,7 @@ root.MentorPlanner={create,validDate,shiftDay,monthCells,calendarICS,foldLine};i
       });
       root.MentorSurfaces?.mount(container.querySelector('#tu-main'));
       const chinese=container.querySelector('[data-yct]');
-      if(chinese)closeChinese=root.MentorChinese.mount(chinese,store,bridge.readChinesePdf);
+      if(chinese)closeChinese=root.MentorChinese.mount(chinese,store,bridge.readChinesePdf,bridge);
       connectMilestones();
       const shelf=container.querySelector('[data-practice-shelf]');
       if(shelf){
